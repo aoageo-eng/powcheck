@@ -1,7 +1,7 @@
 # PowCheck
 
 Snøkart for Alpene: varslet snøfall, målt økning i snødybde og snø rapportert av skistedene.
-Siden ligger på https://powcheck.anolageo.com og vises på anolageo.com/powcheck.
+Siden ligger på https://aoageo-eng.github.io/powcheck/ (GitHub Pages, publisert fra main).
 
 ## Slik henger det sammen
 
@@ -13,7 +13,7 @@ Siden ligger på https://powcheck.anolageo.com og vises på anolageo.com/powchec
   - `runs.json` – kjøringene de siste 15 døgnene (nyeste først)
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
-- `CNAME` setter adressen powcheck.anolageo.com for GitHub Pages.
+- Vil du bruke et eget domene senere, legg det inn under Settings → Pages → Custom domain.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
 
 Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdateringene endres også.
