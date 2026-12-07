@@ -1,0 +1,35 @@
+name: Open-Meteo-reserve
+# Henter modelldata fra Open-Meteo fra GitHubs maskiner før hver oppdatering av Snøkart Alpene og PowCheck,
+# og legger dem i grenen om-cache. Oppdateringsskriptet bruker dem bare når Open-Meteo avviser maskinen det
+# selv kjører på (HTTP 429). Se tools/fetch_openmeteo.py.
+on:
+  schedule:
+    # UTC. Oppdateringene går kl. 07:30 og 19:05 norsk tid (06:30/18:05 UTC om vinteren, 05:30/17:05 om sommeren).
+    - cron: '17 4,5,16,17 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/fetch_openmeteo.py', '.github/workflows/openmeteo.yml']
+permissions:
+  contents: write
+concurrency:
+  group: openmeteo
+  cancel-in-progress: true
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Hent repoet
+        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+      - name: Hent fra Open-Meteo
+        run: python3 repo/tools/fetch_openmeteo.py repo/data/latest.json cache/openmeteo.json
+      - name: Legg resultatet i grenen om-cache
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd cache
+          git init -q -b om-cache
+          git add openmeteo.json
+          git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Open-Meteo $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" om-cache
