@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """PowCheck/Snøkart Alpene: henter snøfall fra Open-Meteo som reserve for de planlagte oppdateringene.
 
-Bruk: python3 tools/fetch_openmeteo.py LATEST.JSON UTFIL
+Bruk: python3 tools/fetch_openmeteo.py DATAMAPPE UTFIL
 
 Kjøres av GitHub Actions (.github/workflows/openmeteo.yml) før hver oppdatering, fra GitHubs maskiner.
 Oppdateringsskriptet bruker resultatet bare når Open-Meteo avviser maskinen det selv kjører på (for eksempel
-HTTP 429 fordi IP-adressen deles med andre). Hvilke modeller og punkter som hentes, står i omReq i
-data/latest.json, som oppdateringsskriptet skriver, så forespørslene blir de samme som skriptet ellers sender.
+HTTP 429 fordi IP-adressen deles med andre). Hvilke modeller og punkter som hentes, står i omReq i den nyeste
+modellkjøringen i DATAMAPPE/mruns.json som har det (eller i DATAMAPPE/latest.json), som oppdateringsskriptet
+skriver, så forespørslene blir de samme som skriptet ellers sender.
 Henter timesverdier for snøfall fra siste kjøretidspunkt (kl. 07 eller 19 norsk tid) og 15 døgn frem, og
 tidspunktet for siste kjøring av hver modell. Får ingen punkter data, avslutter skriptet med kode 1 uten å
 skrive noe, så en eldre fil ikke blir erstattet av en tom.
@@ -64,15 +65,32 @@ def last_t0(now):
     return max(c)
 
 
+def find_req(data_dir):
+    """omReq fra den nyeste modellkjøringen i mruns.json som har det, ellers fra latest.json."""
+    def load(name):
+        try:
+            with open(os.path.join(data_dir, name), encoding='utf-8') as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+    mruns = load('mruns.json')
+    latest = load('latest.json')
+    docs = sorted((x for x in mruns if isinstance(x, dict)), key=lambda x: str(x.get('end')), reverse=True) if isinstance(mruns, list) else []
+    for d in docs + [latest if isinstance(latest, dict) else {}]:
+        r = d.get('omReq')
+        if isinstance(r, dict) and r.get('models') and r.get('pts'):
+            return r
+    return None
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
     src, out = argv
-    with open(src, encoding='utf-8') as f:
-        req = json.load(f).get('omReq')
-    if not req or not req.get('models') or not req.get('pts'):
-        print(json.dumps({'status': f'FEIL: omReq mangler i {src}'}, ensure_ascii=False))
+    req = find_req(src)
+    if not req:
+        print(json.dumps({'status': f'FEIL: fant ikke omReq i {src}/mruns.json eller {src}/latest.json'}, ensure_ascii=False))
         return 1
 
     now = datetime.now(UTC).replace(microsecond=0)

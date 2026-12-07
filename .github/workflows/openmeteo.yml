@@ -23,7 +23,7 @@ jobs:
       - name: Hent repoet
         run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
       - name: Hent fra Open-Meteo
-        run: python3 repo/tools/fetch_openmeteo.py repo/data/latest.json cache/openmeteo.json
+        run: python3 repo/tools/fetch_openmeteo.py repo/data cache/openmeteo.json
       - name: Legg resultatet i grenen om-cache
         env:
           TOKEN: ${{ github.token }}
