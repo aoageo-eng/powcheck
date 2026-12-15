@@ -1,13 +1,13 @@
 name: Open-Meteo-reserve
-# Henter modelldata fra Open-Meteo fra GitHubs maskiner før hver oppdatering av Snøkart Alpene og PowCheck,
-# og legger dem i grenen om-cache. Oppdateringsskriptet bruker dem bare når Open-Meteo avviser maskinen det
-# selv kjører på (HTTP 429). Se tools/fetch_openmeteo.py.
-# Avviser Open-Meteo også GitHubs maskiner (for eksempel dagsgrensen), beholdes forrige resultat, og kjøringen
-# regnes ikke som feilet, så GitHub sender ikke feilvarsel på e-post. Feilen står fortsatt i loggen.
+# Henter modelldata fra Open-Meteo fra GitHubs maskiner rett før hver oppdatering av PowCheck og Snøkart Alpene,
+# og legger dem i grenen om-cache. Oppdateringsskriptet bruker dem når Open-Meteo avviser maskinen det selv kjører
+# på (HTTP 429). Se tools/fetch_openmeteo.py.
+# De planlagte oppdateringene (kl. 07:30 og 19:05 norsk tid) starter jobben selv og venter på den. Den har derfor
+# ingen egen timeplan: GitHubs timeplaner kan bli flere timer forsinket.
+# Med hemmeligheten OPEN_METEO_API_KEY (Settings → Secrets and variables → Actions) brukes Open-Meteos betalte
+# kundeserver. Avviser Open-Meteo forespørslene likevel, beholdes forrige resultat, og kjøringen regnes ikke som
+# feilet, så GitHub sender ikke feilvarsel på e-post. Feilen står fortsatt i loggen.
 on:
-  schedule:
-    # UTC. Oppdateringene går kl. 07:30 og 19:05 norsk tid (06:30/18:05 UTC om vinteren, 05:30/17:05 om sommeren).
-    - cron: '17 4,5,16,17 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -27,6 +27,8 @@ jobs:
       - name: Hent fra Open-Meteo
         id: hent
         continue-on-error: true
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
         run: python3 repo/tools/fetch_openmeteo.py repo/data cache/openmeteo.json
       - name: Legg resultatet i grenen om-cache
         if: steps.hent.outcome == 'success'

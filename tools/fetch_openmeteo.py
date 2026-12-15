@@ -11,6 +11,10 @@ skriver, så forespørslene blir de samme som skriptet ellers sender.
 Henter timesverdier for snøfall fra siste kjøretidspunkt (kl. 07 eller 19 norsk tid) og 15 døgn frem, og
 tidspunktet for siste kjøring av hver modell. Får ingen punkter data, avslutter skriptet med kode 1 uten å
 skrive noe, så en eldre fil ikke blir erstattet av en tom.
+
+Med Open-Meteos betalte abonnement ligger API-nøkkelen som hemmeligheten OPEN_METEO_API_KEY i GitHub
+(Settings → Secrets and variables → Actions). Da går forespørslene til kundeserveren customer-api.open-meteo.com,
+som har egen kapasitet. Uten nøkkel brukes den gratis serveren. Nøkkelen skrives aldri til fil eller logg.
 """
 import json
 import os
@@ -24,6 +28,13 @@ from zoneinfo import ZoneInfo
 UTC, OSLO = timezone.utc, ZoneInfo('Europe/Oslo')
 HDR = {'User-Agent': 'PowCheck/1.0 (+https://github.com/aoageo-eng/powcheck)'}
 CHUNK, SPAN_H = 25, 360  # punkter per forespørsel (som oppdateringsskriptet), timer fra starttidspunktet
+KEY = os.environ.get('OPEN_METEO_API_KEY', '').strip()
+HOST = 'customer-api.open-meteo.com' if KEY else 'api.open-meteo.com'
+
+
+def safe(s):
+    """Fjerner nøkkelen fra tekst som kan havne i logg eller fil."""
+    return str(s).replace(KEY, '***') if KEY else str(s)
 
 
 def q(dt):
@@ -50,7 +61,7 @@ def get(url, timeout=90):
         except Exception as e:
             last = f'{type(e).__name__}: {e}'
         time.sleep(10 * (i + 1))
-    raise RuntimeError(last)
+    raise RuntimeError(safe(last))
 
 
 def last_t0(now):
@@ -99,15 +110,17 @@ def main(argv):
     models = [m[0] for m in req['models']]
     pts = req['pts']  # [nøkkel, bredde, lengde, høyde (None = uten høydejustering)]
     res = {'fetched': iso(now), 'via': 'GitHub Actions' if os.environ.get('GITHUB_ACTIONS') else 'manuelt',
+           'api': 'kunde' if KEY else 'gratis',
            'start': q(start), 'end': q(end), 'models': models, 'meta': {}, 'errors': [], 'time': None, 'points': {}}
 
     for i in range(0, len(pts), CHUNK):
         chunk = pts[i:i + CHUNK]
-        url = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(p[1]) for p in chunk)
+        url = (f'https://{HOST}/v1/forecast?latitude=' + ','.join(str(p[1]) for p in chunk)
                + '&longitude=' + ','.join(str(p[2]) for p in chunk)
                + '&elevation=' + ','.join(str(p[3]) if p[3] else 'nan' for p in chunk)
                + '&hourly=snowfall&models=' + ','.join(models)
-               + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC')
+               + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
+               + (f'&apikey={KEY}' if KEY else ''))
         try:
             d = json.loads(get(url))
             d = d if isinstance(d, list) else [d]
@@ -124,7 +137,7 @@ def main(argv):
             res['time'] = axis
             res['points'].update(got)
         except Exception as e:
-            res['errors'].append(f'punkt {i + 1}–{i + len(chunk)}: {e}'[:300])
+            res['errors'].append(safe(f'punkt {i + 1}–{i + len(chunk)}: {e}')[:300])
         time.sleep(2)
 
     for _, meta in req['models']:
@@ -135,7 +148,7 @@ def main(argv):
             res['meta'][meta] = None
 
     status = 'ok' if res['points'] and not res['errors'] else ('delvis' if res['points'] else 'FEIL: ingen punkter fikk data')
-    print(json.dumps({'status': status, 'fetched': res['fetched'], 'via': res['via'], 'start': res['start'], 'end': res['end'],
+    print(json.dumps({'status': status, 'fetched': res['fetched'], 'via': res['via'], 'api': res['api'], 'start': res['start'], 'end': res['end'],
                       'points': f"{len(res['points'])}/{len(pts)}", 'errors': res['errors']}, ensure_ascii=False))
     if not res['points']:
         return 1

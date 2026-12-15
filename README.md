@@ -14,6 +14,11 @@ Siden ligger på https://powcheck.no (GitHub Pages, publisert fra main).
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
   - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
+- Modelldataene fra Open-Meteo hentes også av GitHub Actions (`.github/workflows/openmeteo.yml` og
+  `tools/fetch_openmeteo.py`) til grenen `om-cache`. Oppdateringene starter jobben selv rett før skriptet
+  og venter på den, og skriptet bruker resultatet når Open-Meteo avviser det. Jobben bruker Open-Meteos
+  betalte kundeserver med nøkkelen i hemmeligheten `OPEN_METEO_API_KEY` (Settings → Secrets and
+  variables → Actions). Nøkkelen skal aldri ligge i repoet, som er offentlig.
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
   DNS-postene ligger hos Gigahost.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
