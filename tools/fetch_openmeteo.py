@@ -12,6 +12,11 @@ Henter timesverdier for snøfall fra siste kjøretidspunkt (kl. 07 eller 19 nors
 tidspunktet for siste kjøring av hver modell. Får ingen punkter data, avslutter skriptet med kode 1 uten å
 skrive noe, så en eldre fil ikke blir erstattet av en tom.
 
+Henter også ECMWF-ensemblet (ecmwf_ifs025, kontrollkjøringen og 50 medlemmer) for de samme punktene og lagrer hvert
+medlems snøfall i 12-timersblokker regnet fra kjøretidspunktet, 14 døgn frem, i ensemble.json ved siden av UTFIL.
+Det er nøyaktig det oppdateringsskriptet (tools/snokart_fetch.py) regner ut percentilene fra. Feiler ensemblet,
+skrives bare modelldataene.
+
 Med Open-Meteos betalte abonnement ligger API-nøkkelen som hemmeligheten OPEN_METEO_API_KEY i GitHub
 (Settings → Secrets and variables → Actions). Da går forespørslene til kundeserveren customer-api.open-meteo.com,
 som har egen kapasitet. Uten nøkkel brukes den gratis serveren. Nøkkelen skrives aldri til fil eller logg.
@@ -28,8 +33,10 @@ from zoneinfo import ZoneInfo
 UTC, OSLO = timezone.utc, ZoneInfo('Europe/Oslo')
 HDR = {'User-Agent': 'PowCheck/1.0 (+https://github.com/aoageo-eng/powcheck)'}
 CHUNK, SPAN_H = 25, 360  # punkter per forespørsel (som oppdateringsskriptet), timer fra starttidspunktet
+ENS_CHUNK, ENS_BLOCKS = 10, 28  # ensemblet: punkter per forespørsel og antall 12-timersblokker (14 døgn), som i oppdateringsskriptet
 KEY = os.environ.get('OPEN_METEO_API_KEY', '').strip()
 HOST = 'customer-api.open-meteo.com' if KEY else 'api.open-meteo.com'
+EHOST = 'customer-ensemble-api.open-meteo.com' if KEY else 'ensemble-api.open-meteo.com'
 
 
 def safe(s):
@@ -62,6 +69,55 @@ def get(url, timeout=90):
             last = f'{type(e).__name__}: {e}'
         time.sleep(10 * (i + 1))
     raise RuntimeError(safe(last))
+
+
+def blocks12(times, vals, start, n=ENS_BLOCKS):
+    """12-timerssummer fra start, som om_blocks i oppdateringsskriptet: blokk i dekker timene etter start+12i til og
+    med start+12(i+1), og er None hvis noen av de 12 timene mangler. Tomme blokker til slutt kuttes (minst 12 beholdes)."""
+    by = dict(zip(times, vals))
+    out = []
+    for i in range(n):
+        hrs = [by.get(start + timedelta(hours=12 * i + h)) for h in range(1, 13)]
+        out.append(round(sum(hrs), 1) if all(v is not None for v in hrs) else None)
+    while len(out) > 12 and out[-1] is None:
+        out.pop()
+    return out
+
+
+def fetch_ensemble(pts, start):
+    """ECMWF-ensemblet for punktene, som 12-timersblokker per medlem regnet fra start."""
+    end = start + timedelta(hours=12 * ENS_BLOCKS)
+    res = {'fetched': iso(datetime.now(UTC).replace(microsecond=0)), 'via': 'GitHub Actions' if os.environ.get('GITHUB_ACTIONS') else 'manuelt',
+           'api': 'kunde' if KEY else 'gratis', 'start': q(start), 'end': q(end), 'blocks': ENS_BLOCKS, 'model': 'ecmwf_ifs025',
+           'meta': {}, 'errors': [], 'points': {}}
+    for i in range(0, len(pts), ENS_CHUNK):
+        chunk = pts[i:i + ENS_CHUNK]
+        url = (f'https://{EHOST}/v1/ensemble?latitude=' + ','.join(str(p[1]) for p in chunk)
+               + '&longitude=' + ','.join(str(p[2]) for p in chunk)
+               + '&elevation=' + ','.join(str(p[3]) if p[3] else 'nan' for p in chunk)
+               + '&hourly=snowfall&models=ecmwf_ifs025'
+               + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
+               + (f'&apikey={KEY}' if KEY else ''))
+        try:
+            d = json.loads(get(url))
+            d = d if isinstance(d, list) else [d]
+            if len(d) != len(chunk):
+                raise RuntimeError(f'fikk {len(d)} svar for {len(chunk)} punkter')
+            for p, x in zip(chunk, d):
+                h = x['hourly']
+                times = [datetime.strptime(t, '%Y-%m-%dT%H:%M').replace(tzinfo=UTC) for t in h['time']]
+                mem = [k for k in h if k.startswith('snowfall')]
+                if mem:
+                    res['points'][p[0]] = {'lat': p[1], 'lon': p[2], 'elev': p[3], 'b': [blocks12(times, h[k], start) for k in mem]}
+        except Exception as e:
+            res['errors'].append(safe(f'ensemble, punkt {i + 1}–{i + len(chunk)}: {e}')[:300])
+        time.sleep(2)
+    try:
+        m = json.loads(get('https://api.open-meteo.com/data/ecmwf_ifs025_ensemble/static/meta.json', timeout=30))
+        res['meta']['ecmwf_ifs025_ensemble'] = m['last_run_initialisation_time']
+    except Exception:
+        res['meta']['ecmwf_ifs025_ensemble'] = None
+    return res
 
 
 def last_t0(now):
@@ -152,9 +208,18 @@ def main(argv):
                       'points': f"{len(res['points'])}/{len(pts)}", 'errors': res['errors']}, ensure_ascii=False))
     if not res['points']:
         return 1
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
+
+    ens = fetch_ensemble(pts, start)
+    estatus = 'ok' if ens['points'] and not ens['errors'] else ('delvis' if ens['points'] else 'FEIL: ingen punkter fikk data')
+    print(json.dumps({'ensemble': estatus, 'start': ens['start'], 'points': f"{len(ens['points'])}/{len(pts)}",
+                      'members': max((len(v['b']) for v in ens['points'].values()), default=0), 'errors': ens['errors']}, ensure_ascii=False))
+    if ens['points']:
+        with open(os.path.join(folder, 'ensemble.json'), 'w', encoding='utf-8') as f:
+            json.dump(ens, f, ensure_ascii=False, separators=(',', ':'))
     return 0
 
 

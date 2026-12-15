@@ -1,7 +1,8 @@
 name: Open-Meteo-reserve
-# Henter modelldata fra Open-Meteo fra GitHubs maskiner rett før hver oppdatering av PowCheck og Snøkart Alpene,
-# og legger dem i grenen om-cache. Oppdateringsskriptet bruker dem når Open-Meteo avviser maskinen det selv kjører
-# på (HTTP 429). Se tools/fetch_openmeteo.py.
+# Henter modelldata og ECMWF-ensemblet fra Open-Meteo fra GitHubs maskiner rett før hver oppdatering av PowCheck og
+# Snøkart Alpene, og legger dem i grenen om-cache (openmeteo.json og ensemble.json). Oppdateringsskriptet
+# (tools/snokart_fetch.py) bruker dem først, og spør Open-Meteo direkte bare når de mangler eller ikke passer.
+# Se tools/fetch_openmeteo.py.
 # De planlagte oppdateringene (kl. 07:30 og 19:05 norsk tid) starter jobben selv og venter på den. Den har derfor
 # ingen egen timeplan: GitHubs timeplaner kan bli flere timer forsinket.
 # Med hemmeligheten OPEN_METEO_API_KEY (Settings → Secrets and variables → Actions) brukes Open-Meteos betalte
@@ -37,6 +38,6 @@ jobs:
         run: |
           cd cache
           git init -q -b om-cache
-          git add openmeteo.json
+          git add -A
           git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Open-Meteo $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" om-cache
