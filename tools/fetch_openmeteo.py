@@ -15,7 +15,8 @@ skrive noe, så en eldre fil ikke blir erstattet av en tom.
 Henter også ECMWF-ensemblet (ecmwf_ifs025, kontrollkjøringen og 50 medlemmer) for de samme punktene og lagrer hvert
 medlems snøfall i 12-timersblokker regnet fra kjøretidspunktet, 14 døgn frem, i ensemble.json ved siden av UTFIL.
 Det er nøyaktig det oppdateringsskriptet (tools/snokart_fetch.py) regner ut percentilene fra. Feiler ensemblet,
-skrives bare modelldataene.
+skrives bare modelldataene. Open-Meteos API Standard dekker ikke ensemble-API-et (det krever Professional eller
+høyere, og kundeserveren svarer HTTP 403). Da hentes ensemblet fra den åpne serveren uten nøkkel, fra GitHubs maskin.
 
 Med Open-Meteos betalte abonnement ligger API-nøkkelen som hemmeligheten OPEN_METEO_API_KEY i GitHub
 (Settings → Secrets and variables → Actions). Da går forespørslene til kundeserveren customer-api.open-meteo.com,
@@ -90,16 +91,26 @@ def fetch_ensemble(pts, start):
     res = {'fetched': iso(datetime.now(UTC).replace(microsecond=0)), 'via': 'GitHub Actions' if os.environ.get('GITHUB_ACTIONS') else 'manuelt',
            'api': 'kunde' if KEY else 'gratis', 'start': q(start), 'end': q(end), 'blocks': ENS_BLOCKS, 'model': 'ecmwf_ifs025',
            'meta': {}, 'errors': [], 'points': {}}
+    host, key = EHOST, KEY
     for i in range(0, len(pts), ENS_CHUNK):
         chunk = pts[i:i + ENS_CHUNK]
-        url = (f'https://{EHOST}/v1/ensemble?latitude=' + ','.join(str(p[1]) for p in chunk)
-               + '&longitude=' + ','.join(str(p[2]) for p in chunk)
-               + '&elevation=' + ','.join(str(p[3]) if p[3] else 'nan' for p in chunk)
-               + '&hourly=snowfall&models=ecmwf_ifs025'
-               + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
-               + (f'&apikey={KEY}' if KEY else ''))
+        def url():
+            return (f'https://{host}/v1/ensemble?latitude=' + ','.join(str(p[1]) for p in chunk)
+                    + '&longitude=' + ','.join(str(p[2]) for p in chunk)
+                    + '&elevation=' + ','.join(str(p[3]) if p[3] else 'nan' for p in chunk)
+                    + '&hourly=snowfall&models=ecmwf_ifs025'
+                    + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
+                    + (f'&apikey={key}' if key else ''))
         try:
-            d = json.loads(get(url))
+            try:
+                raw = get(url())
+            except RuntimeError as e:
+                if not (key and str(e).startswith('HTTP 403')):
+                    raise
+                host, key = 'ensemble-api.open-meteo.com', ''  # abonnementet dekker ikke ensemblet: den åpne serveren
+                res['api'] = 'gratis (abonnementet dekker ikke ensemble-API-et)'
+                raw = get(url())
+            d = json.loads(raw)
             d = d if isinstance(d, list) else [d]
             if len(d) != len(chunk):
                 raise RuntimeError(f'fikk {len(d)} svar for {len(chunk)} punkter')
