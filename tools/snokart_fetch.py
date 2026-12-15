@@ -689,6 +689,12 @@ for chunk in [ens_rest[i:i + 10] for i in range(0, len(ens_rest), 10)]:  # mindr
             ens_set(p['key'], [om_blocks(times, h[k]) for k in h if k.startswith('snowfall')])
     except Exception as e:
         for p in chunk: OM_ENS[p['key']] = None; ERR.setdefault('om_eps', str(e)[:200])
+if ENS_CACHE_PTS:  # ensemblet kom fra reserven: kjøringstidspunktet derfra hører til det
+    try:
+        it = datetime.fromtimestamp(ENS_CACHE['meta']['ecmwf_ifs025_ensemble'], UTC)
+        OM_META['eps']['init'] = iso(it) if NOW - it < timedelta(days=3) else None
+    except Exception:
+        pass
 for k, r in OM_FROM.items(): OM_ENS[k] = OM_ENS.get(r); ENS_DAY[k] = ENS_DAY.get(r)
 for p in PL: tally('om_eps', OM_ENS.get(p['key']) is not None, 'ingen medlemmer med data')
 
