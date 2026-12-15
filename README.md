@@ -6,13 +6,14 @@ Siden ligger på https://powcheck.no (GitHub Pages, publisert fra main).
 ## Slik henger det sammen
 
 - `index.html` er hele kartet. Det leser dataene i `data/` og ser etter nye data hvert femte minutt.
-- `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Etter at
-  oppdateringen har skrevet til appen «Snøkart Alpene» på claude.ai, kjører den
-  `tools/publish_snow.py` og dytter resultatet hit:
+- `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Rett etter at
+  skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit, før den
+  skriver til appen «Snøkart Alpene» på claude.ai. Feil i appen stopper ikke nettsiden.
   - `latest.json` – siste kjøring
   - `runs.json` – kjøringene de siste 15 døgnene (nyeste først)
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
+  - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
   DNS-postene ligger hos Gigahost.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
