@@ -14,6 +14,11 @@ Siden ligger på https://powcheck.no (GitHub Pages, publisert fra main).
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
   - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
+  - `arkiv/` – alle kjøringer for alltid, én fil per måned (`ÅÅÅÅ-MM.json`), enkeltmodellenes døgnsummer i
+    `arkiv/modeller/` og en oversikt i `arkiv/index.json`. Dette er historikken bak «Meldt mot kom».
+- `meldt-mot-kom/index.html` (https://powcheck.no/meldt-mot-kom/) sammenligner varslene 1–5 og 10 døgn før
+  med målt økning i snødybde for ett skisted over tid. Den leser `data/arkiv/`. Listen over skisteder
+  (navn og land) er kopiert fra `index.html`: legges et sted til der, må det legges til her også.
 - Modelldataene fra Open-Meteo hentes også av GitHub Actions (`.github/workflows/openmeteo.yml` og
   `tools/fetch_openmeteo.py`) til grenen `om-cache`. Oppdateringene starter jobben selv rett før skriptet
   og venter på den, og skriptet bruker resultatet når Open-Meteo avviser det. Jobben bruker Open-Meteos
