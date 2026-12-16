@@ -709,16 +709,20 @@ for p in PL:
 NAME = {p['key']: p['name'] for p in PL}
 def top(vals, n=3): return sorted(((v, k) for k, v in vals.items() if v is not None and v > 0), reverse=True)[:n]
 notes = []
-t24 = top({k: (v or {}).get('h24') for k, v in geo.items()})
-if t24: notes.append('Mest snø ventes neste døgn i ' + ', '.join(f'{NAME[k]} ({v:.0f} mm vann)' for v, k in t24) + '.')
-o12 = top({k: o.get('d12') for k, o in OBS.items()})
-if o12: notes.append('Målt mest økning i snødybde siste 12 t: ' + ', '.join(f'{NAME[k]} (+{v:g} cm)' for v, k in o12) + '.')
+# Høydepunktene nevner bare steder med minst 1 mm vann, 1 cm målt økning eller 1 cm i modellmedianen. Mindre enn det er ikke
+# snø å snakke om (og ble før skrevet som «0 mm vann»).
+t24 = [(v, k) for v, k in top({k: (v or {}).get('h24') for k, v in geo.items()}) if v >= 1]
+o12 = [(v, k) for v, k in top({k: o.get('d12') for k, o in OBS.items()}) if v >= 1]
 fails = [k for k, (ok, n) in SRC.items() if ok < n and not k.endswith('_stasjoner') and k != 'naermeste' and not k.startswith('om_')]
 omv = {}
 for k, mods in OM.items():
     xs = sorted(sum(b[:2]) for b in (mods or {}).values() if b and b[0] is not None and b[1] is not None)
     if len(xs) >= 3: omv[k] = (xs[len(xs) // 2] if len(xs) % 2 else (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2, len(xs))
-tm = top({k: v[0] for k, v in omv.items()})
+tm = [(v, k) for v, k in top({k: v[0] for k, v in omv.items()}) if v >= 1]
+if t24: notes.append('Mest snø ventes neste døgn i ' + ', '.join(f'{NAME[k]} ({v:.0f} mm vann)' for v, k in t24) + '.')
+elif not tm: notes.append('Ingen snø av betydning ventes neste døgn: under 1 mm vann hos GeoSphere og under 1 cm i modellmedianen overalt.')
+if o12: notes.append('Målt mest økning i snødybde siste 12 t: ' + ', '.join(f'{NAME[k]} (+' + f'{v:g}'.replace('.', ',') + ' cm)' for v, k in o12) + '.')
+else: notes.append('Ingen målt økning i snødybde på 1 cm eller mer siste 12 t.')
 if tm: notes.append('Modellmedianen (Open-Meteo) gir mest snø neste døgn i ' + ', '.join(NAME[k] + ' (' + f'{v:.1f}'.replace('.', ',') + f' cm, {omv[k][1]} modeller)' for v, k in tm) + '.')
 omfail = [k[3:] for k, (ok, n) in SRC.items() if k.startswith('om_') and ok == 0]
 if omfail: notes.append('Ingen data fra modellene: ' + ', '.join(omfail) + '.')
