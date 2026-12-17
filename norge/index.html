@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PowCheck – snøkart for Norge</title>
 <meta name="description" content="Varslet og modellert snøfall for skisentre og toppturområder i Norge, fra 11 værmodeller og ECMWF-ensemblet. Oppdateres kl. 07:30 og 19:05.">
+<link rel="canonical" href="https://powcheck.no/norge/">
 <meta property="og:title" content="PowCheck – snøkart for Norge">
 <meta property="og:description" content="Varslet og modellert snøfall for skisentre og toppturområder i Norge, fra 11 værmodeller og ECMWF-ensemblet. Oppdateres kl. 07:30 og 19:05.">
 <meta property="og:url" content="https://powcheck.no/norge/">
@@ -544,8 +545,8 @@ function notesText(){
       '<b>Sources.</b> The weather models come from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>): MET Nordic (Norwegian Meteorological Institute), ECMWF IFS and AIFS, GFS (NOAA), ICON and ICON-EU (DWD), GDPS (Environment Canada), ARPEGE (Météo-France), UK Met Office and HARMONIE from KNMI and DMI (the last two cover southern Norway only). The ECMWF ensemble has 51 members. MET Nordic and HARMONIE run about two days ahead, the global models 4–16 days.'));
   P(L('<b>«Har kommet» er modellert, ikke målt:</b> det er modellenes egne siste kjøringer for timene som har gått. Målt snødybde fra Meteorologisk institutt og NVE (seNorge) er ikke med ennå.',
       '<b>“Has fallen” is modelled, not measured:</b> it is the models’ own latest runs for the hours that have passed. Measured snow depth from the Norwegian Meteorological Institute and NVE (seNorge) is not included yet.'));
-  P(L('Snø regnes i 12-timersblokker fra kl. 07 og 19 norsk tid. 1 mm vann gir omtrent 0,7 cm snø i Open-Meteos snøfall. Kart: Natural Earth. Høydekurver: Copernicus DEM via Open-Meteo. Oppdateres kl. 07:30 og 19:05.',
-      'Snow is counted in 12-hour blocks from 07 and 19 Norwegian time. 1 mm of water is about 0.7 cm of snow in Open-Meteo’s snowfall. Map: Natural Earth. Contours: Copernicus DEM via Open-Meteo. Updated at 07:30 and 19:05.'));
+  P(L('Snø regnes i 12-timersblokker fra kl. 07 og 19 norsk tid. 1 mm vann gir omtrent 0,7 cm snø i Open-Meteos snøfall. Kart: Natural Earth. Høydekurver: Copernicus DEM via Open-Meteo. Oppdateres kl. 07:30 og 19:05 fra november til mars.',
+      'Snow is counted in 12-hour blocks from 07 and 19 Norwegian time. 1 mm of water is about 0.7 cm of snow in Open-Meteo’s snowfall. Map: Natural Earth. Contours: Copernicus DEM via Open-Meteo. Updated at 07:30 and 19:05 (Oslo time) from November to March.'));
 }
 function highlights(vals){ const el=$('runnotes'); el.textContent=''; if(!latest) return;
   const top=PLACES.filter(shown).map(p=>[p,vals[p[0]]]).filter(([,r])=>r&&r.v>=1).sort((a,b)=>b[1].v-a[1].v).slice(0,3);

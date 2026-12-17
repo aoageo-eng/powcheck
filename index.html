@@ -290,6 +290,11 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
     </ul>
     <p class="creds"><b>Datakilder.</b> <a href="https://www.geosphere.at" target="_blank" rel="noopener noreferrer">GeoSphere Austria</a> (1 km-modell og målestasjoner), <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">SLF</a> (snøstasjoner i Sveits), Provincia di Bolzano og Regione Valle d’Aosta (målestasjoner), <a href="https://www.snow-forecast.com" target="_blank" rel="noopener noreferrer">snow-forecast.com</a> (varsel og webkamera), <a href="https://snow.myswitzerland.com" target="_blank" rel="noopener noreferrer">MySwitzerland</a> (snørapporter, Sveits) <a href="https://www.onthesnow.co.uk" target="_blank" rel="noopener noreferrer">OnTheSnow</a> (snørapporter, Frankrike, Østerrike, Italia, Tyskland og Slovenia) og <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (modelldata fra ECMWF, NOAA, DWD, MSC, MeteoSwiss, Météo-France og Met Office, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Tallene tilhører de respektive kildene.</p>
   </section>
+  <footer class="sitefoot">
+    <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
+    <span>Oppdateres kl. 07:30 og 19:05 fra november til mars</span>
+    <span>Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet</span>
+  </footer>
 </div>
 
 <script>
@@ -381,7 +386,8 @@ const NOTES_EN=[['Ingen snø av betydning ventes neste døgn: under 1 mm vann ho
 const notesT=s=>{ if(LANG!=='en') return s; let t=String(s); for(const [a,b] of NOTES_EN) t=typeof a==='string'? t.split(a).join(b) : t.replace(a,b); return t; };
 const CKEY='<svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true" style="vertical-align:-1px"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg>';
 const EN_EXACT={
- 'Alpene':'Alps','Norge':'Norway','Snøskredvarsel':'Avalanche forecast',
+ 'Alpene':'Alps','Norge':'Norway','Oppdateres kl. 07:30 og 19:05 fra november til mars':'Updated at 07:30 and 19:05 (Oslo time) from November to March',
+ 'Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet':'Snow amounts say little about avalanche danger: always check the avalanche forecast','Snøskredvarsel':'Avalanche forecast',
  'Snømengden sier lite om skredfaren alene. Sjekk alltid den lokale snøskredvarslingen før du går utenfor preparerte løyper.':'Snow amounts say little about avalanche danger on their own. Always check the local avalanche forecast before leaving groomed runs.',
  '– Sveits':'– Switzerland','– Tirol, Sydtirol og Trentino':'– Tyrol, South Tyrol and Trentino','– Frankrike':'– France','– Italia':'– Italy','– Tyskland':'– Germany',
  '– alle varslingstjenestene, også resten av Østerrike og Slovenia':'– all warning services, including the rest of Austria and Slovenia',
@@ -406,7 +412,7 @@ const EN_PREFIX=[
  ['Kamera: lenken','Camera: the link goes to the webcam page on snow-forecast.com, which also has a picture archive for the last four weeks. Not all resorts have a camera. Click a place to see all the sources side by side.'],
  ['Datakilder.','<b>Data sources.</b> <a href="https://www.geosphere.at" target="_blank" rel="noopener noreferrer">GeoSphere Austria</a> (1 km model and weather stations), <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">SLF</a> (snow stations in Switzerland), Provincia di Bolzano and Regione Valle d’Aosta (weather stations), <a href="https://www.snow-forecast.com" target="_blank" rel="noopener noreferrer">snow-forecast.com</a> (forecast and webcams), <a href="https://snow.myswitzerland.com" target="_blank" rel="noopener noreferrer">MySwitzerland</a> (snow reports, Switzerland), <a href="https://www.onthesnow.co.uk" target="_blank" rel="noopener noreferrer">OnTheSnow</a> (snow reports, France, Austria, Italy, Germany and Slovenia) and <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (model data from ECMWF, NOAA, DWD, MSC, MeteoSwiss, Météo-France and the Met Office, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). The figures belong to the respective sources.']
 ];
-const I18N_SEL='.sitetabs a,.avbox p,.avbox li span,h1,.tagline,#status,.seg button:not(.langb),.row .lbl,button.chip,#sel-mod option[value=""],.legend .key,th,h3,.notes p:not(#runnotes),.notes li,#empty>div,.full,.navlink,#base text';
+const I18N_SEL='.sitetabs a,.avbox p,.avbox li span,.sitefoot span,h1,.tagline,#status,.seg button:not(.langb),.row .lbl,button.chip,#sel-mod option[value=""],.legend .key,th,h3,.notes p:not(#runnotes),.notes li,#empty>div,.full,.navlink,#base text';
 const normT=s=>String(s||'').replace(/\s+/g,' ').trim();
 const I18N_ELS=[];
 document.querySelectorAll(I18N_SEL).forEach(e=>{ const k=normT(e.textContent); let v=EN_EXACT[k]; if(v==null) for(const [p,x] of EN_PREFIX) if(k.startsWith(p)){ v=x; break; } if(v!=null){ e.dataset.no=e.innerHTML; I18N_ELS.push([e,v]); } });
