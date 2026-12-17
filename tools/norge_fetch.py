@@ -3,8 +3,9 @@
 
 Bruk: python3 tools/norge_fetch.py DATAMAPPE        (for eksempel data/norge)
 
-Kjøres av GitHub Actions (.github/workflows/openmeteo.yml) etter Alpe-dataene, ved hver planlagte oppdatering
-(kl. 07:30 og 19:05 norsk tid) og når dette skriptet endres. Jobben legger resultatet rett i data/norge/ på main.
+Kjøres av GitHub Actions (.github/workflows/norge.yml) rett etter Open-Meteo-jobben for Alpene, altså ved hver
+planlagte oppdatering (kl. 07:30 og 19:05 norsk tid), og når dette skriptet endres. Jobben legger resultatet rett i
+data/norge/ på main.
 
 Henter timesverdier for snøfall for 11 modeller fra 7 døgn før siste kjøretidspunkt (kl. 07 eller 19 norsk tid,
 T0) til 14 døgn etter, for stedene i STEDER og et rutenett på 25 km over fastlands-Norge (GRID). Fremover lagres
@@ -27,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -157,12 +159,6 @@ def last_t0(now):
     return max(c)
 
 
-def r1(x):
-    """Avrunder til én desimal og skriver hele tall uten desimal (0 i stedet for 0.0), så filene blir mindre."""
-    x = round(x, 1)
-    return int(x) if x == int(x) else x
-
-
 def blocks(by, t0, n, back=False):
     """12-timerssummer. Fremover: blokk i dekker timene etter t0+12i til og med t0+12(i+1). Bakover: blokk j dekker
     timene etter t0-12(j+1) til og med t0-12j (j=0 er den nyeste). None hvis noen av de 12 timene mangler."""
@@ -170,7 +166,7 @@ def blocks(by, t0, n, back=False):
     for i in range(n):
         base = t0 - timedelta(hours=12 * (i + 1)) if back else t0 + timedelta(hours=12 * i)
         hrs = [by.get(base + timedelta(hours=h)) for h in range(1, 13)]
-        out.append(r1(sum(hrs)) if all(v is not None for v in hrs) else None)
+        out.append(round(sum(hrs), 1) if all(v is not None for v in hrs) else None)
     if not back:
         while out and out[-1] is None:
             out.pop()
@@ -182,49 +178,66 @@ def sums(b, hours):
     out = []
     for hh in hours:
         part = b[:hh // 12]
-        out.append(r1(sum(part)) if len(part) == hh // 12 and all(v is not None for v in part) else None)
+        out.append(round(sum(part), 1) if len(part) == hh // 12 and all(v is not None for v in part) else None)
     return out
 
 
-def fetch_points(pts, t0, res):
-    """pts: [nøkkel, bredde, lengde, høyde]. Gir {nøkkel: {modell: (blokker fremover, blokker bakover)}}."""
+def fetch_chunk(chunk, t0):
+    """Én forespørsel for opptil CHUNK punkter. Gir ({nøkkel: {modell: (blokker fremover, blokker bakover)}}, feil)."""
     start, end = t0 - timedelta(hours=BACK_H), t0 + timedelta(hours=AHEAD_H)
+    url = (f'https://{HOST}/v1/forecast?latitude=' + ','.join(str(p[1]) for p in chunk)
+           + '&longitude=' + ','.join(str(p[2]) for p in chunk)
+           + '&elevation=' + ','.join(str(p[3]) for p in chunk)
+           + '&hourly=snowfall&models=' + ','.join(m[1] for m in MODELS)
+           + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
+           + (f'&apikey={KEY}' if KEY else ''))
     got = {}
-    for i in range(0, len(pts), CHUNK):
-        chunk = pts[i:i + CHUNK]
-        url = (f'https://{HOST}/v1/forecast?latitude=' + ','.join(str(p[1]) for p in chunk)
-               + '&longitude=' + ','.join(str(p[2]) for p in chunk)
-               + '&elevation=' + ','.join(str(p[3]) for p in chunk)
-               + '&hourly=snowfall&models=' + ','.join(m[1] for m in MODELS)
-               + f'&start_hour={q(start)}&end_hour={q(end)}&timezone=UTC'
-               + (f'&apikey={KEY}' if KEY else ''))
-        try:
-            d = json.loads(get(url))
-            d = d if isinstance(d, list) else [d]
-            if len(d) != len(chunk):
-                raise RuntimeError(f'fikk {len(d)} svar for {len(chunk)} punkter')
-            for p, x in zip(chunk, d):
-                h = x['hourly']
-                times = [datetime.strptime(t, '%Y-%m-%dT%H:%M').replace(tzinfo=UTC) for t in h['time']]
-                per = {}
-                for k, om, _, _ in MODELS:
-                    vals = h.get(f'snowfall_{om}')
-                    if not vals or all(v is None for v in vals):
-                        continue
-                    by = dict(zip(times, vals))
-                    f, b = blocks(by, t0, FB), blocks(by, t0, PB, back=True)
-                    if any(v is not None for v in f) or any(v is not None for v in b):
-                        per[k] = (f, b)
-                got[p[0]] = per
-        except Exception as e:
-            res['errors'].append(safe(f'punkt {i + 1}–{i + len(chunk)}: {e}')[:300])
-        time.sleep(PAUSE)
+    try:
+        d = json.loads(get(url))
+        d = d if isinstance(d, list) else [d]
+        if len(d) != len(chunk):
+            raise RuntimeError(f'fikk {len(d)} svar for {len(chunk)} punkter')
+        for p, x in zip(chunk, d):
+            h = x['hourly']
+            times = [datetime.strptime(t, '%Y-%m-%dT%H:%M').replace(tzinfo=UTC) for t in h['time']]
+            per = {}
+            for k, om, _, _ in MODELS:
+                vals = h.get(f'snowfall_{om}')
+                if not vals or all(v is None for v in vals):
+                    continue
+                by = dict(zip(times, vals))
+                f, b = blocks(by, t0, FB), blocks(by, t0, PB, back=True)
+                if any(v is not None for v in f) or any(v is not None for v in b):
+                    per[k] = (f, b)
+            got[p[0]] = per
+        return got, None
+    except Exception as e:
+        return {}, safe(f'punkt {chunk[0][0]}–{chunk[-1][0]}: {e}')[:300]
+
+
+def fetch_points(pts, t0, res):
+    """pts: [nøkkel, bredde, lengde, høyde]. Med nøkkelen går fire forespørsler samtidig (kundeserveren tåler det),
+    uten nøkkel én om gangen med pause. Gir {nøkkel: {modell: (blokker fremover, blokker bakover)}}."""
+    chunks = [pts[i:i + CHUNK] for i in range(0, len(pts), CHUNK)]
+    got = {}
+    if KEY:
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            results = list(ex.map(lambda c: fetch_chunk(c, t0), chunks))
+    else:
+        results = []
+        for c in chunks:
+            results.append(fetch_chunk(c, t0))
+            time.sleep(PAUSE)
+    for g, err in results:
+        got.update(g)
+        if err:
+            res['errors'].append(err)
     return got
 
 
 def pctl(xs, f):
     xs = sorted(xs); i = (len(xs) - 1) * f; lo = int(i); hi = min(lo + 1, len(xs) - 1)
-    return r1(xs[lo] + (xs[hi] - xs[lo]) * (i - lo))
+    return round(xs[lo] + (xs[hi] - xs[lo]) * (i - lo), 1)
 
 
 def fetch_ensemble(pts, t0, res):
@@ -260,7 +273,7 @@ def fetch_ensemble(pts, t0, res):
                     out[p[0]] = e
         except Exception as e:
             res['errors'].append(safe(f'ensemble, sted {i + 1}–{i + len(chunk)}: {e}')[:300])
-        time.sleep(PAUSE)
+        time.sleep(1.0)
     return out
 
 
@@ -336,8 +349,8 @@ def main(argv):
         per = P.get(s[0]) or {}
         r = {}
         for m, (fb, pb) in per.items():
-            days = [None if any(v is None for v in fb[2 * d:2 * d + 2]) or len(fb) < 2 * d + 2 else r1(fb[2 * d] + fb[2 * d + 1]) for d in range(5)]
-            past = None if len(pb) < 2 or pb[0] is None or pb[1] is None else r1(pb[0] + pb[1])
+            days = [None if any(v is None for v in fb[2 * d:2 * d + 2]) or len(fb) < 2 * d + 2 else round(fb[2 * d] + fb[2 * d + 1], 1) for d in range(5)]
+            past = None if len(pb) < 2 or pb[0] is None or pb[1] is None else round(pb[0] + pb[1], 1)
             r[m] = days + [past]
         if r:
             rec[s[0]] = r

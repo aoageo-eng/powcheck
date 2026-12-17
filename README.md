@@ -30,7 +30,7 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
   kundeserver med nøkkelen i hemmeligheten `OPEN_METEO_API_KEY` (Settings → Secrets and variables → Actions).
   Nøkkelen skal aldri ligge i repoet, som er offentlig.
 - `norge/index.html` er Norge-kartet: 49 skisentre og toppturområder og et rutenett på 25 km over fastlands-Norge.
-  Dataene lages av `tools/norge_fetch.py`, som GitHub-jobben over kjører som siste steg ved hver oppdatering.
+  Dataene lages av `tools/norge_fetch.py`, som jobben `.github/workflows/norge.yml` kjører rett etter Open-Meteo-jobben (altså ved hver oppdatering).
   Jobben legger resultatet rett i `data/norge/` på main:
   - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
   - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
