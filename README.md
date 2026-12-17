@@ -9,18 +9,24 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
 
 - `index.html` er hele kartet. Det leser dataene i `data/` og ser etter nye data hvert femte minutt.
 - `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Rett etter at
-  skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit, før den
-  skriver til appen «Snøkart Alpene» på claude.ai. Feil i appen stopper ikke nettsiden.
+  skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit.
+  (Appen «Snøkart Alpene» på claude.ai var forløperen til PowCheck og oppdateres ikke lenger.)
   - `latest.json` – siste kjøring
   - `runs.json` – kjøringene de siste 15 døgnene (nyeste først)
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
   - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
-  - `arkiv/` – alle kjøringer for alltid, én fil per måned (`ÅÅÅÅ-MM.json`), enkeltmodellenes døgnsummer i
-    `arkiv/modeller/` og en oversikt i `arkiv/index.json`. Dette er historikken bak «Meldt mot kom».
-- `meldt-mot-kom/index.html` (https://powcheck.no/meldt-mot-kom/) sammenligner varslene 1–5 og 10 døgn før
-  med målt økning i snødybde for ett skisted over tid. Den leser `data/arkiv/`. Listen over skisteder
-  (navn og land) er kopiert fra `index.html`: legges et sted til der, må det legges til her også.
+  - `arkiv/kjoringer/ÅÅÅÅ-MM/ÅÅÅÅ-MM-DDTHH.json` – **databasen bak «Meldt mot kom»**: én post per kjøring
+    (`arkiv.json` fra skriptet), lagret for alltid. Se «Databasen» under.
+  - `arkiv/stasjoner.json` – navn, kilde, posisjon og høyde for alle snøstasjonene som har vært med
+  - `fasit/` – bygges på nytt fra databasen ved hver oppdatering og er det siden «Meldt mot kom» leser:
+    `index.json` (stedene med fasit og kildene), `steder/STED/ÅÅÅÅ-MM.json` (fasit og varsler per døgn) og
+    `statistikk.json` (summer for alle steder og per land, hele perioden og siste 30 døgn)
+  - `arkiv/ÅÅÅÅ-MM.json`, `arkiv/modeller/` og `arkiv/index.json` – det eldre arkivformatet (døgn 1–5 og 10),
+    som fortsatt skrives. Alt som står der, er også i databasen.
+- `meldt-mot-kom/index.html` (https://powcheck.no/meldt-mot-kom/) sammenligner varslene 1–14 døgn før med
+  fasiten, for ett skisted over tid og for alle stedene samlet (totalt og per land), og lar deg laste ned
+  tallene som CSV. Den leser `data/fasit/`, og stedsnavnene kommer derfra.
 - `tools/snokart_fetch.py` er skriptet som henter alle dataene. De planlagte oppdateringene kjører det fra en
   klon av repoet og kontrollerer sha256 først, så endres skriptet, må kontrollsummen i oppdateringene endres også.
 - Modelldataene og ECMWF-ensemblet fra Open-Meteo hentes av GitHub Actions (`.github/workflows/openmeteo.yml` og
@@ -45,6 +51,29 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
 
 Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdateringene endres også.
+
+## Databasen for «Meldt mot kom»
+
+Hver kjøring lagres som én post i `data/arkiv/kjoringer/`, med:
+
+- `fc` – varslet snø per sted for døgn 1–14 etter kjøringen (døgn d = de 24 timene som slutter 24·d timer etter
+  kjøringen), i cm snø: `m` modellmedianen (minst 3 modeller), `e`/`e10`/`e90` ECMWF-ensemblets median og 10- og
+  90-persentil, `s` snow-forecast.com og `om` hver av de 11 modellene. `g` er GeoSphere for døgn 1–2, i mm vann.
+  Listene slutter etter siste døgn kilden har tall for.
+- `obs` – fasiten ved kjøringen, for steder med målestasjon: `hs` snødybde, `d24` netto endring siste døgn, `n24`
+  nysnøanslaget og stasjonen (`sid`, `st`, `elev`, `km` = avstand fra stedet).
+- `st` – de samme målingene for alle snøstasjonene på kartet, så fasiten kan regnes om senere.
+- `init` (modellkjøringene), `pl` (stedene) og `omFrom` (steder som deler modelldata).
+
+Nysnøanslaget (`n24`) er summen av økningene i snødybden time for time siste døgn, etter glatting (median per time
+og løpende median over tre timer). Økninger under 1 cm regnes som støy, og etter et brått fall på mer enn 5 cm på en
+time teller det som bygger seg opp igjen, først når nivået fra før fallet er passert. Anslaget er aldri lavere enn
+netto økning. Mangler netto endring i en post, men snødybden finnes ved samme stasjon i kjøringen 24 t før
+(24 t ± 1 t mellom målingene), regner `publish_snow.py` den ut på samme måte som skriptet.
+
+Kjøringene fra før databasen fantes (fra 22. november 2026), er fylt inn av `tools/fasit_backfill.py` fra det eldre
+arkivet, git-historikken til `data/` og stasjonenes egen historikk. Postene er merket `etterfylt`, og alle tall som
+fantes i flere kilder, ble sammenlignet uten avvik. Ensemblets spenn finnes fra 17. desember 2026.
 
 ## Datakilder
 

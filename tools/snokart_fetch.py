@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# PowCheck / Snøkart Alpene: henter snødata direkte og skriver latest.json, run.json, mrun.json og debug.json.
+# PowCheck: henter snødata direkte og skriver latest.json, run.json, mrun.json, arkiv.json og debug.json.
+# arkiv.json er kjøringens post i databasen bak «Meldt mot kom» (se tools/publish_snow.py og README).
 # Bruk: python3 tools/snokart_fetch.py [utmappe]. De planlagte oppdateringene kl. 07:30 og 19:05 kjører skriptet fra en klon
 # av repoet og kontrollerer sha256 først: endres skriptet, må kontrollsummen i oppdateringene endres også.
 import html, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
@@ -302,7 +303,38 @@ def obs_from(series, tol=timedelta(hours=1)):
     out = {'t': iso(tn), 'hs': round(hn, 1)}
     for hh in (12, 24, 48, 72, 168):
         v = at(tn - timedelta(hours=hh)); out[f'd{hh}'] = round(hn - v, 1) if v is not None else None
+    try: n = new_snow([x for x in s if tn - timedelta(hours=24, minutes=30) <= x[0] <= tn], tn)
+    except Exception: n = None  # anslaget skal aldri stoppe resten
+    out['n24'] = None if n is None else round(max(n, out['d24'] or 0), 1)  # aldri mindre enn netto økning
     return out
+def med(xs):
+    xs = sorted(xs); n = len(xs)
+    return (xs[(n - 1) // 2] + xs[n // 2]) / 2
+def new_snow(s, tn, hours=24, step=1.0, max_drop=5.0):
+    """Nysnøanslag (cm) for døgnet før tn: summen av økningene i snødybden time for time. Målingene glattes først
+    (median innen ±30 min rundt hver hele time, så løpende median over tre timer), og en økning teller først når den er
+    mer enn `step` cm over siste bunnpunkt, så støy fra sensoren ikke summeres opp. Snø som falt og satte seg igjen
+    samme døgn, kommer dermed med, i motsetning til i netto endring. Faller snødybden brått (mer enn `max_drop` cm på en
+    time: målefeil, eller snø som blåser bort), flyttes ikke bunnpunktet, så det som bygger seg opp igjen, ikke telles
+    som ny snø før nivået fra før fallet er passert. Mangler start, slutt eller mer enn tre timer: None."""
+    x = []
+    for i in range(hours + 1):
+        g = tn - timedelta(hours=hours - i)
+        xs = [v for t, v in s if abs((t - g).total_seconds()) <= 1800]
+        x.append(med(xs) if xs else None)
+    if x[0] is None or x[-1] is None or sum(v is None for v in x) > 3: return None
+    for i in range(1, len(x) - 1):  # fyll korte hull lineært
+        if x[i] is None:
+            j = next(k for k in range(i + 1, len(x)) if x[k] is not None)
+            x[i] = x[i - 1] + (x[j] - x[i - 1]) / (j - i + 1)
+    y = [med(x[max(0, i - 1):i + 2]) for i in range(len(x))]  # løpende median over tre timer (to i endene)
+    ref, tot, frozen = y[0], 0.0, False
+    for prev, v in zip(y, y[1:]):
+        if v > ref + step: tot, ref, frozen = tot + v - ref, v, False
+        elif v < ref and not frozen:
+            if prev - v > max_drop: frozen = True
+            else: ref = v
+    return tot
 def despike(s, jump=15, agree=5):
     s = sorted(s); keep = []
     for i, (t, v) in enumerate(s):
@@ -439,14 +471,22 @@ for n, (elev, lat, lon, ser) in sorted(VALLE.items()):
 NEAR_KM, NEAR_MIN_ELEV = 12, 1100  # bare stasjoner i samme land og minst 1100 moh., så vi ikke låner tall fra dalbunnen eller over en fjellkjede
 NEAR_CC = {'SLF': 'CH', 'GeoSphere': 'AT', 'Valle d’Aosta': 'IT'}
 def km(a, b, c, d): return ((a - c) * 111.2) ** 2 + ((b - d) * 111.2 * 0.69) ** 2
+NEAR = {}
+for p in PL:
+    if p['st'] != 'near' or p['key'] in OBS: continue
+    cand = [s for s in STATIONS if NEAR_CC.get(s['src']) == p['cc'] and (s['elev'] or 0) >= NEAR_MIN_ELEV]
+    best = min(cand, key=lambda s: km(p['lat'], p['lon'], s['lat'], s['lon']), default=None)
+    if best and km(p['lat'], p['lon'], best['lat'], best['lon']) <= NEAR_KM ** 2: NEAR[p['key']] = best
+# SLF-stasjonene på kartet kommer fra samleendepunktet, som bare dekker siste døgn: om morgenen mangler da målingen ved
+# døgnets start. For stasjonene som brukes her, hentes stasjonens egne 7 døgn (som for de faste stasjonene).
+with ThreadPoolExecutor(3) as ex:
+    NEAR_SLF = {code: (obs_from(ser) if ser else None) for code, ser, e in ex.map(slf_job, sorted({b['id'] for b in NEAR.values() if b['src'] == 'SLF'}))}
 for p in PL:
     if p['st'] != 'near': continue
-    if p['key'] not in OBS:
-        cand = [s for s in STATIONS if NEAR_CC.get(s['src']) == p['cc'] and (s['elev'] or 0) >= NEAR_MIN_ELEV]
-        best = min(cand, key=lambda s: km(p['lat'], p['lon'], s['lat'], s['lon']), default=None)
-        if best and km(p['lat'], p['lon'], best['lat'], best['lon']) <= NEAR_KM ** 2:
-            o = {k: best[k] for k in ('t', 'hs', 'd12', 'd24', 'd48', 'd72', 'd168')}
-            OBS[p['key']] = {'src': best['src'], 'station': f'{best["name"]} (nærmeste)', 'sid': best['id'], 'elev': best['elev'], **o}
+    best = NEAR.get(p['key'])
+    if best:
+        o = (NEAR_SLF.get(best['id']) if best['src'] == 'SLF' else None) or {k: best.get(k) for k in ('t', 'hs', 'd12', 'd24', 'd48', 'd72', 'd168', 'n24')}
+        OBS[p['key']] = {'src': best['src'], 'station': f'{best["name"]} (nærmeste)', 'sid': best['id'], 'elev': best['elev'], **o}
     tally('naermeste', p['key'] in OBS, f'ingen stasjon innen {NEAR_KM} km i samme land over {NEAR_MIN_ELEV} moh.')
 
 # ---------- Rapportert snø: MySwitzerland (CH) og OnTheSnow (FR, AT, IT, DE, SI) ----------
@@ -634,11 +674,12 @@ for key, _, meta, label in OM_MODELS + [('eps', None, 'ecmwf_ifs025_ensemble', '
         OM_META[key] = {'label': label, 'init': None}
 # Varsel mot fasit: døgnsummer for døgn 1, 2, 3, 4, 5 og 10 etter T0 (døgn d = T0+24(d-1) … T0+24d)
 LEADS = (1, 2, 3, 4, 5, 10)
+DAYS = tuple(range(1, 15))  # arkiv.json: alle døgn 1–14
 def day_sum(b, d):
     if not b or len(b) < 2 * d: return None
     x, y = b[2 * d - 2], b[2 * d - 1]
     return None if x is None or y is None else round(x + y, 1)
-ENS_DAY = {}
+ENS_DAY, ENS_D14 = {}, {}
 # ECMWF-ensemblet: percentiler og sannsynlighet for samlet snø etter 12 t … 14 døgn
 def pctl(xs, f):
     xs = sorted(xs); i = (len(xs) - 1) * f; lo = int(i); hi = min(lo + 1, len(xs) - 1)
@@ -662,6 +703,9 @@ def ens_set(key, members):
         e['pr20'].append(round(100 * sum(x >= 20 for x in xs) / len(xs)) if ok else None)
     OM_ENS[key] = e if e['p50'][0] is not None else None
     ENS_DAY[key] = [pctl(xs, .5) if xs and len(xs) >= 0.8 * len(members) else None for xs in dsum]
+    # Til arkivet: døgnsummenes 10-, 50- og 90-persentil for døgn 1–14 (samme regel: minst 80 % av medlemmene har døgnet)
+    d14 = [[v for v in (day_sum(b, dd) for b in members) if v is not None] for dd in DAYS]
+    ENS_D14[key] = {a: [pctl(xs, f) if xs and len(xs) >= 0.8 * len(members) else None for xs in d14] for a, f in (('e10', .1), ('e', .5), ('e90', .9))}
 # Først reserven: GitHub-jobben henter ensemblet med den betalte nøkkelen og lagrer medlemmenes 12-timersblokker regnet
 # fra samme T0 i grenen om-cache (ensemble.json). Den brukes når den er fersk, gjelder samme T0 og punkt og høyde stemmer.
 ENS_CACHE_URL = 'https://raw.githubusercontent.com/aoageo-eng/powcheck/om-cache/ensemble.json'
@@ -695,7 +739,7 @@ if ENS_CACHE_PTS:  # ensemblet kom fra reserven: kjøringstidspunktet derfra hø
         OM_META['eps']['init'] = iso(it) if NOW - it < timedelta(days=3) else None
     except Exception:
         pass
-for k, r in OM_FROM.items(): OM_ENS[k] = OM_ENS.get(r); ENS_DAY[k] = ENS_DAY.get(r)
+for k, r in OM_FROM.items(): OM_ENS[k] = OM_ENS.get(r); ENS_DAY[k] = ENS_DAY.get(r); ENS_D14[k] = ENS_D14.get(r)
 for p in PL: tally('om_eps', OM_ENS.get(p['key']) is not None, 'ingen medlemmer med data')
 
 # ---------- Bygg dokumentene ----------
@@ -761,12 +805,47 @@ run = {'start': iso(T0 - timedelta(hours=12)), 'end': iso(T0), 't': iso(T0),
        'm': {p['key']: m_prev.get(p['key']) for p in PL}, 'hs': {p['key']: (OBS.get(p['key']) or {}).get('hs') for p in PL},
        'leads': list(LEADS), 'fc': FC, 'tr': TR}
 mrun = {'end': iso(T0), 't0': iso(T0), 'init': {k: v['init'] for k, v in OM_META.items()}, 'om': {key: {p['key']: OM[p['key']].get(key) for p in PL} for key, *_ in OM_MODELS}, 'omReq': OM_REQ}
+# ---------- arkiv.json: kjøringens post i databasen for «Meldt mot kom» ----------
+# fc: varslet snø per sted for døgn 1–14 etter T0 (døgn d = T0+24(d-1) … T0+24d), i cm snø: m = modellmedianen (minst 3
+#     modeller), e/e10/e90 = ECMWF-ensemblets median og 10-/90-persentil av døgnsummene, s = snow-forecast.com,
+#     om = hver modell; g = GeoSphere for døgn 1–2 i mm vann. Listene kuttes etter siste døgn med tall.
+# obs: fasit ved T0 for steder med målestasjon: hs = snødybde, d24 = netto endring siste døgn, n24 = nysnøanslag (summen
+#     av økningene time for time, se new_snow), sid/st/elev/km = stasjonen, høyden og avstanden fra stedet.
+# st: de samme tallene for alle snøstasjonene på kartet, så fasiten kan regnes om senere.
+SKEY = {'SLF': 'slf', 'GeoSphere': 'tawes', 'Valle d’Aosta': 'valle'}
+def trim(xs):
+    xs = list(xs) if xs else []
+    while xs and xs[-1] is None: xs.pop()
+    return xs
+AFC, AOBS, ARKIV_ERR = {}, {}, None
+try:  # en feil her skal ikke stoppe kartet: da skrives ingen arkiv.json, og feilen står i debug.json
+    ST_POS = {(s['src'], str(s['id'])): s for s in STATIONS}
+    for p in PL:
+        k = p['key']; mods = OM.get(k) or {}; ed = ENS_D14.get(k) or {}
+        f = {'m': trim(med3([v for v in (day_sum(b, d) for b in mods.values() if b) if v is not None]) for d in DAYS),
+             'e': trim(ed.get('e')), 'e10': trim(ed.get('e10')), 'e90': trim(ed.get('e90')),
+             's': trim(sf_day(SF.get(k), d) for d in DAYS), 'g': trim(FC[k].get('g')),
+             'om': {m: trim(day_sum(b, d) for d in DAYS) for m, b in mods.items() if b}}
+        f['om'] = {m: v for m, v in f['om'].items() if v}
+        AFC[k] = {a: v for a, v in f.items() if v}
+        o = OBS.get(k)
+        if o:
+            s = ST_POS.get((o['src'], str(o['sid'])))
+            AOBS[k] = {'sid': f'{SKEY.get(o["src"], o["src"])}:{o["sid"]}', 'src': o['src'], 'st': o['station'], 'elev': o['elev'],
+                       'km': round(km(p['lat'], p['lon'], s['lat'], s['lon']) ** 0.5, 1) if s else None,
+                       't': o['t'], 'hs': o['hs'], 'd24': o.get('d24'), 'n24': o.get('n24')}
+    arkiv = {'v': 2, 't0': iso(T0), 'run': RUN, 'updated': iso(NOW), 'days': len(DAYS), 'init': {k: v['init'] for k, v in OM_META.items()},
+             'geoRef': iso(geo_ref), 'omFrom': OM_FROM, 'pl': {p['key']: [p['name'], p['cc'], p['lat'], p['lon']] for p in PL}, 'fc': AFC, 'obs': AOBS,
+             'st': {f'{SKEY.get(s["src"], s["src"])}:{s["id"]}': {a: s[a] for a in ('t', 'hs', 'd24', 'n24') if s.get(a) is not None} for s in STATIONS}}
+except Exception as e:
+    arkiv, ARKIV_ERR = None, f'{type(e).__name__}: {e}'[:200]
 debug = {'updated': iso(NOW), 'method': 'skript (direkte henting)', 'runId': run_id,
          'sources': {k: (f'ok {ok}/{n}' if ok == n else f'feil {ok}/{n}: {ERR.get(k, "")}') for k, (ok, n) in SRC.items()},
          'counts': {'sfP': sum(1 for v in places.values() if v['sf'] and v['sf']['p']), 'sfc': sum(1 for v in places.values() if v['sfc']),
                     'obs': sum(1 for v in places.values() if v['obs'] and v['obs'].get('hs') is not None),
                     'repOk': sum(1 for v in places.values() if v['rep'] and v['rep']['ok']), 'repNull': sum(1 for v in places.values() if not v['rep']),
-                    'stations': len(STATIONS), 'omPoints': len(OM_PTS)},
+                    'stations': len(STATIONS), 'omPoints': len(OM_PTS),
+                    'fasit': len(AOBS), 'fasitN24': sum(1 for o in AOBS.values() if o['n24'] is not None)},
          'sfLen': {k: (len(v['sf']['p']) if v['sf'] and v['sf']['p'] is not None else None) for k, v in places.items()},
          'sfNote': {k: SF[k]['counts'] for k in SF if SF[k] and SF[k].get('p') is None}}
 debug['sources']['sydtirol'] = 'ikke hentet ennå (agenten henter Val Gardena)'
@@ -777,14 +856,15 @@ debug['sources']['om_reserve'] = (f'brukt for {len(OM_CACHE_PTS)}/{len(OM_PTS)} 
 debug['sources']['om_eps_reserve'] = (f'brukt for {len(ENS_CACHE_PTS)}/{len(OM_PTS)} punkter, hentet {ENS_CACHE["fetched"]} ({ENS_CACHE.get("via")})' if ENS_CACHE_PTS
                                       else f'feil: {ENS_CACHE["err"]}' if 'err' in ENS_CACHE
                                       else 'feil: ingen punkter stemte med forespørselen')
-# Felt som er null, tas ikke med i geo, obs, rep, sfc og stasjonene i latest.json: appen og PowCheck leser et manglende
-# felt som null, og med alle modellene og hele ensemblet på plass ligger dokumentet ellers over grensen på 256 KiB i
-# appens database. Ingen tall endres.
+debug['sources']['arkiv'] = f'feil: {ARKIV_ERR}' if ARKIV_ERR else f'ok: fasit for {len(AOBS)} steder, nysnøanslag for {sum(1 for o in AOBS.values() if o["n24"] is not None)}'
+# Felt som er null, tas ikke med i geo, obs, rep, sfc og stasjonene i latest.json: PowCheck leser et manglende felt som
+# null, og filen blir mindre. Ingen tall endres.
 def nonull(d): return {k: v for k, v in d.items() if v is not None} if isinstance(d, dict) else d
 latest_doc = dict(latest, places={k: {f: (nonull(v) if f in ('geo', 'obs', 'rep', 'sfc') else v) for f, v in p.items()} for k, p in latest['places'].items()},
                   stations=[nonull(s) for s in latest['stations']])
 os.makedirs(OUT, exist_ok=True)
-for name, doc in (('latest', latest_doc), ('run', run), ('mrun', mrun), ('debug', debug)):
+for name, doc in (('latest', latest_doc), ('run', run), ('mrun', mrun), ('arkiv', arkiv), ('debug', debug)):
+    if doc is None: continue  # arkiv.json mangler bare når den feilet (se debug.json)
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8') as f: json.dump(doc, f, ensure_ascii=False)
 dead = SRC.get('geosphere', [0, 1])[0] == 0 and SRC.get('snowforecast', [0, 1])[0] == 0
 print(json.dumps({'status': 'FEIL: ingen kilder svarte' if dead else 'ok', 'T0': iso(T0), 'run': RUN, 'run_id': run_id, 'geoRef': iso(geo_ref),
