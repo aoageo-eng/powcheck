@@ -633,7 +633,10 @@ function render(scrollSel){
   SCMAX=state.sc==='auto'? autoMax(all) : +state.sc; scaleTicks();
   $('maptitle').textContent=fut()? L('Varslet snøfall','Forecast snowfall') : L('Modellert snøfall som har kommet','Modelled snowfall that has fallen');
   $('mapsub').textContent=Per(hNow(),fut())+' · '+sumHead();
-  $('legendnote').textContent=state.src==='eps'? L('Ensemblet finnes bare for stedene, så kartflaten er tom.','The ensemble exists for the places only, so the map surface is empty.') : state.sc==='auto'? L(`Skala: 0–${SCMAX} cm`,`Scale: 0–${SCMAX} cm`) : '';
+  const none=latest&&!all.length;
+  $('legendnote').textContent=state.src==='eps'? L('Ensemblet finnes bare for stedene, så kartflaten er tom.','The ensemble exists for the places only, so the map surface is empty.')
+    : none? L('Ingen data for valget: modellene dekker ikke hele perioden (MET Nordic og HARMONIE går omtrent to døgn frem).','No data for this selection: the models do not cover the whole period (MET Nordic and HARMONIE run about two days ahead).')
+    : state.sc==='auto'? L(`Skala: 0–${SCMAX} cm`,`Scale: 0–${SCMAX} cm`) : '';
   $('empty').hidden=!!latest;
   drawHeat(gv); drawMarks(vals); renderLists(vals); renderDetail(); highlights(vals); statusLine(); notesText();
 }
