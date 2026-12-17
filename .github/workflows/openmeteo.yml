@@ -8,11 +8,13 @@ name: Open-Meteo-reserve
 # Med hemmeligheten OPEN_METEO_API_KEY (Settings → Secrets and variables → Actions) brukes Open-Meteos betalte
 # kundeserver. Avviser Open-Meteo forespørslene likevel, beholdes forrige resultat, og kjøringen regnes ikke som
 # feilet, så GitHub sender ikke feilvarsel på e-post. Feilen står fortsatt i loggen.
+# Til slutt hentes dataene til Norge-siden (tools/norge_fetch.py), som legges rett i data/norge/ på main. Feiler det,
+# påvirker det ikke Alpe-dataene.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/fetch_openmeteo.py', '.github/workflows/openmeteo.yml']
+    paths: ['tools/fetch_openmeteo.py', 'tools/norge_fetch.py', '.github/workflows/openmeteo.yml']
 permissions:
   contents: write
 concurrency:
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   hent:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Hent repoet
         run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
@@ -41,3 +43,19 @@ jobs:
           git add -A
           git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Open-Meteo $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" om-cache
+      - name: Hent Norge-dataene og legg dem i data/norge på main
+        continue-on-error: true
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+          TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          python3 tools/norge_fetch.py data/norge
+          git add data/norge
+          git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Snødata Norge $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3 4 5; do
+            if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
+               && git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then exit 0; fi
+            sleep $((i * 15))
+          done
+          exit 1

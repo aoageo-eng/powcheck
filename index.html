@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#1f5fa8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/site.css">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 </head>
 <body>
@@ -145,6 +146,9 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
 </style>
 
 <div class="wrap">
+  <nav class="sitenav" aria-label="PowCheck">
+    <div class="sitetabs"><a href="./" aria-current="page">Alpene</a><a href="norge/">Norge</a></div>
+  </nav>
   <header>
     <h1>PowCheck <span class="tagline">Snøkart for Alpene</span></h1>
     <div class="status" id="status">Kobler til data …</div>
@@ -247,6 +251,18 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
       <span class="key"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true" style="vertical-align:-1px"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg>høydekurver per 500 m</span>
       <span id="legendnote"></span>
     </div>
+  </section>
+  <section class="avbox" aria-labelledby="avtitle">
+    <h3 id="avtitle">Snøskredvarsel</h3>
+    <p>Snømengden sier lite om skredfaren alene. Sjekk alltid den lokale snøskredvarslingen før du går utenfor preparerte løyper.</p>
+    <ul>
+      <li><a href="https://www.slf.ch/" target="_blank" rel="noopener">SLF</a> <span>– Sveits</span></li>
+      <li><a href="https://avalanche.report/" target="_blank" rel="noopener">Avalanche.report</a> <span>– Tirol, Sydtirol og Trentino</span></li>
+      <li><a href="https://meteofrance.com/meteo-montagne/" target="_blank" rel="noopener">Météo-France (BERA)</a> <span>– Frankrike</span></li>
+      <li><a href="https://www.aineva.it/" target="_blank" rel="noopener">AINEVA</a> <span>– Italia</span></li>
+      <li><a href="https://www.lawinenwarndienst-bayern.de/" target="_blank" rel="noopener">Lawinenwarndienst Bayern</a> <span>– Tyskland</span></li>
+      <li><a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a> <span>– alle varslingstjenestene, også resten av Østerrike og Slovenia</span></li>
+    </ul>
   </section>
 
   <section class="listcard" id="detail" aria-labelledby="dtitle" hidden>
@@ -365,6 +381,10 @@ const NOTES_EN=[['Ingen snø av betydning ventes neste døgn: under 1 mm vann ho
 const notesT=s=>{ if(LANG!=='en') return s; let t=String(s); for(const [a,b] of NOTES_EN) t=typeof a==='string'? t.split(a).join(b) : t.replace(a,b); return t; };
 const CKEY='<svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true" style="vertical-align:-1px"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg>';
 const EN_EXACT={
+ 'Alpene':'Alps','Norge':'Norway','Snøskredvarsel':'Avalanche forecast',
+ 'Snømengden sier lite om skredfaren alene. Sjekk alltid den lokale snøskredvarslingen før du går utenfor preparerte løyper.':'Snow amounts say little about avalanche danger on their own. Always check the local avalanche forecast before leaving groomed runs.',
+ '– Sveits':'– Switzerland','– Tirol, Sydtirol og Trentino':'– Tyrol, South Tyrol and Trentino','– Frankrike':'– France','– Italia':'– Italy','– Tyskland':'– Germany',
+ '– alle varslingstjenestene, også resten av Østerrike og Slovenia':'– all warning services, including the rest of Austria and Slovenia',
  'Snøkart Alpene':'Alps Snow Map','Snøkart for Alpene':'Snow map of the Alps','Kobler til data …':'Connecting to data …',
  'Kommer':'Forecast','Har kommet':'Fallen','Periode':'Period','Skala':'Scale','Kilde':'Source','Modeller':'Models','Siste':'Last',
  '12 t':'12 h','24 t':'24 h','48 t':'48 h','72 t':'72 h','1 døgn':'1 day','2 døgn':'2 days','3 døgn':'3 days','4 døgn':'4 days','5 døgn':'5 days','6 døgn':'6 days','7 døgn':'7 days','10 døgn':'10 days','14 døgn':'14 days',
@@ -386,7 +406,7 @@ const EN_PREFIX=[
  ['Kamera: lenken','Camera: the link goes to the webcam page on snow-forecast.com, which also has a picture archive for the last four weeks. Not all resorts have a camera. Click a place to see all the sources side by side.'],
  ['Datakilder.','<b>Data sources.</b> <a href="https://www.geosphere.at" target="_blank" rel="noopener noreferrer">GeoSphere Austria</a> (1 km model and weather stations), <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">SLF</a> (snow stations in Switzerland), Provincia di Bolzano and Regione Valle d’Aosta (weather stations), <a href="https://www.snow-forecast.com" target="_blank" rel="noopener noreferrer">snow-forecast.com</a> (forecast and webcams), <a href="https://snow.myswitzerland.com" target="_blank" rel="noopener noreferrer">MySwitzerland</a> (snow reports, Switzerland), <a href="https://www.onthesnow.co.uk" target="_blank" rel="noopener noreferrer">OnTheSnow</a> (snow reports, France, Austria, Italy, Germany and Slovenia) and <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (model data from ECMWF, NOAA, DWD, MSC, MeteoSwiss, Météo-France and the Met Office, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). The figures belong to the respective sources.']
 ];
-const I18N_SEL='h1,.tagline,#status,.seg button:not(.langb),.row .lbl,button.chip,#sel-mod option[value=""],.legend .key,th,h3,.notes p:not(#runnotes),.notes li,#empty>div,.full,.navlink,#base text';
+const I18N_SEL='.sitetabs a,.avbox p,.avbox li span,h1,.tagline,#status,.seg button:not(.langb),.row .lbl,button.chip,#sel-mod option[value=""],.legend .key,th,h3,.notes p:not(#runnotes),.notes li,#empty>div,.full,.navlink,#base text';
 const normT=s=>String(s||'').replace(/\s+/g,' ').trim();
 const I18N_ELS=[];
 document.querySelectorAll(I18N_SEL).forEach(e=>{ const k=normT(e.textContent); let v=EN_EXACT[k]; if(v==null) for(const [p,x] of EN_PREFIX) if(k.startsWith(p)){ v=x; break; } if(v!=null){ e.dataset.no=e.innerHTML; I18N_ELS.push([e,v]); } });
@@ -546,11 +566,17 @@ function renderDetail(){
   const links=document.createElement('div'); links.className='dlinks';
   const addLink=(href,txt)=>{ if(!okUrl(href)) return; const a=document.createElement('a'); a.href=href; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=txt; links.append(a); };
   addLink(camUrl(key),L('Webkamera og bildearkiv ↗','Webcam and picture archive ↗')); if(r) addLink(r.url,L(`Rapport fra ${r.src||'kilden'} ↗`,`Report from ${r.src||'the source'} ↗`));
+  { const v=avaFor(key); addLink(v[1],L(`Snøskredvarsel: ${v[0]} ↗`,`Avalanche forecast: ${v[0]} ↗`)); }
   if(links.children.length) body.append(links);
   const n=document.createElement('p'); n.className='dnote'; n.textContent=L('Alle tall i cm (modell: mm vann regnet som 1 mm ≈ 1 cm). * dekker bare deler av perioden. ΔHS kan være negativ når snøen setter seg eller vinden flytter den.','All figures in cm (model: mm of water counted as 1 mm ≈ 1 cm). * covers only part of the period. ΔHS can be negative when the snow settles or the wind moves it.'); body.append(n);
   $('dtitle').textContent=L(`${P[1]}: kildene side om side`,`${P[1]}: the sources side by side`); box.hidden=false;
 }
 
+/* ---- snøskredvarsel: tjenesten som dekker stedet (Tirol, Sydtirol og Trentino har felles varsel) ---- */
+const AVA={FR:['Météo-France (BERA)','https://meteofrance.com/meteo-montagne/'],CH:['SLF','https://www.slf.ch/'],IT:['AINEVA','https://www.aineva.it/'],DE:['Lawinenwarndienst Bayern','https://www.lawinenwarndienst-bayern.de/'],
+  EU:['Avalanche.report','https://avalanche.report/'],EAWS:['EAWS','https://www.avalanches.org/']};
+const EUREGIO=new Set(['sta','isch','sol','obg','mayr','stub','kitz','galt','serf','naud','kaun','kuht','seef','htux','skiw','vg','abad','kron','cana','madc']);
+function avaFor(key){ if(EUREGIO.has(key)) return AVA.EU; return AVA[(PLACES.find(p=>p[0]===key)||[])[2]]||AVA.EAWS; }
 /* ---- modellene side om side og utvikling fra kjøring til kjøring ---- */
 const HS=[12,24,48,72,96,120,144,168,240,336];
 function hLab(h){ return h<24? `${h} ${L('t','h')}` : `${h/24} d`; }

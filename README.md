@@ -1,7 +1,9 @@
 # PowCheck
 
-Snøkart for Alpene: varslet snøfall, målt økning i snødybde og snø rapportert av skistedene.
-Siden ligger på https://powcheck.no (GitHub Pages, publisert fra main).
+Snøkart for Alpene og Norge: varslet snøfall, målt økning i snødybde og snø rapportert av skistedene.
+Siden ligger på https://powcheck.no (Alpene) og https://powcheck.no/norge/ (Norge), på GitHub Pages fra main.
+Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskredboksen og bunnteksten ligger i
+`assets/site.css`.
 
 ## Slik henger det sammen
 
@@ -27,6 +29,17 @@ Siden ligger på https://powcheck.no (GitHub Pages, publisert fra main).
   når det mangler, er eldre enn 6 timer eller gjelder et annet kjøretidspunkt. Jobben bruker Open-Meteos betalte
   kundeserver med nøkkelen i hemmeligheten `OPEN_METEO_API_KEY` (Settings → Secrets and variables → Actions).
   Nøkkelen skal aldri ligge i repoet, som er offentlig.
+- `norge/index.html` er Norge-kartet: 49 skisentre og toppturområder og et rutenett på 25 km over fastlands-Norge.
+  Dataene lages av `tools/norge_fetch.py`, som GitHub-jobben over kjører som siste steg ved hver oppdatering.
+  Jobben legger resultatet rett i `data/norge/` på main:
+  - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
+  - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
+  - `version.json` – siden henter de store filene bare når denne endres
+  - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
+  Feiler Norge-steget, påvirker det ikke Alpe-dataene. Stedslisten står både i `tools/norge_fetch.py` og i
+  `norge/index.html` (med kartkoordinater): legges et sted til, må det legges til begge steder.
+  Grunnkartet (Natural Earth, UTM sone 33) og høydekurvene (Copernicus DEM via Open-Meteo) er lagt inn i siden.
+  «Har kommet» er modellert, ikke målt. Målinger fra MET (Frost) og NVE (seNorge, Varsom) er ikke med.
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
   DNS-postene ligger hos Gigahost.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
@@ -37,3 +50,5 @@ Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdatering
 
 GeoSphere Austria, SLF, Provincia di Bolzano, Regione Valle d’Aosta, snow-forecast.com,
 MySwitzerland, OnTheSnow og Open-Meteo (CC BY 4.0). Tallene tilhører de respektive kildene.
+Norge: Open-Meteo (CC BY 4.0) med modellene fra MET Norge, ECMWF, NOAA, DWD, ECCC, Météo-France, UK Met Office,
+KNMI og DMI. Kart: Natural Earth (offentlig eiendom).
