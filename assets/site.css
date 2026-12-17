@@ -14,6 +14,17 @@
 .avbox li a{color:var(--accent);text-decoration:none;font-weight:500}
 .avbox li a:hover{text-decoration:underline}
 .avbox li span{color:var(--quiet);font-size:12.5px}
+/* Snøskredboksen som nedtrekk: lukket viser den én linje, åpnet viser den tjenestene */
+details.avbox{display:block;padding:0}
+details.avbox>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:10px 36px 10px 16px;position:relative;cursor:pointer;list-style:none;border-radius:11px}
+details.avbox>summary::-webkit-details-marker{display:none}
+details.avbox>summary::after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:2px solid var(--quiet);border-bottom:2px solid var(--quiet);transform:rotate(45deg);transition:transform .15s}
+details.avbox[open]>summary::after{transform:rotate(-135deg);margin-top:-2px}
+details.avbox>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.avbox .avt{font-family:var(--f-display);font-size:20px;font-weight:600;line-height:1.15}
+details.avbox .avhint{font-size:12.5px;color:var(--quiet)}
+details.avbox>p{margin:0 16px 8px}
+details.avbox>ul{margin:0 16px 14px}
 .sitefoot{border-top:1px solid var(--line);padding-top:12px;color:var(--quiet);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 18px}
 .sitefoot a{color:var(--accent);text-decoration:none}
 .sitefoot a:hover{text-decoration:underline}

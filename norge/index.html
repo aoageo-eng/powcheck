@@ -173,6 +173,66 @@ table.dt td.num.med{font-weight:700}
 button.chip.mini[aria-pressed="true"]{color:var(--chip-on-ink)}
 .notes a{color:var(--accent)}
 th.r{text-align:right}
+/* Kompakt oppsett (desember 2026): på mobil får hvert valg én linje med korte etiketter,
+   på PC flyter valgene etter hverandre med fulle etiketter. Samme som på Alpe-siden. */
+header{padding-right:0}
+.embed .sitenav{display:flex}
+.embed .sitetabs{display:none}
+.sitenav .seg.lang{margin-left:auto}
+.highlights{display:flex;align-items:center;gap:0 .3em;margin:0;padding:8px 14px;white-space:nowrap;overflow:hidden}
+.highlights b{font-weight:600}
+.hl-lead,.hl-amt{flex:none}
+.hl-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hl-s{display:none}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;min-width:0}
+.controls>.row{flex-wrap:nowrap}
+.controls>.row:first-child{flex-wrap:wrap}
+.controls .row .lbl{min-width:0;flex:0 0 auto;margin-right:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+button.chip{padding:4px 10px;font-size:12.5px}
+.ch-s{display:none}
+.unit{font-size:12px;color:var(--quiet);margin-left:2px}
+.selwrap{position:relative;display:inline-flex;flex:0 0 auto;min-width:0}
+.selwrap::after{content:"";position:absolute;right:12px;top:50%;width:5px;height:5px;margin-top:-5px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg);pointer-events:none}
+select.chip{-webkit-appearance:none;appearance:none;padding:4px 30px 4px 10px;font-size:12.5px;line-height:1.5;width:100%;min-width:0}
+select.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dd{position:relative;flex:0 0 auto}
+.dd>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;user-select:none;-webkit-user-select:none;
+  border-radius:8px;background:var(--chip);color:var(--ink);padding:4px 10px;font:500 12.5px/1.5 var(--f-body);font-variant-numeric:tabular-nums}
+.dd>summary::-webkit-details-marker{display:none}
+.dd>summary::after{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.dd[open]>summary::after{transform:translateY(1px) rotate(-135deg)}
+.dd>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ddpanel{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:max-content;min-width:230px;max-width:calc(100vw - 32px);
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(15,20,27,.18);padding:6px}
+.ddopt{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
+.ddopt:hover{background:var(--chip)}
+.ddopt input{accent-color:var(--accent);margin:0;width:15px;height:15px;flex:none}
+.ddfoot{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:6px 4px 0}
+@media (max-width:560px){
+  .wrap{gap:12px}
+  header{gap:2px 16px}
+  .st-run{display:none}
+  .highlights{font-size:13px;padding:7px 10px}
+  .controls{gap:8px}
+  .controls>.row{flex:1 1 100%;min-width:0}
+  .row .lbl{min-width:0}
+  .controls .row .lbl{flex:0 0 auto;min-width:58px;white-space:nowrap;font-size:10.5px;letter-spacing:.06em;margin-right:0}
+  .ch-l{display:none}
+  .ch-s{display:inline}
+  .controls .chips{flex-wrap:nowrap;gap:3px}
+  button.chip{padding:4px 6px}
+  button.chip.mini{padding:3px 7px}
+  #s-row .selwrap{flex:1 1 0}
+}
+@media (max-width:380px){
+  .hl-l{display:none}
+  .hl-s{display:inline}
+  button.chip{padding:4px 5px;font-size:12px}
+  .controls .row .lbl{min-width:50px;letter-spacing:.04em}
+  #sc-row{gap:4px}
+  button.chip.mini{padding:3px 5px}
+}
 </style>
 
 <div class="wrap">
@@ -200,46 +260,48 @@ th.r{text-align:right}
     </div>
     <div class="row" id="r-fut">
       <span class="lbl" data-i="Periode|Period">Periode</span>
-      <button class="chip" data-h="12" data-i="12 t|12 h">12 t</button>
-      <button class="chip" data-h="24" data-i="1 døgn|1 day">1 døgn</button>
-      <button class="chip" data-h="48" data-i="2 døgn|2 days">2 døgn</button>
-      <button class="chip" data-h="72" data-i="3 døgn|3 days">3 døgn</button>
-      <button class="chip" data-h="96" data-i="4 døgn|4 days">4 døgn</button>
-      <button class="chip" data-h="120" data-i="5 døgn|5 days">5 døgn</button>
-      <button class="chip" data-h="168" data-i="7 døgn|7 days">7 døgn</button>
-      <button class="chip" data-h="240" data-i="10 døgn|10 days">10 døgn</button>
-      <button class="chip" data-h="336" data-i="14 døgn|14 days">14 døgn</button>
+      <span class="chips">
+        <button class="chip" data-h="12" data-lab="12 t|12 h|12t|12h">12 t</button>
+        <button class="chip" data-h="24" data-lab="1 døgn|1 day|1d|1d">1 døgn</button>
+        <button class="chip" data-h="48" data-lab="2 døgn|2 days|2d|2d">2 døgn</button>
+        <button class="chip" data-h="72" data-lab="3 døgn|3 days|3d|3d">3 døgn</button>
+        <button class="chip" data-h="120" data-lab="5 døgn|5 days|5d|5d">5 døgn</button>
+        <button class="chip" data-h="168" data-lab="7 døgn|7 days|7d|7d">7 døgn</button>
+        <button class="chip" data-h="240" data-lab="10 døgn|10 days|10d|10d">10 døgn</button>
+        <button class="chip" data-h="336" data-lab="14 døgn|14 days|14d|14d">14 døgn</button>
+      </span>
     </div>
     <div class="row" id="r-past" hidden>
       <span class="lbl" data-i="Siste|Last">Siste</span>
-      <button class="chip" data-h="12" data-i="12 t|12 h">12 t</button>
-      <button class="chip" data-h="24" data-i="24 t|24 h">24 t</button>
-      <button class="chip" data-h="48" data-i="48 t|48 h">48 t</button>
-      <button class="chip" data-h="72" data-i="72 t|72 h">72 t</button>
-      <button class="chip" data-h="168" data-i="7 døgn|7 days">7 døgn</button>
+      <span class="chips">
+        <button class="chip" data-h="12" data-lab="12 t|12 h|12t|12h">12 t</button>
+        <button class="chip" data-h="24" data-lab="24 t|24 h|24t|24h">24 t</button>
+        <button class="chip" data-h="48" data-lab="48 t|48 h|48t|48h">48 t</button>
+        <button class="chip" data-h="72" data-lab="72 t|72 h|72t|72h">72 t</button>
+        <button class="chip" data-h="168" data-lab="7 døgn|7 days|7d|7d">7 døgn</button>
+      </span>
     </div>
     <div class="row" id="s-row">
       <span class="lbl" data-i="Kilde|Source">Kilde</span>
-      <button class="chip" data-s="auto">Auto</button>
-      <button class="chip" data-s="med" data-i="Modellmedian|Model median">Modellmedian</button>
-      <button class="chip" data-s="spr" data-i="Spredning|Spread">Spredning</button>
-      <button class="chip" data-s="eps" id="s-eps">ECMWF ENS</button>
-      <select class="chip" id="sel-mod" aria-label="Enkeltmodell"><option value="" data-i="Enkeltmodell …|Single model …">Enkeltmodell …</option></select>
-    </div>
-    <div class="row" id="m-row">
-      <span class="lbl" data-i="Modeller|Models">Modeller</span>
-      <span id="m-chips" class="row"></span>
-      <button class="chip mini" id="m-all" data-i="Alle|All">Alle</button>
-      <button class="chip mini" id="m-none" data-i="Ingen|None">Ingen</button>
+      <span class="selwrap"><select class="chip" id="sel-src" aria-label="Kilde"></select></span>
+      <details class="dd" id="m-dd">
+        <summary id="m-sum">11 modeller</summary>
+        <div class="ddpanel">
+          <div id="m-list" role="group" aria-label="Modeller"></div>
+          <div class="ddfoot"><button class="chip mini" id="m-all" data-i="Alle|All">Alle</button><button class="chip mini" id="m-none" data-i="Ingen|None">Ingen</button></div>
+        </div>
+      </details>
     </div>
     <div class="row" id="a-row">
       <span class="lbl" data-i="Enige om|Agree on">Enige om</span>
-      <button class="chip" data-a="1">≥ 1 cm</button>
-      <button class="chip" data-a="5">≥ 5 cm</button>
-      <button class="chip" data-a="10">≥ 10 cm</button>
-      <button class="chip" data-a="20">≥ 20 cm</button>
-      <button class="chip" data-a="30">≥ 30 cm</button>
-      <button class="chip" data-a="50">≥ 50 cm</button>
+      <span class="chips">
+        <button class="chip" data-a="5" data-lab="≥ 5 cm|≥ 5 cm|≥5|≥5">≥ 5 cm</button>
+        <button class="chip" data-a="10" data-lab="≥ 10 cm|≥ 10 cm|≥10|≥10">≥ 10 cm</button>
+        <button class="chip" data-a="20" data-lab="≥ 20 cm|≥ 20 cm|≥20|≥20">≥ 20 cm</button>
+        <button class="chip" data-a="30" data-lab="≥ 30 cm|≥ 30 cm|≥30|≥30">≥ 30 cm</button>
+        <button class="chip" data-a="50" data-lab="≥ 50 cm|≥ 50 cm|≥50|≥50">≥ 50 cm</button>
+      </span>
+      <span class="unit ch-s">cm</span>
     </div>
   </div>
 
@@ -282,8 +344,8 @@ th.r{text-align:right}
         <div class="listhead"><h3 id="toptitle" data-i="Mest snø|Most snow">Mest snø</h3><span class="typ" id="topsub"></span></div>
         <ol class="toplist" id="toplist"></ol>
       </section>
-      <section class="avbox" aria-labelledby="avtitle">
-        <h3 id="avtitle" data-i="Snøskredvarsel|Avalanche forecast">Snøskredvarsel</h3>
+      <details class="avbox" id="avbox">
+        <summary><span class="avt" data-i="Snøskredvarsel|Avalanche forecast">Snøskredvarsel</span><span class="avhint" data-i="Sjekk alltid før turen|Check before you go">Sjekk alltid før turen</span></summary>
         <p data-i="Snømengden sier lite om skredfaren alene. Sjekk alltid snøskredvarselet før du går i bratt terreng.|Snow amounts say little about avalanche danger on their own. Always check the avalanche forecast before entering steep terrain.">Snømengden sier lite om skredfaren alene. Sjekk alltid snøskredvarselet før du går i bratt terreng.</p>
         <ul>
           <li><a href="https://varsom.no/" target="_blank" rel="noopener">Varsom.no</a> <span data-i="– snøskredvarsel for Norge (NVE)|– avalanche forecasts for Norway (NVE)">– snøskredvarsel for Norge (NVE)</span></li>
@@ -291,7 +353,7 @@ th.r{text-align:right}
           <li><a href="https://www.lavinprognoser.se/" target="_blank" rel="noopener">Lavinprognoser.se</a> <span data-i="– Sverige, blant annet Riksgränsen|– Sweden, including Riksgränsen">– Sverige, blant annet Riksgränsen</span></li>
           <li><a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a> <span data-i="– oversikt over varslingstjenestene i Europa|– overview of European warning services">– oversikt over varslingstjenestene i Europa</span></li>
         </ul>
-      </section>
+      </details>
     </aside>
   </div>
 
@@ -320,6 +382,9 @@ const W=1000, H=1249, FR={"X0": -95446.6, "Y1": 7974262.55, "S": 1244.590907}, G
 const PLACES=[["seiland", "Seiland", "topptur", 70.43, 23.1, 700, "Finnmark", 721.1, 112.7], ["kafjord", "Kåfjord (Olderdalen)", "topptur", 69.58, 20.65, 700, "Troms", 655.0, 196.9], ["lyngen", "Lyngsalpene", "topptur", 69.53, 19.98, 700, "Troms", 634.4, 203.2], ["kvaloya", "Kvaløya (Tromsø)", "topptur", 69.72, 18.62, 600, "Troms", 590.9, 189.2], ["tromso", "Tromsø Alpinpark", "alpint", 69.66, 19.11, 400, "Troms", 606.4, 193.6], ["senja", "Senja", "topptur", 69.45, 17.55, 600, "Troms", 558.7, 215.0], ["malselv", "Målselv Fjellandsby", "alpint", 69.02, 19.17, 700, "Troms", 612.2, 250.7], ["narvik", "Narvikfjellet", "alpint", 68.425, 17.46, 700, "Nordland", 559.5, 306.9], ["riksgransen", "Riksgränsen", "alpint", 68.428, 18.128, 800, "Sverige", 581.5, 305.7], ["lofoten", "Lofoten (Austvågøya)", "topptur", 68.25, 14.45, 600, "Nordland", 460.2, 324.1], ["sulitjelma", "Sulitjelma", "topptur", 67.1, 16.2, 900, "Nordland", 520.3, 426.8], ["okstindan", "Okstindan", "topptur", 66.0, 14.2, 1100, "Nordland", 449.3, 525.6], ["mofjellet", "Mofjellet (Mo i Rana)", "alpint", 66.33, 14.23, 600, "Nordland", 450.7, 496.0], ["vassfjellet", "Vassfjellet (Trondheim)", "alpint", 63.285, 10.42, 500, "Trøndelag", 294.0, 762.3], ["trollheimen", "Trollheimen", "topptur", 62.82, 9.32, 1100, "Trøndelag", 246.1, 800.2], ["oppdal", "Oppdal", "alpint", 62.59, 9.63, 1000, "Trøndelag", 257.0, 821.9], ["sunndal", "Innerdalen (Sunndalsfjella)", "topptur", 62.7, 8.8, 1000, "Møre og Romsdal", 223.8, 809.0], ["romsdal", "Romsdalen (Åndalsnes)", "topptur", 62.5, 7.8, 900, "Møre og Romsdal", 180.9, 822.5], ["stranda", "Strandafjellet", "alpint", 62.28, 6.95, 900, "Møre og Romsdal", 143.4, 837.9], ["hjorund", "Hjørundfjorden (Sunnmørsalpane)", "topptur", 62.25, 6.55, 900, "Møre og Romsdal", 126.5, 838.5], ["bjorli", "Bjorli", "alpint", 62.256, 8.2, 800, "Innlandet", 195.0, 846.1], ["strynefj", "Strynefjellet", "topptur", 61.92, 7.3, 1100, "Vestland", 154.1, 871.8], ["sognefj", "Sognefjellet", "topptur", 61.56, 7.99, 1300, "Vestland", 179.6, 907.2], ["turtagro", "Hurrungane (Turtagrø)", "topptur", 61.5, 7.8, 1100, "Vestland", 170.9, 911.6], ["sogndal", "Hodlekve (Sogndal)", "alpint", 61.27, 7.09, 900, "Vestland", 138.2, 928.6], ["vikafj", "Vikafjellet", "topptur", 60.96, 6.54, 1000, "Vestland", 111.0, 953.2], ["myrkdalen", "Myrkdalen", "alpint", 60.88, 6.48, 900, "Vestland", 107.5, 960.0], ["voss", "Voss Resort", "alpint", 60.648, 6.385, 700, "Vestland", 100.7, 980.1], ["eikedal", "Eikedalen", "alpint", 60.47, 6.06, 700, "Vestland", 84.3, 994.0], ["kvamskog", "Kvamskogen", "alpint", 60.38, 5.93, 600, "Vestland", 77.5, 1001.2], ["finse", "Finse (Hallingskarvet)", "topptur", 60.602, 7.504, 1300, "Vestland", 149.1, 990.2], ["roldal", "Røldal", "alpint", 59.83, 6.85, 1000, "Vestland", 111.9, 1055.5], ["haukeli", "Haukelifjell", "topptur", 59.82, 7.21, 1100, "Vestland", 128.0, 1058.3], ["sauda", "Sauda", "alpint", 59.7, 6.47, 800, "Rogaland", 93.4, 1064.9], ["sirdal", "Sirdal (Ålsheia)", "alpint", 58.95, 6.8, 700, "Agder", 100.0, 1133.6], ["hovden", "Hovden", "alpint", 59.56, 7.37, 1000, "Agder", 132.5, 1082.3], ["rauland", "Raulandsfjell", "alpint", 59.715, 8.01, 1000, "Telemark", 162.9, 1071.7], ["gausta", "Gaustablikk", "alpint", 59.84, 8.63, 1000, "Telemark", 191.9, 1063.4], ["geilo", "Geilo", "alpint", 60.53, 8.21, 900, "Buskerud", 179.4, 1000.0], ["hemsedal", "Hemsedal", "alpint", 60.85, 8.49, 1100, "Buskerud", 194.5, 972.7], ["norefjell", "Norefjell", "alpint", 60.195, 9.52, 900, "Buskerud", 234.5, 1035.3], ["oslo", "Oslo Vinterpark (Tryvann)", "alpint", 59.982, 10.668, 450, "Oslo", 284.3, 1058.1], ["beito", "Beitostølen", "alpint", 61.25, 8.91, 1000, "Innlandet", 216.1, 938.8], ["valdresflye", "Valdresflye (Jotunheimen)", "topptur", 61.38, 8.82, 1300, "Innlandet", 213.4, 926.8], ["rondane", "Rondane (Høvringen)", "topptur", 61.87, 9.72, 1100, "Innlandet", 255.5, 886.5], ["kvitfjell", "Kvitfjell", "alpint", 61.47, 10.13, 800, "Innlandet", 270.1, 923.5], ["skeikampen", "Skeikampen", "alpint", 61.32, 10.07, 900, "Innlandet", 266.5, 936.7], ["hafjell", "Hafjell", "alpint", 61.25, 10.5, 800, "Innlandet", 284.5, 944.3], ["trysil", "Trysil", "alpint", 61.31, 12.21, 800, "Innlandet", 358.4, 943.1]]; // [nøkkel, navn, type, bredde, lengde, modellhøyde, område, x, y]
 const PL=Object.fromEntries(PLACES.map(p=>[p[0],p]));
 const MODELS=[['metno','MET Nordic 1 km'],['ecmwf','ECMWF IFS 9 km'],['aifs','ECMWF AIFS (KI)'],['gfs','GFS'],['icon','ICON global'],['iconeu','ICON-EU 7 km'],['gdps','GDPS (Canada)'],['arpege','ARPEGE (Météo-France)'],['ukmo','UK Met Office 10 km'],['knmi','KNMI HARMONIE 5,5 km'],['dmi','DMI HARMONIE 2 km']];
+/* Kildene i nedtrekksmenyen. Enkeltmodellene har kortere navn her enn i modellvalget, så de får plass på mobil. */
+const MSRC={metno:'MET Nordic 1 km',ecmwf:'ECMWF IFS 9 km',aifs:'ECMWF AIFS (KI)',gfs:'GFS',icon:'ICON global',iconeu:'ICON-EU 7 km',gdps:'GDPS (Canada)',arpege:'ARPEGE',ukmo:'UK Met Office',knmi:'KNMI HARMONIE',dmi:'DMI HARMONIE'};
+const HF=[12,24,48,72,120,168,240,336], AGR=[5,10,20,30,50];
 const MSHORT={metno:'MET Nordic',ecmwf:'ECMWF',aifs:'AIFS',gfs:'GFS',icon:'ICON',iconeu:'ICON-EU',gdps:'GDPS',arpege:'ARPEGE',ukmo:'UKMO',knmi:'KNMI',dmi:'DMI'};
 const MAJOR=['hemsedal','trysil','lyngen','stranda','voss','oppdal','hafjell','geilo','romsdal','narvik','sogndal','myrkdalen','hjorund','tromso','beito','kvitfjell','hovden','sirdal','norefjell','riksgransen','turtagro','strynefj','senja','lofoten','finse','sunndal','trollheimen','oslo','vassfjellet','gausta'];
 const $=id=>document.getElementById(id);
@@ -329,11 +394,19 @@ let LANG=(()=>{ try{ const q=new URLSearchParams(location.search).get('lang'); i
 const L=(no,en)=>LANG==='en'?en:no;
 const LOC=()=>LANG==='en'?'en-GB':'nb-NO';
 const dec=v=>LANG==='en'? String(v) : String(v).replace('.',',');
+const mlab=s=>LANG==='en'? String(s??'').replace('(KI)','(AI)') : s;
+// Korte etiketter på mobil og fulle på PC: data-lab="norsk|engelsk|kort norsk|kort engelsk"
+let CHIPLANG='';
+function paintChips(){ if(CHIPLANG===LANG) return; CHIPLANG=LANG; const en=LANG==='en';
+  document.querySelectorAll('button.chip[data-lab]').forEach(b=>{ const [no,enL,sNo,sEn]=b.dataset.lab.split('|'); const l=en?enL:no, sh=(en?sEn:sNo)||l;
+    const a=document.createElement('span'); a.className='ch-l'; a.textContent=l; const c=document.createElement('span'); c.className='ch-s'; c.textContent=sh;
+    b.replaceChildren(a,c); if(sh!==l) b.setAttribute('aria-label',l); else b.removeAttribute('aria-label'); }); }
 function applyLang(){
   document.documentElement.lang=LANG==='en'?'en':'nb';
   for(const e of document.querySelectorAll('[data-i]')){ const [no,en]=e.dataset.i.split('|'); e.textContent=L(no,en); }
   $('lang-no').setAttribute('aria-pressed',LANG!=='en'); $('lang-en').setAttribute('aria-pressed',LANG==='en');
   document.title=L('PowCheck – snøkart for Norge','PowCheck – snow map for Norway');
+  paintChips();
 }
 for(const [id,v] of [['lang-no','no'],['lang-en','en']]) $(id).onclick=()=>{ LANG=v; try{ localStorage.setItem('snokart-lang',v); }catch(e){} applyLang(); fillModelUi(); render(); };
 
@@ -341,6 +414,8 @@ for(const [id,v] of [['lang-no','no'],['lang-en','en']]) $(id).onclick=()=>{ LAN
 const state={mode:'fut', hf:24, hp:24, src:'auto', models:MODELS.map(m=>m[0]), agr:5, sc:'auto', typ:'alle', sel:null};
 try{ const s=JSON.parse(localStorage.getItem('powcheck-norge-ui')||'null'); if(s) Object.assign(state,s,{sel:null}); }catch(e){}
 if(!Array.isArray(state.models)) state.models=MODELS.map(m=>m[0]);
+if(!HF.includes(+state.hf)) state.hf=HF.find(x=>x>=+state.hf)||24; // 4 døgn er tatt bort
+if(!AGR.includes(+state.agr)) state.agr=AGR.find(x=>x>=+state.agr)||5; // ≥ 1 cm er tatt bort
 const save=()=>{ try{ const {sel,...s}=state; localStorage.setItem('powcheck-norge-ui',JSON.stringify(s)); }catch(e){} };
 let latest=null, grid=null;
 
@@ -502,21 +577,35 @@ function mapPt(cx,cy){ const r=$('mapbox').getBoundingClientRect(); return {x:ZX
 })();
 
 /* ---- kontroller ---- */
+let UILANG='';
 function fillModelUi(){
-  const sel=$('sel-mod'), cur=state.src.startsWith('om:')? state.src.slice(3) : '';
-  sel.replaceChildren(new Option(L('Enkeltmodell …','Single model …'),''), ...MODELS.map(([k,lab])=>new Option(lab,k)));
-  sel.value=cur; sel.classList.toggle('on',!!cur);
-  const box=$('m-chips'); box.replaceChildren();
-  for(const [k] of MODELS){ const b=document.createElement('button'); b.className='chip mini'; b.textContent=MSHORT[k]; b.setAttribute('aria-pressed',state.models.includes(k));
-    b.title=MODELS.find(m=>m[0]===k)[1]; b.onclick=()=>{ state.models=state.models.includes(k)? state.models.filter(x=>x!==k) : [...state.models,k]; save(); render(); }; box.appendChild(b); }
+  const sel=$('sel-src'), box=$('m-list');
+  if(UILANG!==LANG||!sel.options.length){ UILANG=LANG;
+    const opt=(v,t)=>new Option(t,v), g1=document.createElement('optgroup'), g2=document.createElement('optgroup');
+    g1.label=L('Modeller','Models'); g1.append(opt('med',L('Modellmedian','Model median')),opt('spr',L('Spredning','Spread')),opt('eps','ECMWF ENS'));
+    g2.label=L('Enkeltmodell','Single model'); g2.append(...MODELS.map(([k])=>opt('om:'+k,mlab(MSRC[k]||k))));
+    sel.replaceChildren(opt('auto','Auto'),g1,g2); sel.setAttribute('aria-label',L('Kilde','Source'));
+    box.replaceChildren();
+    for(const [k,lab] of MODELS){ const l=document.createElement('label'); l.className='ddopt'; const i=document.createElement('input'); i.type='checkbox'; i.value=k;
+      i.onchange=()=>{ state.models=state.models.includes(k)? state.models.filter(x=>x!==k) : [...state.models,k]; save(); render(); }; l.append(i,mlab(lab)); box.append(l); }
+    box.setAttribute('aria-label',L('Modeller','Models')); }
+  const eps=[...sel.options].find(o=>o.value==='eps'); if(eps){ eps.hidden=!fut(); eps.disabled=!fut(); }
+  if(![...sel.options].some(o=>o.value===state.src&&!o.disabled)) state.src='auto'; sel.value=state.src;
+  for(const i of box.querySelectorAll('input')) i.checked=state.models.includes(i.value);
+  const n=state.models.length, N=MODELS.length;
+  $('m-sum').textContent= n===N? L(`${N} modeller`,`${N} models`) : n===0? L('Ingen modeller','No models') : L(`${n}/${N} modeller`,`${n}/${N} models`);
+  $('m-sum').title=L('Hvilke modeller som brukes i Auto, modellmedian, spredning og «Enige om»','Which models are used for Auto, the model median, spread and “Agree on”');
 }
 function pressGroup(sel,attr,val){ for(const b of document.querySelectorAll(sel)) b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val))); }
 $('m-fut').onclick=()=>{ state.mode='fut'; save(); render(); };
 $('m-past').onclick=()=>{ state.mode='past'; if(state.src==='eps') state.src='auto'; save(); render(); };
 for(const b of document.querySelectorAll('#r-fut [data-h]')) b.onclick=()=>{ state.hf=+b.dataset.h; save(); render(); };
 for(const b of document.querySelectorAll('#r-past [data-h]')) b.onclick=()=>{ state.hp=+b.dataset.h; save(); render(); };
-for(const b of document.querySelectorAll('#s-row [data-s]')) b.onclick=()=>{ state.src=b.dataset.s; save(); render(); };
-$('sel-mod').onchange=e=>{ state.src=e.target.value? 'om:'+e.target.value : 'auto'; save(); render(); };
+$('sel-src').onchange=e=>{ state.src=e.target.value; save(); render(); };
+(function(){ const dd=$('m-dd');
+  document.addEventListener('click',e=>{ if(dd.open&&!dd.contains(e.target)) dd.open=false; });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&dd.open){ dd.open=false; dd.querySelector('summary').focus(); } });
+})();
 $('m-all').onclick=()=>{ state.models=MODELS.map(m=>m[0]); save(); render(); };
 $('m-none').onclick=()=>{ state.models=[]; save(); render(); };
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ state.agr=+b.dataset.a; save(); render(); };
@@ -535,7 +624,8 @@ function sumHead(){ const s=state.src;
   return src; }
 function statusLine(){ if(!latest) return; const n=Object.values(latest.init||{}).filter(Boolean).length;
   $('status').innerHTML=''; const b=document.createElement('b'); b.textContent=L('Oppdatert ','Updated ')+fmtT(latest.updated);
-  $('status').append(b, ` · ${L('kjøring','run')} ${fmtT(latest.t0)} · ${n} ${L('modeller','models')}`); }
+  const run=document.createElement('span'); run.className='st-run'; run.textContent=` · ${L('kjøring','run')} ${fmtT(latest.t0)}`;
+  $('status').append(b, run, ` · ${n} ${L('modeller','models')}`); }
 function notesText(){
   const box=$('notes'); box.replaceChildren();
   const P=(t)=>{ const p=document.createElement('p'); p.innerHTML=t; box.appendChild(p); };
@@ -548,13 +638,21 @@ function notesText(){
   P(L('Snø regnes i 12-timersblokker fra kl. 07 og 19 norsk tid. 1 mm vann gir omtrent 0,7 cm snø i Open-Meteos snøfall. Kart: Natural Earth. Høydekurver: Copernicus DEM via Open-Meteo. Oppdateres kl. 07:30 og 19:05 fra november til mars.',
       'Snow is counted in 12-hour blocks from 07 and 19 Norwegian time. 1 mm of water is about 0.7 cm of snow in Open-Meteo’s snowfall. Map: Natural Earth. Contours: Copernicus DEM via Open-Meteo. Updated at 07:30 and 19:05 (Oslo time) from November to March.'));
 }
-function highlights(vals){ const el=$('runnotes'); el.textContent=''; if(!latest) return;
-  const top=PLACES.filter(shown).map(p=>[p,vals[p[0]]]).filter(([,r])=>r&&r.v>=1).sort((a,b)=>b[1].v-a[1].v).slice(0,3);
-  const when=per(hNow(),fut());
-  if(!top.length){ el.textContent=fut()? L(`Ingen av stedene får 1 cm eller mer ${when} (${sumHead().toLowerCase()}).`,`None of the places get 1 cm or more ${when} (${sumHead().toLowerCase()}).`)
-                                       : L(`Ingen av stedene har fått 1 cm eller mer ${when} ifølge modellene.`,`None of the places got 1 cm or more ${when} according to the models.`); return; }
-  const list=top.map(([p,r])=>`${p[1]} (${fmtCm(r.v)} cm)`).join(', ');
-  el.textContent=fut()? L(`Mest snø ${when}: ${list}.`,`Most snow ${when}: ${list}.`) : L(`Mest snø ${when} ifølge modellene: ${list}.`,`Most snow ${when} according to the models: ${list}.`); }
+/* Én linje øverst: hvor det ventes mest snø neste døgn og hvor mye, regnet som kartet gjør det med Kommer · 1 døgn · Auto og alle modellene */
+let HEADKEY='';
+function topNext24(){ if(!latest?.places) return null; let best=null;
+  for(const P of PLACES){ const p=latest.places[P[0]]; if(!p) continue; const set=[];
+    for(const [m] of MODELS){ const v=bsum(p.b?.[m],24); if(v!=null) set.push({m,v:+v}); }
+    const r=pick(set,'auto'); if(r&&isFinite(r.v)&&(!best||r.v>best.v)) best={name:P[1],v:+r.v}; }
+  return best; }
+function highlights(){ const rn=$('runnotes');
+  if(!latest){ rn.replaceChildren(); HEADKEY=''; return; }
+  const t=topNext24(), has=!!t&&t.v>=1, key=[LANG,has,t?.name,t&&fmtCm(t.v)].join('|');
+  if(key===HEADKEY) return; HEADKEY=key;
+  const el=(tag,c,x)=>{ const e=document.createElement(tag); e.className=c; if(x!=null) e.textContent=x; return e; };
+  if(has){ const lead=el('span','hl-lead'); lead.append(el('span','hl-l',L('Mest snø neste døgn:','Most snow next 24 h:')),el('span','hl-s',L('Mest snø 24 t:','Most snow 24 h:')));
+    rn.replaceChildren(lead,el('b','hl-name',t.name),el('b','hl-amt',`${fmtCm(t.v)} cm`)); }
+  else rn.replaceChildren(el('span','hl-lead',L('Ingen av stedene får 1 cm eller mer neste døgn','None of the places get 1 cm or more in the next 24 h'))); }
 
 /* ---- lister og detaljer ---- */
 function symSvg(t){ return t==='topptur'? '<svg class="sym" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.2 9 8.6H1Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/></svg>'
@@ -623,10 +721,10 @@ function renderDetail(){
 function render(scrollSel){
   applyLang();
   $('m-fut').setAttribute('aria-pressed',fut()); $('m-past').setAttribute('aria-pressed',!fut());
-  $('r-fut').hidden=!fut(); $('r-past').hidden=fut(); $('a-row').hidden=!fut()||state.src==='eps'; $('s-eps').hidden=!fut();
-  pressGroup('#r-fut [data-h]','h',state.hf); pressGroup('#r-past [data-h]','h',state.hp); pressGroup('#s-row [data-s]','s',state.src);
+  $('r-fut').hidden=!fut(); $('r-past').hidden=fut(); $('a-row').hidden=!fut()||state.src==='eps';
+  pressGroup('#r-fut [data-h]','h',state.hf); pressGroup('#r-past [data-h]','h',state.hp);
   pressGroup('[data-a]','a',state.agr); pressGroup('[data-sc]','sc',state.sc); pressGroup('#typ-seg [data-t]','t',state.typ);
-  fillModelUi(); $('m-row').hidden=state.src==='eps';
+  fillModelUi(); $('m-dd').hidden=state.src==='eps'; if(state.src==='eps') $('m-dd').open=false;
   const vals={}; for(const P of PLACES) { const r=placeVal(P[0]); if(r) vals[P[0]]=r; }
   const gv=gridVals();
   const all=[...Object.values(vals).map(r=>r.v),...Array.from(gv).filter(v=>v===v)];
