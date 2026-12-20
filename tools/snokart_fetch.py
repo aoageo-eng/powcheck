@@ -246,6 +246,9 @@ def sf_parse(h):
         r['issued'] = f'{m.group(1)} {m.group(2)} {int(m.group(3))} {m.group(4)}'
     me = re.search(r'Weather Forecast for .{0,80}? at (\d{3,4}) ?m', t)
     r['elev'] = int(me.group(1)) if me else None
+    # Høyden på toppen, midt i fjellet og bunnen av anlegget, brukes til regnrisikoen i lavere terreng
+    mt = re.search(r'Elevation (\d{3,4}) m (\d{3,4}) m (\d{3,4}) m', t)
+    r['top'], r['mid'], r['bot'] = (int(x) for x in mt.groups()) if mt else (None, None, None)
     cols = []
     for a, c in row(h, 'days'):
         span = re.search(r'colspan="(\d+)"', a); dd = re.search(r'data-date="(\d{4}-\d{2}-\d{2})"', a + c)
@@ -253,13 +256,23 @@ def sf_parse(h):
     per = [clean(c) for _, c in row(h, 'time')]
     snow = [sf_val(c) for _, c in row(h, 'snow')]
     nmax, nmin = len(row(h, 'temperature-max')), len(row(h, 'temperature-min'))
+    # Regn (mm) og frysenivå (m) midt i fjellet per periode. Valgfrie: mangler en rad eller har den feil lengde,
+    # utelates feltet, og snøtallene brukes som før.
+    extra = {}
+    for name, key in (('rain', 'rain'), ('freezing-level', 'fl')):
+        try:
+            vals = [sf_val(c) for _, c in row(h, name)]
+        except ValueError:
+            continue
+        if len(vals) == len(snow): extra[key] = vals
     counts = (len(cols), len(snow), nmax, nmin)
     p = None
     if len(set(counts + (len(per),))) == 1 and cols and None not in cols and set(per) <= set(PERIOD_END):
         p = []
-        for d, pp, cm in zip(cols, per, snow):
+        for i, (d, pp, cm) in enumerate(zip(cols, per, snow)):
             end = datetime.fromisoformat(d).replace(tzinfo=OSLO) + timedelta(hours=PERIOD_END[pp])
-            if end.astimezone(UTC) > T0 and len(p) < 18: p.append({'d': d, 'p': pp, 'cm': num(cm)})
+            if end.astimezone(UTC) > T0 and len(p) < 18:
+                p.append({'d': d, 'p': pp, 'cm': num(cm), **{k: num(v[i]) for k, v in extra.items()}})
     r['p'], r['counts'] = p, '/'.join(map(str, counts))
     blk = (re.search(r'Snow Conditions (.{0,400})', t) or [None, ''])[1]
     def depth(lbl):
@@ -703,7 +716,8 @@ places = {}
 for p in PL:
     k, s = p['key'], SF.get(p['key'])
     places[k] = {'geo': geo.get(k, {'h12': None, 'h24': None, 'h48': None, 'h60': None}),
-                 'sf': ({'issued': s.get('issued'), 'elev': s.get('elev'), 'p': s.get('p')} if s and s.get('issued') else None),
+                 'sf': ({'issued': s.get('issued'), 'elev': s.get('elev'), 'top': s.get('top'), 'mid': s.get('mid'), 'bot': s.get('bot'),
+                         'p': s.get('p')} if s and s.get('issued') else None),
                  'sfc': s.get('sfc') if s else None, 'obs': OBS.get(k), 'rep': REP.get(k),
                  'om': OM.get(k), 'omElev': OM_ELEV.get(k), 'omFrom': OM_FROM.get(k), 'eps': OM_ENS.get(k)}
 NAME = {p['key']: p['name'] for p in PL}
