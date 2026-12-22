@@ -137,7 +137,8 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
 .mapbox.zoomed{touch-action:none;cursor:grab}
 .mapbox.dragging{cursor:grabbing}
 .mapbox canvas{transform-origin:0 0}
-#base text{font-size:calc(15px / var(--k,1));letter-spacing:calc(2px / var(--k,1))}
+#base text{font-size:calc(15px * var(--s,1) / var(--k,1));letter-spacing:calc(2px * var(--s,1) / var(--k,1))}
+@media (max-width:600px){#base text{font-size:calc(11px * var(--s,1) / var(--k,1));letter-spacing:calc(1.2px * var(--s,1) / var(--k,1))}}
 #base path{vector-effect:non-scaling-stroke}
 .zoomctl{position:absolute;bottom:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zoomctl button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 20px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -281,6 +282,10 @@ table.rt td svg.drop{margin:0 6px 0 0}
 .t3lab.top{background:var(--ink);color:var(--panel)}
 .t3lab.top::after{opacity:.9}
 .t3lab.sel{outline:2px solid var(--accent);outline-offset:1px}
+.t3lab{z-index:1}
+.t3lab.city{z-index:0;pointer-events:none;background:none;box-shadow:none;padding:0 0 0 8px;color:var(--quiet);font:500 11.5px/1.2 var(--f-body);text-shadow:0 0 2px var(--panel),0 0 2px var(--panel),0 0 3px var(--panel)}
+.t3lab.city::after{left:0;top:50%;bottom:auto;width:4px;height:4px;margin-top:-2px;border-radius:0;background:var(--quiet);opacity:.9}
+@media (max-width:600px){.t3lab.city{font-size:11px}}
 .t3lab.wet b::after{content:"";display:inline-block;width:6px;height:8px;margin-left:4px;background:var(--rain);clip-path:path("M3 0C4.3 2.2 6 3.8 6 5.2A3 3 0 1 1 0 5.2C0 3.8 1.7 2.2 3 0Z");vertical-align:0}
 .t3hint{position:absolute;left:50%;bottom:12px;transform:translate(-50%,6px);opacity:0;pointer-events:none;padding:6px 12px;border-radius:999px;background:rgba(12,20,32,.78);color:#fff;font:500 12.5px/1.25 var(--f-body);white-space:nowrap;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .t3hint.on{opacity:1;transform:translate(-50%,0)}
@@ -601,19 +606,21 @@ function labBeforeRender(){ if(LAB.anim) labStop(); }
 function labMarks(svg,vis,vals,u){
   const fut=state.mode==='fut'||!!LAB.anim, risk=fut? (LAB.anim? (LAB.anim.risk[Math.min(A_N-1,Math.floor(LAB.anim.f))]||{}) : labRiskMap()) : {};
   // Dråpen legges ved siden av prikken, på den siden der den ikke dekker et navn. Er begge sider opptatt, droppes den på kartet (den står i tabellen).
-  const boxes=[]; for(const t of svg.querySelectorAll('text')){ try{ const b=t.getBBox(); if(b.width) boxes.push(b); }catch(e){} }
+  const out=[], boxes=[]; for(const t of svg.querySelectorAll('text')){ try{ const b=t.getBBox(); if(b.width) boxes.push(b); }catch(e){} }
   const hit=(x,y,w,h)=>boxes.some(b=>x<b.x+b.width&&x+w>b.x&&y<b.y+b.height&&y+h>b.y);
   for(const k of vis){ const r=risk[k]; if(!(r?.lvl>=2)) continue; const P=PLACES.find(p=>p[0]===k); const x=px(P[4]), y=py(P[3]), s=(r.lvl===3?1.25:1.1)*u;
     const flip=x>ZX+ZW/ZK*0.88; // samme regel som navnet: står navnet til venstre, kommer dråpen til høyre
     let gx=x+(flip?8:-8)*u; const gy=y-7*u, free=X=>!hit(X-3.8*s,gy-6.5*s,7.6*s,11.4*s);
     if(!free(gx)){ gx=x-(flip?8:-8)*u; if(!free(gx)) continue; }
+    out.push({x1:gx-3.8*s,y1:gy-6.5*s,x2:gx+3.8*s,y2:gy+4.9*s});
     const g=el('g',{class:'rdrop l'+r.lvl,transform:`translate(${gx},${gy}) scale(${s})`}); g.append(el('path',{d:DROP}));
     g.appendChild(el('title',{},`${P[1]}: ${labRiskText(r)}`)); svg.appendChild(g); }
   if(state.sel&&vis.has(state.sel)){ const S=PLACES.find(p=>p[0]===state.sel); svg.insertBefore(el('circle',{class:'selring',cx:px(S[4]),cy:py(S[3]),r:11*u}),svg.firstChild); }
   // Pulsring rundt stedet med mest snø
-  if(!fut) return; let top=null; for(const k of vis){ const v=vals[k]?.v; if(v>=1&&(!top||v>vals[top].v)) top=k; }
-  if(!top) return; const P=PLACES.find(p=>p[0]===top);
+  if(!fut) return out; let top=null; for(const k of vis){ const v=vals[k]?.v; if(v>=1&&(!top||v>vals[top].v)) top=k; }
+  if(!top) return out; const P=PLACES.find(p=>p[0]===top);
   svg.insertBefore(el('circle',{class:'pulse',cx:px(P[4]),cy:py(P[3]),r:9*u}),svg.firstChild);
+  return out;
 }
 function labRowIcon(td,key,fut){ if(!fut) return; const r=labRiskMap()[key]; if(!r?.lvl) return; const s=labDropSvg(r.lvl); const t=document.createElementNS('http://www.w3.org/2000/svg','title'); t.textContent=labRiskText(r); s.append(t); td.append(s); }
 function labAfterRender(vals,fut,h){
@@ -977,16 +984,19 @@ function t3Labels(){ const box=$('t3labs'), vals=LASTV||{}, keep=new Set();
     const v=vals[k], txt=v? fmtCm(v.v):'–'; if(e._t!==P[1]+txt){ e._t=P[1]+txt; e.replaceChildren(); const n=document.createElement('span'); n.textContent=P[1]; const b=document.createElement('b'); b.textContent=txt; e.append(n,b); e._w=0; }
     e.classList.toggle('sel',state.sel===k); e.classList.toggle('top',rank===0&&!!v); const rr=state.mode==='fut'&&!LAB.anim? labRiskMap()[k] : (LAB.anim? LAB.anim.risk[Math.min(A_N-1,Math.floor(LAB.anim.f))]?.[k] : null);
     e.classList.toggle('wet',!!rr?.lvl&&rr.lvl>=2); e.dataset.rank=String(rank); e._P=P; });
+  CITIES.forEach((c,i)=>{ const k='by:'+c[1]; keep.add(k); let e=T3.labs.get(k);
+    if(!e){ e=document.createElement('div'); e.className='t3lab city'; e.setAttribute('aria-hidden','true'); box.append(e); T3.labs.set(k,e); }
+    const name=L(c[0],c[1]); if(e._t!==name){ e._t=name; e.textContent=name; e._w=0; } e.dataset.rank=String(100+i); e._P=[k,name,'',c[2],c[3]]; e._city=true; });
   for(const [k,e] of T3.labs) if(!keep.has(k)){ e.remove(); T3.labs.delete(k); }
   for(const e of T3.labs.values()) if(!e._w){ e._w=e.offsetWidth||80; e._h=e.offsetHeight||20; } }
 function t3PlaceLabels(){ const box=$('t3'), W=box.clientWidth, H=box.clientHeight, v=new THREE.Vector3(), taken=[];
   const list=[...T3.labs.values()].sort((a,b)=>(b.classList.contains('sel')-a.classList.contains('sel'))||(+a.dataset.rank- +b.dataset.rank));
   for(const e of list){ const P=e._P, X=px(P[4])-500, Z=py(P[3])-305; v.set(X,t3Y(X+500,Z+305)+2.5,Z).project(T3.cam);
     const x=(v.x+1)/2*W, y=(1-v.y)/2*H, w=e._w||80, h=e._h||20;
-    const bx={x1:x-8,y1:y-h-6,x2:x-8+w,y2:y}; let ok=v.z<1&&bx.x1>=2&&bx.x2<=W-2&&bx.y1>=2&&y<=H;
+    const city=e._city, tx=city? x-4 : x-8, ty=city? y-h/2 : y-h-6, bx={x1:tx,y1:ty,x2:tx+w,y2:city? y+h/2 : y}; let ok=v.z<1&&bx.x1>=2&&bx.x2<=W-2&&bx.y1>=2&&bx.y2<=H;
     if(ok&&!e.classList.contains('sel')&&taken.some(o=>!(bx.x2<o.x1||bx.x1>o.x2||bx.y2<o.y1||bx.y1>o.y2))) ok=false;
     if(ok) taken.push(bx); const vis=ok?'visible':'hidden'; if(e._vis!==vis){ e._vis=vis; e.style.visibility=vis; }
-    if(ok){ const tr=`translate(${(x-8).toFixed(1)}px,${(y-h-6).toFixed(1)}px)`; if(e._tr!==tr){ e._tr=tr; e.style.transform=tr; } } } }
+    if(ok){ const tr=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`; if(e._tr!==tr){ e._tr=tr; e.style.transform=tr; } } } }
 // Kameraet glir til et sted (fra søket)
 function t3FlyFrom(t1,s1,ms){ const c=T3.ctl, s0=new THREE.Spherical().setFromVector3(T3.cam.position.clone().sub(c.target));
   let dth=s1.theta-s0.theta; dth=Math.atan2(Math.sin(dth),Math.cos(dth)); T3.fly={t:0, ms:ms||1000, t0:c.target.clone(), t1, s0, s1, dth}; t3Go(); }
@@ -1013,6 +1023,7 @@ function t3Anim(force){ if(!T3.on||!T3.r) return; const A=LAB.anim; if(!A) retur
 const PLACES = [["cham", "Chamonix", "FR", 45.8912, 6.888], ["vdi", "Val d’Isère", "FR", 45.45, 6.95], ["tig", "Tignes", "FR", 45.46, 6.905], ["vt", "Val Thorens", "FR", 45.2745, 6.5797], ["cour", "Courchevel", "FR", 45.41, 6.635], ["arcs", "Les Arcs", "FR", 45.59, 6.8], ["plag", "La Plagne", "FR", 45.51, 6.69], ["adh", "Alpe d’Huez", "FR", 45.095, 6.07], ["dalp", "Les Deux Alpes", "FR", 45.005, 6.14], ["serr", "Serre Chevalier", "FR", 44.93, 6.56], ["avo", "Avoriaz", "FR", 46.19, 6.77], ["zer", "Zermatt", "CH", 46.0422, 7.7274], ["verb", "Verbier", "CH", 46.085, 7.25], ["saas", "Saas-Fee", "CH", 46.095, 7.93], ["stm", "St. Moritz", "CH", 46.505, 9.815], ["dav", "Davos", "CH", 46.825, 9.83], ["laax", "Laax", "CH", 46.84, 9.23], ["eng", "Engelberg", "CH", 46.8, 8.41], ["andm", "Andermatt", "CH", 46.635, 8.6], ["cran", "Crans-Montana", "CH", 46.33, 7.48], ["grin", "Grindelwald", "CH", 46.64, 8.03], ["sta", "St. Anton", "AT", 47.1354, 10.2306], ["lech", "Lech", "AT", 47.2, 10.145], ["isch", "Ischgl", "AT", 46.99, 10.3], ["sol", "Sölden", "AT", 46.955, 10.96], ["obg", "Obergurgl", "AT", 46.855, 11.02], ["mayr", "Mayrhofen", "AT", 47.16, 11.83], ["stub", "Stubai", "AT", 46.99, 11.13], ["kitz", "Kitzbühel", "AT", 47.425, 12.37], ["saal", "Saalbach", "AT", 47.39, 12.61], ["otau", "Obertauern", "AT", 47.25, 13.56], ["vg", "Val Gardena", "IT", 46.5466, 11.7247], ["cort", "Cortina", "IT", 46.53, 12.13], ["liv", "Livigno", "IT", 46.52, 10.15], ["cerv", "Cervinia", "IT", 45.94, 7.65], ["crmy", "Courmayeur", "IT", 45.8, 6.96], ["meri", "Méribel", "FR", 45.428, 6.557], ["menu", "Les Menuires", "FR", 45.3769, 6.505], ["rosi", "La Rosière", "FR", 45.6265, 6.8504], ["gets", "Les Gets", "FR", 46.1553, 6.6672], ["morz", "Morzine", "FR", 46.1791, 6.7091], ["flai", "Flaine", "FR", 46.0057, 6.6925], ["clus", "La Clusaz", "FR", 45.9057, 6.4256], ["mege", "Megève", "FR", 45.856, 6.618], ["cont", "Les Contamines", "FR", 45.8217, 6.7285], ["vcen", "Val Cenis", "FR", 45.274, 6.817], ["chro", "Chamrousse", "FR", 45.1258, 5.8791], ["mgen", "Montgenèvre", "FR", 44.9308, 6.7233], ["vars", "Vars", "FR", 44.5972, 6.6886], ["riso", "Risoul", "FR", 44.6223, 6.6333], ["orre", "Les Orres", "FR", 44.4985, 6.5553], ["pral", "Pra-Loup", "FR", 44.3677, 6.6049], ["auro", "Auron", "FR", 44.2265, 6.9331], ["isol", "Isola 2000", "FR", 44.1931, 7.1328], ["aros", "Arosa Lenzerheide", "CH", 46.78, 9.68], ["adel", "Adelboden", "CH", 46.49, 7.56], ["weng", "Wengen", "CH", 46.605, 7.92], ["murr", "Mürren", "CH", 46.56, 7.89], ["gsta", "Gstaad", "CH", 46.475, 7.285], ["vill", "Villars", "CH", 46.3, 7.06], ["cpry", "Champéry", "CH", 46.18, 6.87], ["nend", "Nendaz", "CH", 46.19, 7.3], ["grim", "Grimentz", "CH", 46.18, 7.58], ["leuk", "Leukerbad", "CH", 46.38, 7.63], ["airo", "Airolo", "CH", 46.53, 8.61], ["klos", "Klosters", "CH", 46.87, 9.88], ["flum", "Flumserberg", "CH", 47.09, 9.28], ["savo", "Savognin", "CH", 46.6, 9.6], ["garg", "Gargellen", "AT", 46.9676, 9.9192], ["galt", "Galtür", "AT", 46.9662, 10.1622], ["serf", "Serfaus-Fiss-Ladis", "AT", 47.0407, 10.5962], ["naud", "Nauders", "AT", 46.8754, 10.5091], ["kaun", "Kaunertal", "AT", 46.8642, 10.7133], ["kuht", "Kühtai", "AT", 47.2142, 11.025], ["seef", "Seefeld", "AT", 47.3319, 11.1998], ["htux", "Hintertux", "AT", 47.1069, 11.675], ["skiw", "SkiWelt Wilder Kaiser", "AT", 47.45, 12.2439], ["zell", "Zell am See", "AT", 47.3264, 12.7723], ["kapr", "Kaprun Kitzsteinhorn", "AT", 47.2292, 12.7265], ["gast", "Bad Gastein", "AT", 47.1681, 13.0973], ["flac", "Flachau", "AT", 47.3534, 13.3855], ["schl", "Schladming", "AT", 47.3936, 13.6932], ["kats", "Katschberg", "AT", 47.0589, 13.6164], ["hblu", "Heiligenblut", "AT", 47.0405, 12.8409], ["turr", "Turracher Höhe", "AT", 46.9144, 13.875], ["bkkh", "Bad Kleinkirchheim", "AT", 46.8124, 13.7988], ["nass", "Nassfeld", "AT", 46.566, 13.28], ["hsto", "Hinterstoder", "AT", 47.699, 14.1567], ["garm", "Garmisch-Partenkirchen", "DE", 47.4722, 11.0625], ["ober", "Oberstdorf", "DE", 47.41, 10.28], ["abad", "Alta Badia", "IT", 46.6086, 11.8951], ["kron", "Kronplatz", "IT", 46.74, 11.96], ["cana", "Canazei", "IT", 46.4835, 11.8056], ["arab", "Arabba", "IT", 46.4728, 11.9682], ["madc", "Madonna di Campiglio", "IT", 46.2252, 10.8238], ["tona", "Passo Tonale", "IT", 46.2594, 10.5103], ["borm", "Bormio", "IT", 46.4638, 10.3755], ["made", "Madesimo", "IT", 46.4281, 9.3428], ["cpol", "Champoluc", "IT", 45.8333, 7.7333], ["pila", "Pila", "IT", 45.6689, 7.3167], ["thui", "La Thuile", "IT", 45.7167, 6.9475], ["sest", "Sestriere", "IT", 44.9588, 6.8758], ["kgor", "Kranjska Gora", "SI", 46.4756, 13.7585], ["voge", "Vogel", "SI", 46.2757, 13.8351], ["kani", "Kanin", "SI", 46.3515, 13.4888], ["krva", "Krvavec", "SI", 46.3013, 14.5275]];
 const L0=5.3, B1=48.05, C=0.6946583704589974, K=146.8935244516047, W=1000, H=610;
 const px = lon => (lon-L0)*C*K, py = lat => (B1-lat)*K;
+const CITIES=[['Milano','Milan',45.4643,9.1895],['Torino','Turin',45.0705,7.6868],['Zürich','Zurich',47.3667,8.55],['Genève','Geneva',46.2022,6.1457],['Genova','Genoa',44.4048,8.9444],['Innsbruck','Innsbruck',47.2627,11.3945],['Salzburg','Salzburg',47.7994,13.044],['Bern','Bern',46.9481,7.4474],['Ljubljana','Ljubljana',46.0511,14.5051],['Grenoble','Grenoble',45.1787,5.7148],['Verona','Verona',45.4385,10.9938],['Venezia','Venice',45.4371,12.3326],['Basel','Basel',47.5584,7.5733],['Lausanne','Lausanne',46.516,6.6328],['Bolzano','Bolzano',46.4907,11.3398],['Trento','Trento',46.0679,11.1211],['Trieste','Trieste',45.6495,13.7768],['Klagenfurt','Klagenfurt',46.6247,14.3053],['Bologna','Bologna',44.4938,11.3387],['Brescia','Brescia',45.5356,10.2147],['Bergamo','Bergamo',45.696,9.6672]], FS_CITY=11.5, CITY_T1=4;
 const STOPS=[[0,[255,240,170,0]],[0.5,[254,232,140,.38]],[2,[252,205,80,.6]],[5,[251,146,60,.72]],[10,[239,90,40,.78]],[20,[214,40,40,.82]],[35,[160,20,60,.86]],[60,[96,16,96,.9]]];
 const VAL_FOR_RAMP=[0,5,15,30,60];
 let SCMAX=60; function rampColor(v){ if(!(v>0)) return STOPS[0][1]; v=v*60/SCMAX;
@@ -1435,38 +1446,98 @@ const ZW=1000, ZH=610, ZMAX=8; let MARK_GAP=45, ZK=1, ZX=0, ZY=0, LASTV={}, LAST
 const MAJOR=['vt','cour','vdi','cham','zer','sta','isch','verb','stm','dav','laax','sol','kitz','saal','skiw','mayr','schl','adh','dalp','serr','avo','arcs','plag','tig','cerv','vg','cort','abad','liv','madc','sest','garm','kgor','kron','lech','meri'];
 function drawMarks(vals,spts=[]){
   LASTV=vals; LASTS=spts;
-  const svg=$('marks'); svg.replaceChildren(); const u=1/ZK, xr=ZX+ZW/ZK;
+  // u er kartenheter per skjermpiksel: navn, prikker og avstander har samme størrelse på skjermen uansett zoom og skjermbredde
+  const svg=$('marks'); svg.replaceChildren(); const mw=$('mapbox').clientWidth||ZW, sm=mw<560, u=(ZW/ZK)/mw, xr=ZX+ZW/ZK;
+  $('mapbox').style.setProperty('--s',ZW/mw); const fsN=sm?11.5:12.5, fsM=sm?11:12, cwN=sm?6.7:7.2, cwM=sm?6.9:7.5;
   for(const s of spts){ const c=el('circle',{cx:px(s.lon),cy:py(s.lat),r:2.2*u,fill:'var(--ink)','fill-opacity':.4}); c.appendChild(el('title',{},`${s.name} (${s.src}${s.elev?`, ${Math.round(s.elev)} m`:''}): ${fmtSigned(s.raw)} cm`)); svg.appendChild(c); }
   // Hvilke steder som får prikk: valgt sted, de fem høyeste verdiene, de største skistedene og så resten etter verdi –
   // men bare der det er plass. Avstanden krymper når man zoomer inn, så flere steder kommer frem.
   const top=PLACES.filter(p=>vals[p[0]]?.v>0).sort((a,b)=>vals[b[0]].v-vals[a[0]].v).slice(0,5).map(p=>p[0]);
   const rank=k=>{ if(k===state.sel) return -100; const t=top.indexOf(k); if(t>=0) return t-50; const i=MAJOR.indexOf(k); return i>=0? i : 999-(vals[k]?.v??-1)/1e3; };
-  const gap=MARK_GAP*u, taken=[], vis=new Set();
+  const gap=(sm?34:MARK_GAP)*u, taken=[], vis=new Set();
   for(const P of [...PLACES].sort((a,b)=>rank(a[0])-rank(b[0]))){ const x=px(P[4]), y=py(P[3]);
     if(P[0]===state.sel || !taken.some(([a,b])=>(a-x)**2+(b-y)**2<gap*gap)){ taken.push([x,y]); vis.add(P[0]); } }
   const order=PLACES.filter(p=>vis.has(p[0])).sort((a,b)=>((vals[b[0]]?.v??-1)-(vals[a[0]]?.v??-1)));
-  const boxes=[];
+  const boxes=mapReserved(u), cboxes=placeCountries(u), dotsL=el('g',{}), textL=el('g',{});
   const overlaps=(b)=>boxes.some(o=>!(b.x2<o.x1||b.x1>o.x2||b.y2<o.y1||b.y1>o.y2));
-  for(const [key,name] of order){
+  const dotIn=(b,sx,sy)=>taken.some(([a,c])=>(a!==sx||c!==sy)&&a>b.x1-4*u&&a<b.x2+4*u&&c>b.y1-4*u&&c<b.y2+4*u);
+  // Rekkefølge: de fem stedene med mest snø og valgt sted, så de største byene, så resten av stedene
+  const cxy=c=>[px(c[3]),py(c[2])]; let cities1=[];
+  const CITY1PTS=CITIES.slice(0,CITY_T1).map(cxy);
+  const placeOne=([key,name])=>{
     const P=PLACES.find(p=>p[0]===key); const x=px(P[4]), y=py(P[3]); const r=vals[key]; const sel=state.sel===key;
-    const g=el('g',{style:'cursor:pointer'}); g.addEventListener('click',()=>{state.sel=state.sel===key?null:key; render(true);});
-    const t=el('title',{},`${name}: ${r?fmtCm(r.v)+' cm':L('ingen data','no data')}`); g.appendChild(t);
+    const g=el('g',{style:'cursor:pointer'}), gt=el('g',{style:'cursor:pointer'}), pick=()=>{state.sel=state.sel===key?null:key; render(true);};
+    g.addEventListener('click',pick); gt.addEventListener('click',pick);
+    const t=el('title',{},`${name}: ${r?fmtCm(r.v)+' cm':L('ingen data','no data')}`); g.appendChild(t); gt.appendChild(t.cloneNode(true));
     if(r){ if(r.kind==='obs') g.appendChild(el('circle',{cx:x,cy:y,r:(sel?6:4.5)*u,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':1.5*u}));
            else g.appendChild(el('circle',{cx:x,cy:y,r:(sel?6:4.5)*u,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':2*u})); }
     else g.appendChild(el('circle',{cx:x,cy:y,r:3*u,fill:'none',stroke:'var(--border)','stroke-width':1.2*u}));
     const label = r&&!(r.quiet&&r.v<0.5)? `${fmtCm(r.v)}`:'';
     const showName = sel || (r && r.v>=0.5) || ZK>=2.5;
     const txt = showName? (label? `${name} ${label}`:name) : label;
-    const flip = x > ZX+(xr-ZX)*0.88;
-    if(txt){ const w=(txt.length*7.2+8)*u, bx= flip? {x1:x-7*u-w,y1:y-9*u,x2:x-7*u,y2:y+8*u} : {x1:x+7*u,y1:y-9*u,x2:x+7*u+w,y2:y+8*u};
-      if(sel || !overlaps(bx)){ boxes.push(bx);
-        g.appendChild(el('text',{x:flip?x-9*u:x+9*u,'text-anchor':flip?'end':'start',y:y+4.5*u,'font-family':'Inter, system-ui, sans-serif','font-size':12.5*u,'font-weight':sel?700:600,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round'},txt)); }
-      else if(label){ const lw=(label.length*7.5+6)*u, bx2=flip?{x1:x-7*u-lw,y1:y-9*u,x2:x-7*u,y2:y+8*u}:{x1:x+7*u,y1:y-9*u,x2:x+7*u+lw,y2:y+8*u}; if(!overlaps(bx2)){ boxes.push(bx2);
-        g.appendChild(el('text',{x:flip?x-9*u:x+9*u,'text-anchor':flip?'end':'start',y:y+4.5*u,'font-family':'JetBrains Mono, monospace','font-size':12*u,'font-weight':500,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':3*u,'paint-order':'stroke'},label)); } } }
-    svg.appendChild(g);
-  }
-  labMarks(svg,vis,vals,u);
+    if(txt){ const pref=x+7*u+(txt.length*cwN+8)*u>xr-2*u? -1 : 1;
+      // Plasser: til høyre eller venstre for prikken, ellers over eller under den. Navnet skal ikke dekke andre navn, prikker eller kartknappene,
+      // og helst ikke punktet til en av de største byene. Får ikke hele navnet plass, prøves bare tallet.
+      const box=(t,cw,pad,sd)=>{ const w=(t.length*cw+pad)*u;
+        if(sd===1) return {x1:x+7*u,y1:y-9*u,x2:x+7*u+w,y2:y+8*u,tx:x+9*u,ty:y+4.5*u,a:'start'};
+        if(sd===-1) return {x1:x-7*u-w,y1:y-9*u,x2:x-7*u,y2:y+8*u,tx:x-9*u,ty:y+4.5*u,a:'end'};
+        const x1=Math.max(ZX+u,Math.min(xr-u-w,x-6*u)), y1=sd===2? y-23*u : y+6*u; return {x1,y1,x2:x1+w,y2:y1+17*u,tx:x1+2*u,ty:y1+13.5*u,a:'start'}; };
+      const free=b=>b.x1>=ZX+u&&b.x2<=xr-u&&!overlaps(b)&&(top.includes(key)||!dotIn(b,x,y));
+      const T1=CITY1PTS, cityIn=b=>T1.some(([a,c])=>a>b.x1-u&&a<b.x2+u&&c>b.y1-u&&c<b.y2+u);
+      let pick=null; if(sel) pick=[txt,false,box(txt,cwN,8,pref)];
+      else { const cands=label&&label!==txt? [[txt,false,cwN,8],[label,true,cwM,6]] : [[txt,false,cwN,8]];
+        // Stedet med mest snø beholder navnet; de andre viser heller bare tallet enn å dekke en av de største byene
+        const seq=key===top[0]? [[0,true],[0,false],[1,true],[1,false]] : [[0,true],[1,true],[0,false],[1,false]];
+        for(const [ci,strict] of seq){ const cd=cands[ci]; if(!cd) continue; const [t,mono,cw,pad]=cd;
+          for(const sd of [pref,-pref,2,3]){ const b=box(t,cw,pad,sd); if(free(b)&&(!strict||!cityIn(b))){ pick=[t,mono,b]; break; } } if(pick) break; } }
+      if(pick){ const [t,mono,b]=pick; boxes.push(b);
+        gt.appendChild(el('text',{x:b.tx,'text-anchor':b.a,y:b.ty,'font-family':'Inter, system-ui, sans-serif','font-size':(mono?fsM:fsN)*u,'font-weight':sel?700:mono?500:600,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round'},t)); } }
+    dotsL.appendChild(g); if(gt.childNodes.length>1) textL.appendChild(gt);
+  };
+  const first=order.filter(P=>top.includes(P[0])||P[0]===state.sel); first.forEach(placeOne);
+  cities1=cityPlace(CITIES.slice(0,CITY_T1),[...boxes],taken,u,sm,cxy,cboxes); boxes.push(...cityBoxes(cities1));
+  order.filter(P=>!first.includes(P)).forEach(placeOne);
+  svg.append(dotsL,textL);
+  const drops=labMarks(svg,vis,vals,u)||[];
+  const cities2=cityPlace(CITIES.slice(CITY_T1),[...boxes,...drops,...cboxes],taken,u,sm,cxy);
+  cityDraw(svg,[...cities1,...cities2],u,sm);
 }
+// Felles for navnene på kartet: områder de ikke skal dekke (kartknappene), og landnavn som holdes innenfor kartet i full visning
+function mapReserved(u){ const mb=$('mapbox'), m=mb.getBoundingClientRect(), out=[];
+  for(const q of mb.querySelectorAll('.zoomctl, .v3d')){ if(q.hidden||getComputedStyle(q).visibility==='hidden') continue; const b=q.getBoundingClientRect(); if(!b.width) continue;
+    out.push({x1:ZX+(b.left-m.left-3)*u, y1:ZY+(b.top-m.top-3)*u, x2:ZX+(b.right-m.left+3)*u, y2:ZY+(b.bottom-m.top+3)*u}); }
+  return out; }
+function placeCountries(u){ const out=[];
+  for(const t of document.querySelectorAll('#base text')){ t.removeAttribute('transform'); t.style.visibility=''; let b; try{ b=t.getBBox(); }catch(e){ continue; } if(!b.width) continue;
+    let dx=0; if(ZK===1){ const m=4*u; if(b.x+b.width>ZW-m) dx=ZW-m-(b.x+b.width); if(b.x+dx<m) dx=m-b.x; if(dx) t.setAttribute('transform',`translate(${dx.toFixed(1)},0)`); }
+    out.push({x1:b.x+dx, y1:b.y, x2:b.x+dx+b.width, y2:b.y+b.height, el:t}); }
+  return out; }
+// Større byer som orientering, grå og under skistedene. De største (CITY_T1) får plass før skistedenes navn, resten der det er ledig.
+// Hver by prøver navnet til høyre, til venstre, over og under. Ligger et skisted nesten oppå byen, markerer prikken stedet og navnet legges litt lenger ut.
+function cityPlace(list,used,dots,u,sm,xy,soft){ const fs=(sm?11:FS_CITY)*u, cw=fs*.57, out=[];
+  const x0=ZX, x1=ZX+ZW/ZK, y0=ZY, y1=ZY+ZH/ZK, cl=(v,a,b)=>Math.max(a,Math.min(b,v)), ov=(a,b)=>!(b.x2<a.x1||b.x1>a.x2||b.y2<a.y1||b.y1>a.y2);
+  for(const c of list){ const [x,y]=xy(c); if(x<x0||x>x1||y<y0||y>y1) continue;
+    const near=dots.filter(([a,b])=>Math.hypot(a-x,b-y)<10*u), far=dots.filter(d=>!near.includes(d)), off=(near.length?10:6)*u, e=off-2*u;
+    const name=L(c[0],c[1]), w=name.length*cw+2*u, h=fs*1.3, xs=cl(x-w/2,x0+3*u,x1-3*u-w), bl=fs*.36, up=y-off-h*.28, dn=y+off+h*.72, pd=(soft?3:6)*u;
+    // høyre, venstre, over, under, og så skrått over/under til høyre og venstre
+    const opts=[{b:{x1:x+e,y1:y-h/2,x2:x+off+w,y2:y+h/2},tx:x+off,ty:y+bl,a:'start'},{b:{x1:x-off-w,y1:y-h/2,x2:x-e,y2:y+h/2},tx:x-off,ty:y+bl,a:'end'},
+                {b:{x1:xs,y1:y-off-h,x2:xs+w,y2:y-e},tx:xs,ty:up,a:'start'},{b:{x1:xs,y1:y+e,x2:xs+w,y2:y+off+h},tx:xs,ty:dn,a:'start'},
+                {b:{x1:x+e,y1:y-off-h+3*u,x2:x+off+w,y2:y-e+3*u},tx:x+off,ty:up+3*u,a:'start'},{b:{x1:x+e,y1:y+e-3*u,x2:x+off+w,y2:y+off+h-3*u},tx:x+off,ty:dn-3*u,a:'start'},
+                {b:{x1:x-off-w,y1:y-off-h+3*u,x2:x-e,y2:y-e+3*u},tx:x-off,ty:up+3*u,a:'end'},{b:{x1:x-off-w,y1:y+e-3*u,x2:x-e,y2:y+off+h-3*u},tx:x-off,ty:dn-3*u,a:'end'}];
+    const hard=b=>b.x1<x0+2*u||b.x2>x1-2*u||b.y1<y0+2*u||b.y2>y1-2*u||used.some(o=>ov(o,b))
+      ||far.some(([a,d])=>a>b.x1-pd&&a<b.x2+pd&&d>b.y1-pd&&d<b.y2+pd)||near.some(([a,d])=>a>b.x1&&a<b.x2&&d>b.y1&&d<b.y2);
+    // De største byene kan ta plassen til et landnavn; landnavnet skjules da (heller det enn at byen mangler)
+    let o=opts.find(o=>!hard(o.b)&&!(soft||[]).some(s=>ov(s,o.b)));
+    if(!o&&soft) o=opts.find(o=>!hard(o.b)); if(!o) continue;
+    if(soft) for(let i=soft.length-1;i>=0;i--) if(ov(soft[i],o.b)){ soft[i].el.style.visibility='hidden'; soft.splice(i,1); }
+    used.push(o.b); out.push({name,x,y,fs,mark:!near.length,...o}); }
+  return out; }
+function cityBoxes(items){ return items.map(it=>it.b); }
+function cityDraw(svg,items,u,sm){ if(!items.length) return; const g=el('g',{class:'cities','pointer-events':'none'}), q=(sm?3:3.4)*u;
+  for(const it of items){ if(it.mark) g.appendChild(el('rect',{x:it.x-q/2,y:it.y-q/2,width:q,height:q,fill:'var(--quiet)'}));
+    g.appendChild(el('text',{x:it.tx,y:it.ty,'text-anchor':it.a,'font-family':'Inter, system-ui, sans-serif','font-size':it.fs,'font-weight':500,
+      fill:'var(--quiet)',stroke:'var(--panel)','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round'},it.name)); }
+  svg.insertBefore(g,svg.firstChild); }
 function applyZoom(redraw){
   if(ZK<1.001) ZK=1; ZK=Math.min(ZMAX,ZK); const w=ZW/ZK, h=ZH/ZK; ZX=Math.min(ZW-w,Math.max(0,ZX)); ZY=Math.min(ZH-h,Math.max(0,ZY));
   const vb=`${ZX} ${ZY} ${w} ${h}`; for(const sv of document.querySelectorAll('#mapbox > svg')) sv.setAttribute('viewBox',vb);
