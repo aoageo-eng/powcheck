@@ -46,6 +46,9 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
   - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
   Feiler Norge-steget, påvirker det ikke Alpe-dataene. Stedslisten står både i `tools/norge_fetch.py` og i
   `norge/index.html` (med kartkoordinater): legges et sted til, må det legges til begge steder.
+  Et klikk på et sted, i kartet eller i listen, åpner stedskortet: rett under kartet på mobil og ved siden av kartet på
+  brede skjermer (fra 900 px). Det viser varselet, bunn og topp, hvor høyt det kan regne, vind og temperatur og snøen per
+  12 timer. Bunn og topp (`HTS` i siden) er hentet fra skiresort.com 23. desember 2026.
   Grunnkartet (Natural Earth, UTM sone 33) og høydekurvene (Copernicus DEM via Open-Meteo) er lagt inn i siden.
   «Har kommet» er modellert, ikke målt. Målinger fra MET (Frost) og NVE (seNorge, Varsom) er ikke med.
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
@@ -71,6 +74,9 @@ maskin. Skriptet er ikke med i kontrollsummene til de planlagte oppdateringene.
   temperaturen var 0,8 °C. I Norge lå vinden i samme styrkeklasse som fjellværet hos Varsom i seks av åtte varsler (fire
   regioner, 21.–23. desember) og ett trinn over i de to andre. På Gaustatoppen stemte den med yr 23. desember, men på en
   utsatt topp som Juvvasshøe hadde yr omtrent det dobbelte.
+- For Norge har blokkene med nedbør også frysenivået (`fl`), vektet etter når nedbøren kommer. Stedskortet setter
+  regngrensen 100 m under det. Kontrollert 23. desember 2026 mot åtte varsler hos Varsom, der regngrensen i snitt lå
+  105 m under dette frysenivået. På Alpe-siden kommer frysenivået fra snow-forecast.com, og grensen ligger 300 m under.
 - `assets/vaer.js` er felles for begge sidene. Den tegner vindpilene på Norge-kartet (bryteren «Vind») og lager notisen på
   hvert sted om hva vinden og temperaturen betyr for snøen. Grensene og kildene for dem står øverst i filen.
 

@@ -27,7 +27,7 @@ const Vaer = (() => {
     const p = data?.places?.[key], t0 = Date.parse(data?.t0); if (!p || isNaN(t0)) return [];
     const out = [];
     p.w.forEach((w, i) => { const s = t0 + (i - data.back) * H12, m = s + H12 / 2;
-      if (m > a && m < b && w != null) out.push({s, w, d: p.d[i], lo: p.lo[i], hi: p.hi[i], p: p.p[i] || 0, tp: p.tp[i]}); });
+      if (m > a && m < b && w != null) out.push({s, w, d: p.d[i], lo: p.lo[i], hi: p.hi[i], p: p.p[i] || 0, tp: p.tp[i], fl: p.fl?.[i] ?? null}); });
     return out.length >= 0.75 * Math.round((b - a) / H12) ? out : [];
   }
   const strongest = bs => bs.reduce((m, x) => x.w > m.w ? x : m);

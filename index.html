@@ -535,7 +535,7 @@ const PowData = (() => {
   return {use: async () => db};
 })();
 </script>
-<script src="assets/vaer.js?v=1"></script>
+<script src="assets/vaer.js?v=2"></script>
 <script>
 /* ---- Kart-lab (desember 2026): stedssøk under kartet, avspilling av snøen som kommer, regnrisiko i lavere
    terreng og en kaldere fargeskala. Bare funksjoner her; hovedskriptet kaller labInit() før første tegning. ---- */
@@ -665,7 +665,7 @@ function labBlocks(key){ const p=latest?.places?.[key]; if(!p?.om) return null; 
   for(let i=0;i<A_N;i++){ const xs=runs.filter(b=>b.length>i&&b[i]!=null).map(b=>+b[i]); out.push({v:xs.length? median(xs) : null, t:t0+i*12*3600e3, r:labRisk(p,t0+i*12*3600e3,t0+(i+1)*12*3600e3)}); }
   return out; }
 function labBars(key){ const B=labBlocks(key); if(!B||!B.some(b=>b.v!=null)) return null; const NS='http://www.w3.org/2000/svg';
-  const max=Math.max(5,...B.map(b=>b.v||0)), W=280, H=64, top=14, bh=H-top-14, bw=W/A_N;
+  const max=Math.max(5,...B.map(b=>b.v||0)), W=280, H=72, top=22, bh=H-top-14, bw=W/A_N;
   const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('class','pbars'); svg.setAttribute('role','img');
   const tot=B.reduce((s,b)=>s+(b.v||0),0); svg.setAttribute('aria-label',L(`Snø per 12 timer de neste 7 døgnene, til sammen ${fmtCm(tot)} cm`,`Snow per 12 hours over the next 7 days, ${fmtCm(tot)} cm in total`));
   const df=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short'}), hf=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',hour:'2-digit',hour12:false});
@@ -677,7 +677,7 @@ function labBars(key){ const B=labBlocks(key); if(!B||!B.some(b=>b.v!=null)) ret
     if(b.r?.lvl){ const d=document.createElementNS(NS,'path'); d.setAttribute('d',DROP); d.setAttribute('class','bdrop l'+b.r.lvl); d.setAttribute('transform',`translate(${(x+bw/2).toFixed(1)},${(y-5).toFixed(1)}) scale(.8)`); g.append(d); }
     const t=document.createElementNS(NS,'title'); t.textContent=`${labWhen(b.t)}–${hf.format(new Date(b.t+12*3600e3))}: ${b.v==null?'–':fmtCm(b.v)+' cm'}${b.r?.lvl?' · '+labRiskText(b.r):''}`; g.append(t); svg.append(g);
     const hr=+hf.format(new Date(b.t)); if(hr>=5&&hr<=9){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x+bw/2).toFixed(1)); tx.setAttribute('y',H-2); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','bday'); tx.textContent=df.format(new Date(b.t+6*3600e3)).replace('.',''); svg.append(tx); }
-    if(i===peak&&v>=1){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x+bw/2).toFixed(1)); tx.setAttribute('y',Math.max(9,y-(b.r?.lvl?11:3)).toFixed(1)); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','bpeak'); tx.textContent=fmtCm(v); svg.append(tx); } });
+    if(i===peak&&v>=1){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x+bw/2).toFixed(1)); tx.setAttribute('y',Math.max(9,y-(b.r?.lvl?13:3)).toFixed(1)); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','bpeak'); tx.textContent=fmtCm(v); svg.append(tx); } });
   const wrap=document.createElement('div'); wrap.className='pchart';
   const cap=document.createElement('div'); cap.className='pcap'; cap.textContent=L(`Neste 7 døgn, cm per 12 timer · ${state.sfut.startsWith('om:')?(MSHORT[state.sfut.slice(3)]||''):'modellmedian'} · til sammen ${fmtCm(tot)} cm`,`Next 7 days, cm per 12 hours · ${state.sfut.startsWith('om:')?(MSHORT[state.sfut.slice(3)]||''):'model median'} · ${fmtCm(tot)} cm in total`);
   wrap.append(cap,svg); return wrap; }

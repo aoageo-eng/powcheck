@@ -24,6 +24,7 @@ Filer: DATAMAPPE/norge/vaer.json og DATAMAPPE/vaer.json (Alpene), med samme opps
           først. Blokk i dekker timene etter t0 + 12·(i - back) timer, til og med 12 timer senere, som snøblokkene.
           w   sterkeste timesvind (m/s)            d   vindretningen da det blåste mest (grader, dit vinden kommer fra)
           lo  laveste og hi høyeste temperatur     p   nedbør (mm)     tp  temperaturen mens nedbøren faller (null: opphold)
+          fl  frysenivået mens nedbøren faller, moh. (bare Norge; Alpe-siden bruker frysenivået fra snow-forecast.com)
 Ensemble-API-et er åpent uten nøkkel, som for snøensemblet, så skriptet bruker ikke den betalte nøkkelen. Mangler en hel
 region, skrives ikke filen: forrige resultat blir stående, og sidene bruker det til det er 36 timer eldre enn snødataene.
 Får ingen av regionene data, avslutter skriptet med kode 1.
@@ -43,6 +44,7 @@ BACK, AHEAD = 14, 14            # 12-timersblokker før og etter t0 (7 døgn hve
 CHUNK, PAUSE = 25, 12.0         # punkter per forespørsel, og pause mellom dem (den åpne serveren tåler 600 kall i minuttet)
 WIND_UP = 300                   # Norge: vinden regnes så mange meter over høyden i STEDER
 LEVELS = {'norge': (1000, 925, 850, 700), 'alpene': (925, 850, 700)}  # trykkflater (hPa) som omslutter skiterrenget
+OUT = {'norge': ('w', 'd', 'lo', 'hi', 'p', 'tp', 'fl'), 'alpene': ('w', 'd', 'lo', 'hi', 'p', 'tp')}  # listene i filene
 FIELDS = ('geopotential_height', 'wind_speed', 'wind_direction', 'temperature')
 URL = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 MODELS = ('ecmwf_ifs025_ensemble_mean', 'ncep_gefs05_ensemble_mean')
@@ -92,11 +94,24 @@ def at_height(rows, z):
     return (lo[1] + (hi[1] - lo[1]) * f, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, lo[3] + (hi[3] - lo[3]) * f)
 
 
+def freezing(rows):
+    """Høyden (moh.) der temperaturen er 0 °C: den øverste overgangen fra kuldegrader ned til plussgrader. Er det kaldt
+    helt ned til nederste trykkflate eller mildt helt opp, forlenges temperaturen med 6,5 °C per 1000 m."""
+    rows = sorted(r for r in rows if None not in r)
+    if not rows:
+        return None
+    for lo, hi in zip(reversed(rows[:-1]), reversed(rows[1:])):
+        if hi[3] <= 0 < lo[3]:
+            return lo[0] + (hi[0] - lo[0]) * lo[3] / (lo[3] - hi[3])
+    edge = rows[-1] if rows[-1][3] > 0 else rows[0]
+    return edge[0] + edge[3] / 0.0065
+
+
 def hours(h, levels, zw, zt):
-    """Snittet av de to ensemblene time for time: {tid: (vind, x, y, temperatur, nedbør)}"""
+    """Snittet av de to ensemblene time for time: {tid: (vind, x, y, temperatur, nedbør, frysenivå)}"""
     out = {}
     for i, t in enumerate(h['time']):
-        wind, temp, rain = [], [], []
+        wind, temp, rain, zero = [], [], [], []
         for m in MODELS:
             col = lambda name: (h.get(f'{name}_{m}') or [None] * (i + 1))[i]
             rows = [tuple(col(f'{f}_{lv}hPa') for f in FIELDS) for lv in levels]
@@ -104,19 +119,20 @@ def hours(h, levels, zw, zt):
             if w and tt:
                 wind.append(w[:3])
                 temp.append(tt[3])
+                zero.append(freezing(rows))
             if col('precipitation') is not None:
                 rain.append(col('precipitation'))
         if wind:
             n = len(wind)
             out[datetime.strptime(t, '%Y-%m-%dT%H:%M').replace(tzinfo=UTC)] = (
                 sum(w[0] for w in wind) / n, sum(w[1] for w in wind) / n, sum(w[2] for w in wind) / n,
-                sum(temp) / n, sum(rain) / len(rain) if rain else 0.0)
+                sum(temp) / n, sum(rain) / len(rain) if rain else 0.0, sum(zero) / n)
     return out
 
 
 def summary(by, t0):
     """12-timersblokkene for ett sted (se øverst). Blokker med under 10 av 12 timer blir null."""
-    out = {k: [] for k in ('w', 'd', 'lo', 'hi', 'p', 'tp')}
+    out = {k: [] for k in OUT['norge']}
     for i in range(-BACK, AHEAD):
         hs = [by[t] for t in (t0 + timedelta(hours=12 * i + h) for h in range(1, 13)) if t in by]
         if len(hs) < 10:
@@ -133,6 +149,7 @@ def summary(by, t0):
         out['hi'].append(round(max(h[3] for h in hs), 1))
         out['p'].append(round(rain, 1))
         out['tp'].append(round(sum(h[3] * h[4] for h in hs) / rain, 1) if rain >= 0.3 else None)
+        out['fl'].append(max(0, round(sum(h[5] * h[4] for h in hs) / rain / 10) * 10) if rain >= 0.3 else None)
     return out
 
 
@@ -163,7 +180,7 @@ def fetch(region, places, t0, errors):
         if (la, lo) in got:
             s = summary(hours(got[(la, lo)], levels, zw, zt), t0)
             if any(v is not None for v in s['w'][BACK:]):
-                out[key] = {'zw': zw, 'zt': zt, **s}
+                out[key] = {'zw': zw, 'zt': zt, **{k: s[k] for k in OUT[region]}}
     return out
 
 
