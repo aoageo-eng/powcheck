@@ -15,6 +15,7 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
   - `runs.json` – kjøringene de siste 15 døgnene (nyeste først)
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
+  - `vaer.json` – vind og temperatur i fjellhøyde for stedene i Alpene (se «Vind og temperatur» under)
   - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
   - `arkiv/kjoringer/ÅÅÅÅ-MM/ÅÅÅÅ-MM-DDTHH.json` – **databasen bak «Meldt mot kom»**: én post per kjøring
     (`arkiv.json` fra skriptet), lagret for alltid. Se «Databasen» under.
@@ -39,6 +40,7 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
   Dataene lages av `tools/norge_fetch.py`, som jobben `.github/workflows/norge.yml` kjører rett etter Open-Meteo-jobben (altså ved hver oppdatering).
   Jobben legger resultatet rett i `data/norge/` på main:
   - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
+  - `vaer.json` – vind og temperatur i fjellhøyde for stedene (se «Vind og temperatur» under)
   - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
   - `version.json` – siden henter de store filene bare når denne endres
   - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
@@ -51,6 +53,26 @@ Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskre
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
 
 Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdateringene endres også.
+
+## Vind og temperatur
+
+`tools/vaer_fetch.py` henter vind og temperatur for alle stedene i Norge og Alpene og skriver `data/norge/vaer.json` og
+`data/vaer.json`. Jobben `.github/workflows/norge.yml` kjører det rett etter `norge_fetch.py`. Skriptet er ikke med i
+kontrollsummene til de planlagte oppdateringene.
+
+- Kilden er snittet av ECMWF-ensemblet (51 medlemmer) og GFS-ensemblet (31 medlemmer) fra Open-Meteos åpne ensemble-API,
+  uten nøkkel. Svikter det, blir forrige resultat stående, og sidene skjuler vinden når det er mer enn 36 timer eldre enn
+  snødataene.
+- Vinden regnes i fri luft fra trykkflatene, ikke fra modellenes vind 10 m over bakken, som er altfor svak i fjellet. I Norge
+  gjelder den 300 m over høyden snøen regnes for, i Alpene midt mellom midten og toppen av anlegget. Temperaturen gjelder
+  samme høyde som snøen.
+- Kontrollert 17.–23. desember 2026 mot målingene på 66 av SLFs ryggstasjoner i Sveits: når det blåste minst 5 m/s, var
+  modellvinden 98 % av målt vind i snitt, med retningen innen 45° i 78 % av timene. Det typiske avviket (median) for
+  temperaturen var 0,8 °C. I Norge lå vinden i samme styrkeklasse som fjellværet hos Varsom i seks av åtte varsler (fire
+  regioner, 21.–23. desember) og ett trinn over i de to andre. På Gaustatoppen stemte den med yr 23. desember, men på en
+  utsatt topp som Juvvasshøe hadde yr omtrent det dobbelte.
+- `assets/vaer.js` er felles for begge sidene. Den tegner vindpilene på Norge-kartet (bryteren «Vind») og lager notisen på
+  hvert sted om hva vinden og temperaturen betyr for snøen. Grensene og kildene for dem står øverst i filen.
 
 ## Databasen for «Meldt mot kom»
 

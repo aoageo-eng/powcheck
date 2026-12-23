@@ -29,4 +29,18 @@ details.avbox>ul{margin:0 16px 14px}
 .sitefoot a{color:var(--accent);text-decoration:none}
 .sitefoot a:hover{text-decoration:underline}
 .embed .sitenav,.embed .sitefoot{display:none}
-@media print{.sitenav,.zoomctl{display:none}}
+/* Notisen om vind og temperatur i stedskortene, og vindpilene (assets/vaer.js) */
+:root{--wind:#0f4c9c;--wind-soft:#5f86b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wind:#9cc9ff;--wind-soft:#6f93bf}}
+:root[data-theme="dark"]{--wind:#9cc9ff;--wind-soft:#6f93bf}
+.wx{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--chip);color:var(--ink);font-size:13.5px;line-height:1.45}
+.wx svg{flex:none;margin-top:1px}
+.wxt{min-width:0;display:grid;gap:3px;max-width:78ch}
+.wxh{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--quiet);line-height:1.3}
+.wxf{color:var(--quiet);font-variant-numeric:tabular-nums}
+.wxf b{color:var(--ink);font-weight:600}
+.wx p{margin:0}
+.warrow path{fill:none;stroke:var(--wind);stroke-linecap:round;stroke-linejoin:round}
+.warrow.w0 path{stroke:var(--wind-soft)}
+.warrow path.wh{stroke:var(--panel);opacity:.9}
+@media print{.sitenav,.zoomctl,.windchk{display:none}}

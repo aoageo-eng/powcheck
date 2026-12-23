@@ -1,6 +1,8 @@
 name: Norge
-# Henter dataene til Norge-siden (https://powcheck.no/norge/) fra Open-Meteo med tools/norge_fetch.py og legger dem
-# rett i data/norge/ på main. Starter når Open-Meteo-jobben for Alpene er ferdig, altså ved hver planlagte oppdatering
+# Henter dataene til Norge-siden (https://powcheck.no/norge/) fra Open-Meteo med tools/norge_fetch.py, og vind og
+# temperatur i fjellhøyde for både Norge og Alpene med tools/vaer_fetch.py, og legger dem rett i data/norge/ og
+# data/vaer.json på main. De to hentingene er uavhengige: feiler den ene, legges resultatet av den andre inn likevel.
+# Starter når Open-Meteo-jobben for Alpene er ferdig, altså ved hver planlagte oppdatering
 # (kl. 07:30 og 19:05 norsk tid), og når skriptet eller denne filen endres. Kan også startes for hånd.
 # Med hemmeligheten OPEN_METEO_API_KEY brukes Open-Meteos betalte kundeserver. Feiler hentingen, beholdes forrige
 # resultat, og kjøringen regnes ikke som feilet, så GitHub sender ikke feilvarsel på e-post. Feilen står i loggen.
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/norge_fetch.py', '.github/workflows/norge.yml']
+    paths: ['tools/norge_fetch.py', 'tools/vaer_fetch.py', '.github/workflows/norge.yml']
 permissions:
   contents: write
 concurrency:
@@ -24,15 +26,21 @@ jobs:
     steps:
       - name: Hent repoet
         run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
-      - name: Hent fra Open-Meteo og legg dataene i data/norge på main
+      - name: Hent snøen for Norge fra Open-Meteo
         continue-on-error: true
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+        run: python3 repo/tools/norge_fetch.py repo/data/norge
+      - name: Hent vind og temperatur for Norge og Alpene fra Open-Meteo (åpent API uten nøkkel)
+        continue-on-error: true
+        run: python3 repo/tools/vaer_fetch.py repo/data
+      - name: Legg dataene i data/norge og data/vaer.json på main
+        continue-on-error: true
+        env:
           TOKEN: ${{ github.token }}
         run: |
           cd repo
-          python3 tools/norge_fetch.py data/norge
-          git add data/norge
+          git add data/norge $(ls data/vaer.json 2>/dev/null)
           git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Snødata Norge $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3 4 5; do
             if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \

@@ -256,6 +256,7 @@ svg.drop.l1 path,.rdrop.l1 path{fill-opacity:.62}
 #marks .selring{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
 #marks .pulse{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:pulse 2.2s ease-out infinite;pointer-events:none}
 @keyframes pulse{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.pick .wx{margin-top:5px;padding:8px 0 2px;border-radius:0;background:transparent;border-top:1px solid var(--line);font-size:13px}
 .pchart{margin-top:6px}
 .pcap{font-size:11.5px;color:var(--quiet);margin-bottom:2px}
 svg.pbars{display:block;width:100%;max-width:340px;height:auto;overflow:visible}
@@ -468,6 +469,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
       <li>Modellhistorikken bygges opp ved hver oppdatering, så lengre intervaller får modelldata etter hvert.</li>
       <li>Avspillingen («Se snøen komme») viser hvordan snøen samles opp gjennom de neste 7 døgnene, tolv timer om gangen, som median av de valgte Open-Meteo-modellene (eller én modell når du har valgt den). I 3D viser fallende fnugg hvor det snør i hver tolvtimersperiode. Blå streker betyr at nedbøren kan komme som regn i lavere terreng.</li>
       <li>Regnfaren bygger på frysenivået midt i fjellet fra snow-forecast.com. Snøgrensen er satt 300 m under frysenivået. Ligger den minst 200 m over bunnen av anlegget i en periode med nedbør (minst 1 cm snø eller 0,5 mm regn), får stedet en blå dråpe: lys når det gjelder den nederste tredjedelen av høydeforskjellen, mørkere når det gjelder mer. Snow-forecast.com rekker 6 døgn frem.</li>
+      <li>Vind og temperatur: klikk på et sted for å se hva vinden og temperaturen betyr for snøen. Vinden er den sterkeste timesvinden i perioden, regnet i fri luft midt mellom midten og toppen av anlegget, og temperaturen gjelder midt i anlegget. Tallene er snittet av ECMWF- og GFS-ensemblene (Open-Meteo). I le, i skogen og nede i dalen blåser det mindre, og på utsatte topper kan det blåse mer. Notisen er laget automatisk av tallene, dekker høyst 3 døgn og sier hva de vanligvis betyr for snøen. Den erstatter ikke snøskredvarselet.</li>
       <li>3D-visningen legger snøfargene over en grov høydemodell laget fra høydekurvene i kartet (ETOPO5, ca. 9 km oppløsning), med høyden forsterket 10 ganger. Den viser fjellkjedene og de store dalene, ikke enkelttopper. På PC drar du for å snu kartet og ruller for å zoome; på mobil bruker du to fingre. Knappen 2D/3D øverst i kartet bytter visning.</li>
       <li>Modeller (Open-Meteo): ECMWF IFS og AIFS, GFS, ICON, ICON-EU, ICON-D2, GDPS, MeteoSwiss ICON-CH1 og CH2, ARPEGE og UK Met Office, hentet for samme høyde som snow-forecast.com. Modellmedian og spredning bruker bare modellene du har valgt, og bare de som dekker hele perioden. Spredning er forskjellen mellom høyeste og laveste modell: stor spredning betyr usikkert varsel. ECMWF ENS er 51 kjøringer av ECMWF med litt ulik start; kartet viser medianen, tabellen viser 10–90 % og sjansen for minst 10 og 20 cm. Klikk på et sted for å se modellene side om side og hvordan varselet har endret seg fra kjøring til kjøring.</li>
       <li>Rapportert: snøtall fra destinasjonenes egne snørapporter. Sveits: MySwitzerland (nysnø siste 24 t i skiområdet; «bygda» er nede i resorten). Frankrike, Østerrike, Italia, Tyskland og Slovenia: OnTheSnow (siste 24 timer og 3 døgn). Rapporter som er eldre enn 40 timer, fra stengte steder med bare nuller eller uten tall brukes ikke i kartet; tabellen viser hvorfor. Mange steder rapporterer ikke før sesongstart.</li>
@@ -487,7 +489,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
    PowData gir kartet det samme grensesnittet som databasen i appen på claude.ai. */
 try { if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed'); } catch (e) {}
 const PowData = (() => {
-  const FILES = {'snow/latest': 'data/latest.json', runs: 'data/runs.json', mruns: 'data/mruns.json'};
+  const FILES = {'snow/latest': 'data/latest.json', runs: 'data/runs.json', mruns: 'data/mruns.json', vaer: 'data/vaer.json'};
   const subs = new Map();
   let version = null;
   const get = async (url, v) => {
@@ -533,6 +535,7 @@ const PowData = (() => {
   return {use: async () => db};
 })();
 </script>
+<script src="assets/vaer.js?v=1"></script>
 <script>
 /* ---- Kart-lab (desember 2026): stedssøk under kartet, avspilling av snøen som kommer, regnrisiko i lavere
    terreng og en kaldere fargeskala. Bare funksjoner her; hovedskriptet kaller labInit() før første tegning. ---- */
@@ -633,6 +636,13 @@ function labAfterRender(vals,fut,h){
   t3Sync();
   $('q').placeholder=L('Søk sted','Search place'); $('q').setAttribute('aria-label',L('Søk etter skisted','Search for a resort'));
 }
+/* Vind og temperatur (assets/vaer.js). Snøen per tolvtimersblokk følger den valgte kilden når den er en Open-Meteo-modell, ellers
+   modellmedianen; bakover brukes GeoSphere-kjøringene. Regnfaren har sin egen linje i kortet, så notisen sier ikke noe om regn. */
+function labWx(key,fut,h,r){ const t0=Date.parse(latest?.windowStart||latest?.updated), n=Math.min(h,72)/12; if(!wx||!Vaer.ok(wx,t0)) return null;
+  const old=t=>{ const q=runs.find(x=>Math.abs(Date.parse(x.end)-t)<3*3600e3); const v=q?.m?.[key]; return v==null? 0 : +v; }, back=(i0,k)=>[...Array(k)].map((_,i)=>old(t0-(i0+k-1-i)*12*3600e3)); // eldste først
+  const om=latest.places?.[key]?.om||{}, med=(ids,i)=>median(ids.map(m=>om[m]?.[i]).filter(v=>v!=null).map(Number)), ms=state.sfut.startsWith('om:')? [state.sfut.slice(3)] : state.models;
+  const snow=fut? [...Array(n)].map((_,i)=>med(ms,i)??med(Object.keys(om),i)) : back(0,n);
+  return Vaer.note({data:wx,key,t0,h,fut,snow,total:r&&r.src!=='spr'&&!r.partial? r.v : null,before:back(fut?0:n,4),rain:false,gap:'\u202f',lang:LANG}); }
 function labPick(vals,fut,h){ const box=$('pick'), key=state.sel, P=key&&PLACES.find(p=>p[0]===key);
   if(!P||!latest){ box.hidden=true; box.replaceChildren(); return; }
   const pl=latest.places?.[key]||{}, sf=pl.sf||{}, r=vals[key];
@@ -644,7 +654,9 @@ function labPick(vals,fut,h){ const box=$('pick'), key=state.sel, P=key&&PLACES.
   if(r&&r.src&&SRCT()[r.src]) val.append(mk('span','ps',` · ${SRCT()[r.src]}`));
   box.replaceChildren(head,val);
   if(fut){ const rr=labRiskMap()[key]; if(rr&&rr.sl!=null){ const ln=mk('div','pr'+(rr.lvl?' wet':'')); if(rr.lvl) ln.append(labDropSvg(rr.lvl)); ln.append(labRiskText(rr)); box.append(ln); }
+    const wn=labWx(key,fut,h,r); if(wn) box.append(Vaer.box(wn));
     const ch=labBars(key); if(ch) box.append(ch); }
+  else { const wn=labWx(key,fut,h,r); if(wn) box.append(Vaer.box(wn)); }
   const a=mk('button','pd',L('Alle kilder for stedet ↓','All sources for this place ↓')); a.dataset.act='detail'; box.append(a); box.hidden=false;
 }
 // Tolvtimersblokker for ett sted: median av de valgte modellene, og regnfare per blokk
@@ -1049,7 +1061,7 @@ try{ const s=JSON.parse(localStorage.getItem('snokart-ui')||'null'); if(s) Objec
 if(!Array.isArray(state.models)) state.models=MODELS.map(m=>m[0]);
 if(!(state.sc==='auto'||[10,30,60,120].includes(+state.sc))) state.sc=60;
 if(!HF.includes(+state.hf)) state.hf=HF.find(x=>x>=+state.hf)||24; // 4 og 6 døgn er tatt bort
-let latest=null, runs=[];
+let latest=null, runs=[], wx=null; // wx: vind og temperatur i fjellhøyde (vaer.json)
 
 const $=id=>document.getElementById(id);
 /* ---- språk / language ---- */
@@ -1087,6 +1099,7 @@ const EN_PREFIX=[
  ['Har kommet: målt','Fallen: measured increase in snow depth (ΔHS) at a fixed weather station (SLF, GeoSphere, South Tyrol and Valle d’Aosta), or at the nearest station in the same country no more than 12 km away and at least 1100 m above sea level (marked “nearest”). Many French, German and Slovenian resorts have no such station. Valle d’Aosta publishes only the last 24 hours, so there are no figures for 48 h and longer there. The map also shows the model snowfall for the same hours. ΔHS often underestimates new snow because the snow settles, and wind can move snow. Best estimate uses the reported figure (24 and 72 h) first, then the measurement, otherwise the model.'],
  ['Avspillingen («Se snøen komme»)','The playback (“Watch the snow arrive”) shows how the snow adds up over the next 7 days, twelve hours at a time, as the median of the selected Open-Meteo models (or one model when you have picked one). In 3D, falling flakes show where it snows in each twelve-hour period. Blue streaks mean the precipitation may fall as rain on lower ground.'],
  ['Regnfaren bygger','The rain risk is based on the mid-mountain freezing level from snow-forecast.com. The snow line is set 300 m below the freezing level. If it is at least 200 m above the bottom of the resort in a period with precipitation (at least 1 cm of snow or 0.5 mm of rain), the place gets a blue drop: light when it concerns the lowest third of the vertical range, darker when it concerns more. Snow-forecast.com reaches 6 days ahead.'],
+ ['Vind og temperatur: klikk','Wind and temperature: click a place to see what the wind and temperature mean for the snow. The wind is the strongest hourly wind in the period, computed in the free air halfway between the middle and the top of the resort, and the temperature is for mid-mountain. The numbers are the mean of the ECMWF and GFS ensembles (Open-Meteo). In sheltered places, in the forest and down in the valley there is less wind, and exposed summits can be windier. The note is generated automatically from the numbers, covers at most 3 days and says what they usually mean for the snow. It does not replace the avalanche forecast.'],
  ['3D-visningen legger','The 3D view drapes the snow colours over a coarse elevation model made from the map’s contour lines (ETOPO5, about 9 km resolution), with the height exaggerated 10 times. It shows the mountain ranges and the large valleys, not individual peaks. On a computer, drag to turn the map and scroll to zoom; on a phone, use two fingers. The 2D/3D button at the top of the map switches view.'],
  ['Modellhistorikken bygges','The model history builds up with each update, so longer intervals get model data over time.'],
  ['Modeller (Open-Meteo)','Models (Open-Meteo): ECMWF IFS and AIFS, GFS, ICON, ICON-EU, ICON-D2, GDPS, MeteoSwiss ICON-CH1 and CH2, ARPEGE and UK Met Office, fetched for the same elevation as snow-forecast.com. Model median and spread use only the models you have selected, and only those that cover the whole period. Spread is the difference between the highest and the lowest model: a large spread means an uncertain forecast. ECMWF ENS is 51 runs of ECMWF with slightly different starting conditions; the map shows the median, the table shows 10–90 % and the chance of at least 10 and 20 cm. Click a place to see the models side by side and how the forecast has changed from run to run.'],
@@ -1655,6 +1668,7 @@ render();
     if(s.exists){ latest=s.data(); setStatus(()=>L(`Oppdatert <b>${fmtT(latest.updated)}</b> · neste kl. ${latest.run==='kveld'?'07:30':'19:05'}`,`Updated <b>${fmtT(latest.updated)}</b> CET · next at ${latest.run==='kveld'?'07:30':'19:05'} CET`),true); }
     else { latest=null; setStatus(()=>L('Ingen data ennå. Første oppdatering kommer kl. 19:05 eller 07:30.','No data yet. The first update comes at 19:05 or 07:30 CET.')); }
     render(); }, e=>{ clearTimeout(timer); setStatus(()=>L('Kunne ikke lese data: ','Could not read data: ')+(e?.message||e?.code||L('ukjent feil','unknown error'))); });
+  db.doc('vaer').onSnapshot(s=>{ wx=s.exists&&typeof Vaer!=='undefined'? s.data() : null; if(latest) render(true); }, ()=>{});
   db.collection('runs').orderBy('end','desc').limit(40).onSnapshot(s=>{ runs=s.docs.map(d=>d.data()); render(); }, ()=>{});
 })();
 </script>
