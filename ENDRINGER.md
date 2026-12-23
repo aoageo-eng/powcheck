@@ -6,6 +6,9 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 23. desember 2026
 
+- **Alpene, 3D-kartet:** Mye raskere. Snøfargene regnes ut i bakgrunnen, så kartet fryser ikke lenger når du bytter
+  periode, kilde eller farger, og «Se snøen komme» starter med en gang. På mobil regnes kartet ikke lenger ut på nytt
+  når adresselinjen glir inn eller ut mens du ruller. Snøfargene er de samme som før. (f27ca87)
 - **Norge, stedskort:** Et klikk på et sted åpner et kort rett under kartet, på PC ved siden av det, med varselet, bunn og
   topp, hvor høyt det kan regne, vind og temperatur og snøen per 12 timer. Listen «Mest snø» er tatt bort. (64f9883)
 - **Norge, vind:** Bryteren «Vind» viser vindpiler på kartet. (2e64cf3)
