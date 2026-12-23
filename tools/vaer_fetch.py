@@ -3,7 +3,7 @@
 
 Bruk: python3 tools/vaer_fetch.py DATAMAPPE        (for eksempel data)
 
-Kjøres av GitHub Actions (.github/workflows/norge.yml) rett før tools/norge_fetch.py, altså ved hver planlagte
+Kjøres av jobben «vind» i .github/workflows/norge.yml, parallelt med tools/norge_fetch.py, altså ved hver planlagte
 oppdatering, og når dette skriptet endres. Norge-kartet bruker resultatet til vindpilene, og begge sidene bruker det
 til notisen om hva vinden og temperaturen betyr for snøen (assets/vaer.js).
 

@@ -57,8 +57,8 @@ Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdatering
 ## Vind og temperatur
 
 `tools/vaer_fetch.py` henter vind og temperatur for alle stedene i Norge og Alpene og skriver `data/norge/vaer.json` og
-`data/vaer.json`. Jobben `.github/workflows/norge.yml` kjører det rett før `norge_fetch.py`, med en grense på 4 minutter. Skriptet er ikke med i
-kontrollsummene til de planlagte oppdateringene.
+`data/vaer.json`. Jobben `vind` i `.github/workflows/norge.yml` kjører det parallelt med `norge_fetch.py`, på sin egen
+maskin. Skriptet er ikke med i kontrollsummene til de planlagte oppdateringene.
 
 - Kilden er snittet av ECMWF-ensemblet (51 medlemmer) og GFS-ensemblet (31 medlemmer) fra Open-Meteos åpne ensemble-API,
   uten nøkkel. Svikter det, blir forrige resultat stående, og sidene skjuler vinden når det er mer enn 36 timer eldre enn
