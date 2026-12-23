@@ -2,6 +2,8 @@ name: Norge
 # Henter dataene til Norge-siden (https://powcheck.no/norge/) fra Open-Meteo med tools/norge_fetch.py, og vind og
 # temperatur i fjellhøyde for både Norge og Alpene med tools/vaer_fetch.py, og legger dem rett i data/norge/ og
 # data/vaer.json på main. De to hentingene er uavhengige: feiler den ene, legges resultatet av den andre inn likevel.
+# Vinden hentes først, for da er den åpne serverens minuttkvote ledig igjen når snøensemblet hentes, og den får høyst
+# 4 minutter, så den aldri holder igjen snødataene.
 # Starter når Open-Meteo-jobben for Alpene er ferdig, altså ved hver planlagte oppdatering
 # (kl. 07:30 og 19:05 norsk tid), og når skriptet eller denne filen endres. Kan også startes for hånd.
 # Med hemmeligheten OPEN_METEO_API_KEY brukes Open-Meteos betalte kundeserver. Feiler hentingen, beholdes forrige
@@ -26,14 +28,15 @@ jobs:
     steps:
       - name: Hent repoet
         run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+      - name: Hent vind og temperatur for Norge og Alpene fra Open-Meteo (åpent API uten nøkkel)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 repo/tools/vaer_fetch.py repo/data
       - name: Hent snøen for Norge fra Open-Meteo
         continue-on-error: true
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
         run: python3 repo/tools/norge_fetch.py repo/data/norge
-      - name: Hent vind og temperatur for Norge og Alpene fra Open-Meteo (åpent API uten nøkkel)
-        continue-on-error: true
-        run: python3 repo/tools/vaer_fetch.py repo/data
       - name: Legg dataene i data/norge og data/vaer.json på main
         continue-on-error: true
         env:
