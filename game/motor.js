@@ -34,25 +34,33 @@ export const BUILD = {
   port:    {name: 'Havn', cost: n => [450 + 300 * n, 0, 0], info: 'Handelsskip mellom havner'},
   airport: {name: 'Flyplass', cost: n => [800 + 450 * n, 30, 0], info: 'Starter med én kommersiell terminal'},
   sam:     {name: 'Luftvern', cost: n => [600 + 300 * n, 60, 10], info: 'Skyter ned bombefly i nærheten'},
-  fort:    {name: 'Festning', cost: n => [250 + 120 * n, 20, 0], info: 'Dobbelt så dyrt å angripe rundt'}};
+  fort:    {name: 'Festning', cost: n => [250 + 120 * n, 20, 0], info: 'Dobbelt så dyrt å angripe rundt'},
+  silo:    {name: 'Rakettsilo', cost: n => [2000 + 1500 * n, 150, 50], info: 'Kreves for atom- og hydrogenbomber'}};
+export const MINE = {oil: .16, metal: .16, min: .1, money: .8}; // per tikk og uttak
+export const ALLY = {ticks: 5 * 60 * TPS, warn: 60 * TPS, traitor: 60 * TPS, ban: 120 * TPS, fine: .15};
+export const NUKE = {atom: {name: 'Atombombe', r: 15, cost: [2500, 150, 200], reload: 60 * TPS, stop: .45, dust: 60 * TPS}, hydro: {name: 'Hydrogenbombe', r: 32, cost: [9000, 400, 700], reload: 150 * TPS, stop: .25, dust: 120 * TPS}};
 export const RULES = {fortR: 13, samR: 20, samReload: 45, airSlots: 5, airMax: 3, offshoreR: 26, winShare: .55, maxTicks: 30 * 60 * TPS, boatMax: 3, tileGap: 5,
   bomber: [350, 40, 0], bomb: {light: {r: 4, oil: 15, min: 0}, heavy: {r: 9, oil: 40, min: 40}},
   civUp: l => [500 * l, 20 * l, 0], milUp: l => [500 + 450 * l, 50 + 30 * l, 0],
   bombRange: mil => 90 + 60 * mil, market: {oil: [2, 5], metal: [2, 5], min: [5, 11]}, lot: 50};
 export const maxTroops = p => 1800 + 62 * Math.pow(p.tiles, .75) + p.nb.city * 6000;
+// Troppevekst per tikk: raskest når du har 30 % av maks, null ved fullt
+export const PEAK = .3;
+export const shape = f => f >= 1 ? 0 : Math.max(.08 * (1 - f), Math.pow(f / PEAK, .6) * Math.pow((1 - f) / (1 - PEAK), 1.4));
+export const growth = (t, m) => .62 * (3 + Math.pow(.42 * m, .73) / 38) * shape(Math.max(0, t) / m);
 export const income = p => 1 + .0007 * p.tiles + p.nb.city * .6; // per tikk
 
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const each4 = (i, f) => { const x = i % W; f(x ? i - 1 : i + W - 1); f(x < W - 1 ? i + 1 : i - W + 1); if (i >= W) f(i - W); if (i < N - W) f(i + W); };
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 const coastal = i => { let c = false; if (terrain[i]) each4(i, n => { if (!terrain[n]) c = true; }); return c; };
-const CMD = new Set(['spawn', 'attack', 'boat', 'build', 'up', 'bomber', 'bomb', 'ally', 'unally', 'market', 'retreat']);
+const CMD = new Set(['spawn', 'attack', 'boat', 'build', 'up', 'bomber', 'bomb', 'ally', 'unally', 'market', 'retreat', 'nuke']);
 
 export class Game {
   constructor({seed = Math.random() * 2 ** 32 >>> 0, bots = 28, level = 1} = {}) {
     this.s = seed; this.level = level; this.tick = 0; this.started = false; this.over = null;
     this.owner = new Uint8Array(N); this.players = [null]; this.buildings = new Map(); this.units = new Map(); this.attacks = [];
-    this.nid = 1; this.dirty = new Set(); this.ev = []; this.bdirty = false; this.requests = new Set(); this.paths = new Map();
+    this.nid = 1; this.dirty = new Set(); this.ev = []; this.bdirty = false; this.requests = new Map(); this.craters = []; this.paths = new Map();
     this.prev = new Int32Array(N); this.stamp = new Uint32Array(N); this.sid = 0; this.inFront = new Uint8Array(N);
     const pool = NATIONS.map(n => [this.rnd(), n]).sort((a, b) => a[0] - b[0]).slice(0, bots);
     for (const [, [name, lo, la]] of pool) {
@@ -63,8 +71,8 @@ export class Game {
   rnd() { let t = this.s += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   add(name, bot = false) {
     if (this.players.length > 200) return null;
-    const p = {id: this.players.length, name, bot, tiles: 0, troops: 0, money: 400, oil: 60, metal: 80, min: 20, alive: true, spawn: -1, allies: new Set(),
-      nb: {city: 0, mine: 0, port: 0, airport: 0, sam: 0, fort: 0}, traitor: 0, hostile: new Map(), think: 0, seaAt: 0};
+    const p = {id: this.players.length, name, bot, tiles: 0, troops: 0, money: 400, oil: 60, metal: 80, min: 20, alive: true, spawn: -1, allies: new Map(), renew: new Set(), decided: new Map(), banned: 0, acc: {}, rate: {tax: 0, gold: 0, air: 0, sea: 0, oil: 0, metal: 0, min: 0, fuel: 0},
+      nb: {city: 0, mine: 0, port: 0, airport: 0, sam: 0, fort: 0, silo: 0}, traitor: 0, hostile: new Map(), think: 0, seaAt: 0};
     this.players.push(p); return p;
   }
   nearLand(x, y, r) { let b = -1, bd = 1e9; for (let Y = Math.max(0, y - r); Y <= Math.min(H - 1, y + r); Y++) for (let X = Math.max(0, x - r); X <= Math.min(W - 1, x + r); X++) { const d = (X - x) ** 2 + (Y - y) ** 2, i = Y * W + X; if (d < bd && terrain[i] && !this.owner[i]) { bd = d; b = i; } } return b; }
@@ -84,6 +92,7 @@ export class Game {
   }
   say(p, text, kind = '') { this.ev.push({e: 'msg', to: p, text, kind}); }
   pay(p, [m, me = 0, mi = 0], oil = 0) { if (p.money < m || p.metal < me || p.min < mi || p.oil < oil) return false; p.money -= m; p.metal -= me; p.min -= mi; p.oil -= oil; return true; }
+  got(p, k, v) { p.acc[k] = (p.acc[k] || 0) + v; }
   isAlly(a, b) { return a === b || (a && this.players[a].allies.has(b)); }
   hostile(a, b) { const u = b && this.players[a].hostile.get(b); return u > this.tick; }
   anger(a, b) { if (a && b) { this.players[b].hostile.set(a, this.tick + 900); this.players[a].hostile.set(b, this.tick + 600); } }
@@ -110,19 +119,49 @@ export class Game {
       case 'bomber': { const b = this.mineB(id, c.b, 'airport'); if (!b) return null; if (!b.mil) return 'Bygg militær del først'; if (b.planes >= b.mil * 2) return 'Hangarene er fulle';
         if (!this.pay(p, RULES.bomber)) return 'Ikke råd'; b.planes++; b.ready++; this.bdirty = true; return null; }
       case 'bomb': return i < 0 ? null : this.bomb(p, i, c.heavy === true);
-      case 'ally': { const q = this.players[c.to]; if (!int(c.to) || !q || !q.alive || q === p || p.allies.has(q.id)) return null;
-        const back = q.id * 1000 + id; if (this.requests.delete(back)) { p.allies.add(q.id); q.allies.add(id); p.hostile.delete(q.id); q.hostile.delete(id);
+      case 'ally': { const q = this.players[c.to]; if (!int(c.to) || !q || !q.alive || q === p) return null;
+        if (p.allies.has(q.id)) { const left = p.allies.get(q.id) - this.tick; if (left > ALLY.warn) return 'Kan fornyes det siste minuttet'; p.renew.add(q.id);
+          if (q.renew.has(id)) { const t = this.tick + ALLY.ticks; p.allies.set(q.id, t); q.allies.set(id, t); p.renew.delete(q.id); q.renew.delete(id); this.say(id, `Alliansen med ${q.name} er fornyet`, 'good'); this.say(q.id, `Alliansen med ${p.name} er fornyet`, 'good'); } return null; }
+        if (p.banned > this.tick) return `Du brøt en allianse og må vente ${Math.ceil((p.banned - this.tick) / TPS)} s`; if (q.banned > this.tick) return `${q.name} brøt nylig en allianse og kan ikke inngå nye ennå`;
+        const back = q.id * 1000 + id; if (this.requests.get(back) > this.tick) { this.requests.delete(back); const t = this.tick + ALLY.ticks; p.allies.set(q.id, t); q.allies.set(id, t); p.hostile.delete(q.id); q.hostile.delete(id);
           this.attacks = this.attacks.filter(a => { const x = (a.from === id && a.to === q.id) || (a.from === q.id && a.to === id); if (x) this.players[a.from].troops += a.troops; return !x; });
           this.say(id, `Du er nå alliert med ${q.name}`, 'good'); this.say(q.id, `Du er nå alliert med ${p.name}`, 'good'); return null; }
-        const k = id * 1000 + q.id; if (this.requests.has(k)) return 'Forespørsel er allerede sendt'; this.requests.add(k); this.ev.push({e: 'req', to: q.id, from: id}); return null; }
-      case 'unally': { const q = this.players[c.to]; if (!int(c.to) || !q || !p.allies.delete(c.to)) return null; q.allies.delete(id); p.traitor = this.tick + 300;
-        this.say(0, `${p.name} brøt alliansen med ${q.name}`, 'bad'); this.anger(id, q.id); return null; }
+        const k = id * 1000 + q.id; if (this.requests.get(k) > this.tick) return 'Forespørsel er allerede sendt'; this.requests.set(k, this.tick + 200); this.ev.push({e: 'req', to: q.id, from: id}); return null; }
+      case 'unally': { const q = this.players[c.to]; if (!int(c.to) || !q || !p.allies.has(c.to)) return null; this.betray(p, q); return null; }
+      case 'nuke': return i < 0 ? null : this.launch(p, i, c.h === true ? 'hydro' : 'atom');
       case 'market': { const m = Object.hasOwn(RULES.market, c.r) && RULES.market[c.r]; if (!m) return null; const L = RULES.lot;
         if (c.buy) { if (p.money < m[1] * L) return 'Ikke råd'; p.money -= m[1] * L; p[c.r] += L; } else { if (p[c.r] < L) return 'Du har for lite å selge'; p[c.r] -= L; p.money += m[0] * L; } return null; }
       case 'retreat': for (const a of this.attacks) if (a.from === id && a.to === c.to) a.stop = true; return null;
     }
     return null;
   }
+  betray(p, q) {
+    p.allies.delete(q.id); q.allies.delete(p.id); p.renew.delete(q.id); q.renew.delete(p.id); p.traitor = this.tick + ALLY.traitor; p.banned = this.tick + ALLY.ban;
+    const f = p.money * ALLY.fine; p.money -= f; q.money += f; this.anger(p.id, q.id); this.say(0, `${p.name} brøt alliansen med ${q.name}`, 'bad');
+    this.say(p.id, `Straff: ${Math.round(f)} kr i bot, svakt forsvar i 60 s og ingen nye allianser på 2 min`, 'bad'); this.say(q.id, `Du fikk ${Math.round(f)} kr i erstatning`, 'good');
+  }
+  stepAllies() {
+    for (const p of this.players) if (p && p.alive) for (const [id, t] of [...p.allies]) if (id > p.id) { const q = this.players[id], left = t - this.tick;
+      if (left <= 0) { p.allies.delete(id); q.allies.delete(p.id); p.renew.delete(id); q.renew.delete(p.id); this.say(p.id, `Alliansen med ${q.name} er utløpt`); this.say(id, `Alliansen med ${p.name} er utløpt`); }
+      else if (left <= ALLY.warn && left > ALLY.warn - 10) { this.ev.push({e: 'renew', to: p.id, from: id}, {e: 'renew', to: id, from: p.id}); } }
+  }
+  launch(p, i, k) {
+    const B = NUKE[k], to = this.owner[i]; if (!to || to === p.id) return 'Velg et mål hos en motstander'; if (this.isAlly(p.id, to)) return 'Dere er allierte. Bryt alliansen først';
+    if (!p.nb.silo) return 'Bygg en rakettsilo først'; const x = i % W, y = i / W | 0; let best = null, bd = 1e9;
+    for (const b of this.buildings.values()) if (b.o === p.id && b.type === 'silo' && b.cd <= this.tick) { const d = dist(b.x, b.y, x, y); if (d < bd) { bd = d; best = b; } }
+    if (!best) return 'Siloen lades fortsatt'; if (!this.pay(p, B.cost)) return 'Ikke råd';
+    best.cd = this.tick + B.reload; this.bdirty = true; this.anger(p.id, to); this.say(0, `${p.name} har skutt opp en ${B.name.toLowerCase()} mot ${this.players[to].name}`, 'bad');
+    this.unit({k: 'nuke', h: k, o: p.id, x0: best.x, y0: best.y, x1: x, y1: y, t1: this.tick + Math.ceil(bd / 2.6) + 40}); return null;
+  }
+  fallout(u) {
+    const B = NUKE[u.h], r = B.r, hit = new Map(), by = this.players[u.o];
+    for (let Y = Math.max(0, u.y1 - r); Y <= Math.min(H - 1, u.y1 + r); Y++) for (let X = Math.max(0, u.x1 - r); X <= Math.min(W - 1, u.x1 + r); X++) { const i = Y * W + X, o = this.owner[i], d = (X - u.x1) ** 2 + (Y - u.y1) ** 2;
+      if (o && d <= r * r && (d < r * r * .75 || this.rnd() < .5)) { hit.set(o, (hit.get(o) || 0) + 1); this.setOwner(i, 0); } }
+    const c = {x: u.x1, y: u.y1, r, until: this.tick + B.dust}; this.craters.push(c); this.ev.push({e: 'boom', x: c.x, y: c.y, r, until: c.until});
+    for (const b of [...this.buildings.values()]) if (dist(b.x, b.y, u.x1, u.y1) <= r) { this.say(b.o, `${BUILD[b.type].name} ødelagt av ${B.name.toLowerCase()}`, 'bad'); this.moveB(b, 0); }
+    for (const [o, n] of hit) { const q = this.players[o]; q.troops *= 1 - Math.min(.75, (u.h === 'hydro' ? .06 : .03) + n / (q.tiles + n) * 1.5); if (o !== u.o) { if (by.allies.has(o)) this.betray(by, q); else this.anger(u.o, o); } if (!q.tiles) this.kill(q, o === u.o ? null : by); }
+  }
+  dusty(x, y) { for (const c of this.craters) if ((c.x - x) ** 2 + (c.y - y) ** 2 <= c.r * c.r) return true; return false; }
   mineB(id, b, type) { const x = this.buildings.get(b); return x && x.o === id && x.type === type ? x : null; }
 
   attack(p, to, troops, hint, landed = false) {
@@ -159,6 +198,7 @@ export class Game {
       const T = terrain[i]; if (T > 1 && this.rnd() < (T === 3 ? .6 : .3)) continue;
       let cost = T === 3 ? 3.4 : T === 2 ? 2.3 : 1.5;
       if (q) { cost = (1 + dens * 1.12) * (T === 3 ? 1.6 : T === 2 ? 1.25 : 1); if (q.traitor > this.tick) cost *= .6; const x = i % W, y = i / W | 0; if (forts.some(b => dist(b.x, b.y, x, y) <= RULES.fortR)) cost *= 2; }
+      if (this.craters.length && this.dusty(i % W, i / W | 0)) cost = cost * 3 + 3;
       if (a.troops < cost) { p.troops += a.troops; return false; }
       a.troops -= cost; if (q) q.troops = Math.max(0, q.troops - dens);
       f[k] = f[f.length - 1]; f.pop(); this.setOwner(i, a.from); this.captured(i, a.from); n--; a.rescan = 0;
@@ -187,7 +227,7 @@ export class Game {
       if (type === 'port' && !coastal(i)) { let b = -1, bd = 30; for (let Y = Math.max(0, y - 5); Y <= Math.min(H - 1, y + 5); Y++) for (let X = Math.max(0, x - 5); X <= Math.min(W - 1, x + 5); X++) { const j = Y * W + X, q = (X - x) ** 2 + (Y - y) ** 2; if (q < bd && this.owner[j] === p.id && coastal(j)) { bd = q; b = j; } } if (b < 0) return 'Havn må ligge ved kysten'; x = b % W; y = b / W | 0; }
       for (const b of this.buildings.values()) if (dist(b.x, b.y, x, y) < RULES.tileGap) return 'For nær en annen bygning'; }
     if (!this.pay(p, BUILD[type].cost(p.nb[type]))) return 'Ikke råd';
-    const b = {id: this.nid++, type, o: p.id, x, y, cd: 40}; if (d) b.dep = d.id; if (type === 'airport') Object.assign(b, {civ: 1, mil: 0, planes: 0, ready: 0});
+    const b = {id: this.nid++, type, o: p.id, x, y, cd: 40}; if (d) b.dep = d.id; if (type === 'silo') b.cd = this.tick + 150; if (type === 'airport') Object.assign(b, {civ: 1, mil: 0, planes: 0, ready: 0});
     this.buildings.set(b.id, b); p.nb[type]++; this.bdirty = true; return null;
   }
   ownsNear(id, x, y, r) { for (let Y = Math.max(0, y - r); Y <= Math.min(H - 1, y + r); Y++) for (let X = Math.max(0, x - r); X <= Math.min(W - 1, x + r); X++) if (this.owner[Y * W + X] === id && dist(X, Y, x, y) <= r) return true; return false; }
@@ -234,16 +274,17 @@ export class Game {
   }
   stepUnits() {
     for (const u of [...this.units.values()]) {
-      if (u.k === 'bomber' && !u.back) { const f = (this.tick - u.t0) / (u.t1 - u.t0), x = u.x0 + (u.x1 - u.x0) * f, y = u.y0 + (u.y1 - u.y0) * f; let shot = false;
-        for (const b of this.buildings.values()) if (b.type === 'sam' && b.cd <= this.tick && !this.isAlly(u.o, b.o) && dist(b.x, b.y, x, y) <= RULES.samR) { b.cd = this.tick + RULES.samReload; const ok = this.rnd() < .65; this.ev.push({e: 'sam', x0: b.x, y0: b.y, x1: Math.round(x), y1: Math.round(y), ok}); if (ok) { shot = true; this.say(u.o, 'Et bombefly ble skutt ned', 'bad'); this.say(b.o, 'Luftvernet skjøt ned et bombefly', 'good'); break; } }
-        if (shot) { const a = this.buildings.get(u.base); if (a && a.o === u.o && a.planes) { a.planes--; this.bdirty = true; } this.drop(u); continue; } }
+      if (u.k === 'nuke' || (u.k === 'bomber' && !u.back)) { const nuke = u.k === 'nuke' && NUKE[u.h], f = (this.tick - u.t0) / (u.t1 - u.t0), x = u.x0 + (u.x1 - u.x0) * f, y = u.y0 + (u.y1 - u.y0) * f; let shot = false;
+        for (const b of this.buildings.values()) if (b.type === 'sam' && b.cd <= this.tick && !this.isAlly(u.o, b.o) && dist(b.x, b.y, x, y) <= RULES.samR) { b.cd = this.tick + RULES.samReload; const ok = this.rnd() < (nuke ? nuke.stop : .65); this.ev.push({e: 'sam', x0: b.x, y0: b.y, x1: Math.round(x), y1: Math.round(y), ok}); if (ok) { shot = true; this.say(u.o, nuke ? `${nuke.name}n ble skutt ned` : 'Et bombefly ble skutt ned', 'bad'); this.say(b.o, `Luftvernet skjøt ned ${nuke ? 'en ' + nuke.name.toLowerCase() : 'et bombefly'}`, 'good'); break; } }
+        if (shot && nuke) { this.drop(u); continue; } if (shot) { const a = this.buildings.get(u.base); if (a && a.o === u.o && a.planes) { a.planes--; this.bdirty = true; } this.drop(u); continue; } }
       if (this.tick < u.t1) continue; this.drop(u); const p = this.players[u.o];
       if (u.k === 'boat') { if (!p.alive) continue; const o = this.owner[u.target]; if (this.isAlly(p.id, o)) { p.troops += u.troops; continue; }
         const q = this.players[o], cost = o ? 3 + q.troops / q.tiles : 2; if (u.troops <= cost) continue; this.setOwner(u.target, p.id); this.captured(u.target, p.id);
         if (o && !q.tiles) this.kill(q, p); else if (o) q.troops = Math.max(0, q.troops - cost); if (this.attack(p, o, u.troops - cost, u.target, true)) p.troops += u.troops - cost; }
+      else if (u.k === 'nuke') this.fallout(u);
       else if (u.k === 'bomber') { if (!u.back) { this.explode(u); const b = this.buildings.get(u.base); if (b && b.o === u.o && b.planes) this.unit({k: 'bomber', o: u.o, x0: u.x1, y0: u.y1, x1: b.x, y1: b.y, t1: this.tick + (u.t1 - u.t0), base: u.base, back: true}); }
         else { const b = this.buildings.get(u.base); if (b && b.o === u.o && b.ready < b.planes) { b.ready++; this.bdirty = true; } } }
-      else { const b = this.buildings.get(u.to); if (!b) continue; p.money += u.pay; if (b.o !== u.o) this.players[b.o].money += u.pay * .6; this.ev.push({e: 'cash', to: u.o, x: b.x, y: b.y, n: Math.round(u.pay)}); if (b.o !== u.o) this.ev.push({e: 'cash', to: b.o, x: b.x, y: b.y, n: Math.round(u.pay * .6)}); }
+      else { const b = this.buildings.get(u.to); if (!b) continue; const src = u.k === 'plane' ? 'air' : 'sea'; p.money += u.pay; this.got(p, src, u.pay); if (b.o !== u.o) { this.players[b.o].money += u.pay * .6; this.got(this.players[b.o], src, u.pay * .6); } this.ev.push({e: 'cash', to: u.o, x: b.x, y: b.y, n: Math.round(u.pay)}); if (b.o !== u.o) this.ev.push({e: 'cash', to: b.o, x: b.x, y: b.y, n: Math.round(u.pay * .6)}); }
     }
   }
   drop(u) { this.units.delete(u.id); this.ev.push({e: 'gone', id: u.id}); }
@@ -251,12 +292,12 @@ export class Game {
     const air = [], port = []; for (const b of this.buildings.values()) { if (b.type === 'airport' && b.civ) air.push(b); if (b.type === 'port') port.push(b); }
     for (const b of [...this.buildings.values()]) { const p = this.players[b.o];
       if (b.type === 'mine') { const d = deposits[b.dep]; if (d.sea && this.tick % 50 === b.id % 50 && !this.ownsNear(b.o, b.x, b.y, RULES.offshoreR)) { this.moveB(b, 0); continue; }
-        const r = KIND[d.kind][0]; p[r] += r === 'money' ? .8 : r === 'min' ? .1 : .16; }
+        const r = KIND[d.kind][0]; p[r] += MINE[r]; this.got(p, r === 'money' ? 'gold' : r, MINE[r]); }
       if ((b.type !== 'airport' && b.type !== 'port') || --b.cd > 0) continue;
       const isAir = b.type === 'airport'; if (isAir && !b.civ) { b.cd = 50; continue; }
       const L = (isAir ? air : port).filter(o => o !== b && this.players[o.o].alive && !this.hostile(b.o, o.o)); b.cd = isAir ? Math.round(170 / b.civ) : 190; if (!L.length) continue;
       const o = L[this.rnd() * L.length | 0], d = dist(b.x, b.y, o.x, o.y), foreign = (o.o !== b.o ? 1.5 : .8) / (1 + .22 * (p.nb[b.type] - 1)); // avtagende utbytte
-      if (isAir) { const fuel = p.oil >= 3; if (fuel) p.oil -= 3; this.unit({k: 'plane', o: b.o, x0: b.x, y0: b.y, x1: o.x, y1: o.y, t1: this.tick + Math.ceil(d / 1.3) + 10, to: o.id, pay: (30 + d * .35) * foreign * (fuel ? 1.4 : .7)}); }
+      if (isAir) { const fuel = p.oil >= 3; if (fuel) { p.oil -= 3; this.got(p, 'fuel', 3); } this.unit({k: 'plane', o: b.o, x0: b.x, y0: b.y, x1: o.x, y1: o.y, t1: this.tick + Math.ceil(d / 1.3) + 10, to: o.id, pay: (30 + d * .35) * foreign * (fuel ? 1.4 : .7)}); }
       else { if (this.units.size > 260) continue; const key = b.id * 1e6 + o.id; let path = this.paths.get(key);
         if (path === undefined) { const from = b.y * W + b.x; path = this.sea(o.y * W + o.x, n => n === from); if (this.paths.size > 150) this.paths.clear(); this.paths.set(key, path); }
         if (path) this.unit({k: 'ship', o: b.o, path, t1: this.tick + Math.ceil(path.length * 1.6) + 10, to: o.id, pay: (40 + Math.min(600, path.length) * .3) * foreign}); }
@@ -266,34 +307,41 @@ export class Game {
   // ---- boter
   think(p) {
     const lv = this.level; p.think = this.tick + 14 + (this.rnd() * 22 | 0) + (2 - lv) * 14;
-    for (const k of [...this.requests]) if (k % 1000 === p.id) { this.requests.delete(k); const f = k / 1000 | 0, q = this.players[f]; if (q.alive && p.allies.size < 2 && this.rnd() < (this.hostile(p.id, f) ? .15 : .6)) { this.requests.add(k); this.cmd(p.id, {a: 'ally', to: f}); } else this.say(f, `${p.name} avslo alliansen`); }
+    for (const k of [...this.requests.keys()]) if (k % 1000 === p.id) { this.requests.delete(k); const f = k / 1000 | 0, q = this.players[f]; if (q.alive && p.allies.size < 2 && p.banned <= this.tick && q.banned <= this.tick && this.rnd() < (this.hostile(p.id, f) ? .15 : .6)) { this.requests.set(k, this.tick + 5); this.cmd(p.id, {a: 'ally', to: f}); } else this.say(f, `${p.name} avslo alliansen`); }
+    for (const [id, t] of [...p.allies]) if (t - this.tick < ALLY.warn && p.decided.get(id) !== t) { p.decided.set(id, t); if (this.rnd() < .65) this.cmd(p.id, {a: 'ally', to: id}); }
     const mx = maxTroops(p), full = p.troops / mx, busy = this.attacks.some(a => a.from === p.id), B = this.borders(p.id);
     if (!busy) {
       if (B.has(0) && full > .22) this.attack(p, 0, p.troops * .4 | 0, p.spawn);
-      else if (full > [.8, .65, .5][lv]) { let t = null, bs = 0; for (const [o, len] of B) if (o && !p.allies.has(o)) { const q = this.players[o], s = p.troops / (q.troops + 1) * (this.hostile(p.id, o) ? 1.5 : 1) * Math.min(1, len / 15); if (s > bs) { bs = s; t = o; } }
+      else if (full > [.62, .5, .42][lv]) { let t = null, bs = 0; for (const [o, len] of B) if (o && !p.allies.has(o)) { const q = this.players[o], s = p.troops / (q.troops + 1) * (this.hostile(p.id, o) ? 1.5 : 1) * Math.min(1, len / 15); if (s > bs) { bs = s; t = o; } }
         if (t && bs > [1.8, 1.35, 1.1][lv]) this.attack(p, t, p.troops * .55 | 0, p.spawn);
         else if (this.rnd() < .12) { for (let k = 0; k < 30; k++) { const i = this.rnd() * N | 0; if (terrain[i] && this.owner[i] !== p.id && dist(i % W, i / W | 0, p.spawn % W, p.spawn / W | 0) < 130 && coastal(i)) { this.boat(p, i, .3); break; } } } } }
     // økonomi
     const buy = r => { if (p.money > RULES.market[r][1] * RULES.lot * 2) this.cmd(p.id, {a: 'market', r, buy: true}); };
     if (this.rnd() < .5) { const d = deposits.find(d => ![...this.buildings.values()].some(b => b.dep === d.id) && (d.sea ? this.ownsNear(p.id, d.x, d.y, RULES.offshoreR) : this.owner[d.y * W + d.x] === p.id)); if (d && !this.build(p, 'mine', -1, d.id)) return; }
     const spot = () => { for (let k = 0; k < 300; k++) { const x = (p.spawn % W) + ((this.rnd() - .5) * 90 | 0), y = (p.spawn / W | 0) + ((this.rnd() - .5) * 60 | 0); if (x >= 0 && x < W && y >= 0 && y < H && this.owner[y * W + x] === p.id && this.near(y * W + x, p.id) === 4) return y * W + x; } return -1; };
-    const r = this.rnd(), want = r < .3 ? 'city' : r < .5 ? 'port' : r < .75 ? 'airport' : r < .87 ? 'fort' : 'sam';
-    if (p.nb[want] < 2 + p.tiles / 2500) { const c = BUILD[want].cost(p.nb[want]); if (p.money >= c[0]) { if (p.metal < c[1]) buy('metal'); else if (p.min < c[2]) buy('min'); else this.build(p, want, spot()); } }
+    const r = this.rnd(), want = r < .3 ? 'city' : r < .5 ? 'port' : r < .75 ? 'airport' : r < .85 ? 'fort' : r < .97 || !lv || this.tick < 3600 ? 'sam' : 'silo';
+    if (p.nb[want] < (want === 'silo' ? 1 : 2 + p.tiles / 2500)) { const c = BUILD[want].cost(p.nb[want]); if (p.money >= c[0]) { if (p.metal < c[1]) buy('metal'); else if (p.min < c[2]) buy('min'); else this.build(p, want, spot()); } }
     if (lv && this.rnd() < .35) for (const b of this.buildings.values()) if (b.o === p.id && b.type === 'airport') {
       if (b.mil < lv && p.money > 1400) this.cmd(p.id, {a: 'up', b: b.id, k: 'mil'}); else if (b.civ < 2 && p.money > 1200) this.cmd(p.id, {a: 'up', b: b.id, k: 'civ'}); else if (b.planes < b.mil * 2 && p.money > 900) this.cmd(p.id, {a: 'bomber', b: b.id});
       if (b.ready && p.oil >= 15) { const T = [...this.buildings.values()].filter(t => t.o !== p.id && this.hostile(p.id, t.o) && dist(t.x, t.y, b.x, b.y) < RULES.bombRange(b.mil)); if (T.length) { const t = T[this.rnd() * T.length | 0]; this.bomb(p, t.y * W + t.x, p.min >= 90 && p.oil > 60); } } break; }
   }
 
+  botNuke(p) {
+    if (!p.nb.silo || this.rnd() > .12) return; const k = this.level > 1 && p.money > 14000 && this.rnd() < .4 ? 'hydro' : 'atom', c = NUKE[k].cost; if (p.money < c[0] * 1.6) return;
+    if (p.min < c[2]) { this.cmd(p.id, {a: 'market', r: 'min', buy: true}); return; } if (p.metal < c[1]) { this.cmd(p.id, {a: 'market', r: 'metal', buy: true}); return; }
+    const T = [...this.buildings.values()].filter(b => b.o !== p.id && this.hostile(p.id, b.o) && !p.allies.has(b.o) && this.players[b.o].tiles > 1500); if (T.length) { const t = T[this.rnd() * T.length | 0]; if (!this.ownsNear(p.id, t.x, t.y, NUKE[k].r)) this.launch(p, t.y * W + t.x, k); }
+  }
   step() {
     if (!this.started || this.over) return; this.tick++;
     for (const p of this.players) if (p && p.alive) {
       if (!p.tiles) { this.kill(p); continue; }
-      const m = maxTroops(p); p.troops = p.troops < m ? Math.min(m, p.troops + (3 + Math.pow(Math.max(0, p.troops), .73) / 38) * (1 - p.troops / m) * (p.bot ? [.7, .9, 1.05][this.level] : 1)) : p.troops - (p.troops - m) * .01;
-      p.money += income(p);
-      if (p.bot && this.tick >= p.think) this.think(p);
+      const m = maxTroops(p); p.troops = p.troops < m ? Math.min(m, p.troops + growth(p.troops, m) * (p.bot ? [.7, .9, 1.05][this.level] : 1)) : p.troops - (p.troops - m) * .01;
+      const tax = income(p); p.money += tax; this.got(p, 'tax', tax);
+      if (this.tick % 10 === 0) { for (const k in p.rate) { const v = p.acc[k] || 0; p.rate[k] = k === 'air' || k === 'sea' || k === 'fuel' ? p.rate[k] * .96 + v * .04 : v; } p.acc = {}; }
+      if (p.bot && this.tick >= p.think) { this.think(p); if (this.level) this.botNuke(p); }
     }
     this.attacks = this.attacks.filter(a => { const keep = this.stepAttack(a); return keep; }).filter(a => this.players[a.from].alive);
-    this.stepBuildings(); this.stepUnits();
+    this.stepBuildings(); this.stepUnits(); if (this.tick % 10 === 0) { this.stepAllies(); this.craters = this.craters.filter(c => c.until > this.tick); }
     if (this.tick % 10 === 0) { const L = this.players.filter(p => p && p.alive).sort((a, b) => b.tiles - a.tiles);
       if (L[0] && (L.length === 1 || L[0].tiles >= LAND * RULES.winShare || this.tick >= RULES.maxTicks)) { this.over = L[0].id; this.ev.push({e: 'over', id: L[0].id}); } }
   }
@@ -307,6 +355,7 @@ export class Room {
     const c = {send, id: p.id}; this.clients.add(c); if (!this.hostId) this.hostId = p.id;
     send({t: 'hello', you: p.id, started: this.g.started, tick: this.g.tick, players: this.roster(), host: this.hostId, manual: this.manual, code: this.opts.code || null});
     send(this.full()); send({t: 'b', list: [...this.g.buildings.values()]});
+    if (this.g.craters.length) send({t: 'dust', list: this.g.craters});
     for (const u of this.g.units.values()) { const {path, troops, ...r} = u; if (path) r.path = path.filter((_, k) => k % 4 === 0 || k === path.length - 1); send({t: 'ev', list: [{e: 'unit', u: r}]}); }
     this.cast({t: 'players', list: this.roster(), host: this.hostId}); return c;
   }
@@ -327,8 +376,8 @@ export class Room {
     if (g.dirty.size) { const u = new Uint32Array(g.dirty.size + 1); u[0] = 2; let k = 1; for (const i of g.dirty) u[k++] = i * 256 + g.owner[i]; g.dirty.clear(); this.cast(u); }
     if (g.bdirty) { g.bdirty = false; this.cast({t: 'b', list: [...g.buildings.values()]}); }
     if (g.ev.length) { const L = g.ev; g.ev = []; for (const c of this.clients) { const l = L.filter(e => !e.to || e.to === c.id); if (l.length) c.send({t: 'ev', list: l}); } }
-    if (this.n % 5 === 0) { const s = g.players.slice(1).map(p => [p.id, p.tiles, Math.round(p.troops)]);
-      for (const c of this.clients) { const p = g.players[c.id]; c.send({t: 's', tick: g.tick, s, me: {money: Math.floor(p.money), oil: Math.floor(p.oil), metal: Math.floor(p.metal), min: Math.floor(p.min), troops: Math.round(p.troops), max: Math.round(maxTroops(p)), inc: Math.round(income(p) * TPS), nb: p.nb, allies: [...p.allies], alive: p.alive,
+    if (this.n % 5 === 0) { const s = g.players.slice(1).map(p => [p.id, p.tiles, Math.round(p.troops), p.traitor > g.tick ? 1 : 0]);
+      for (const c of this.clients) { const p = g.players[c.id]; c.send({t: 's', tick: g.tick, s, me: {money: Math.floor(p.money), oil: Math.floor(p.oil), metal: Math.floor(p.metal), min: Math.floor(p.min), troops: Math.round(p.troops), max: Math.round(maxTroops(p)), grow: growth(p.troops, maxTroops(p)) * TPS, rate: p.rate, banned: p.banned, traitor: p.traitor, renew: [...p.renew], nb: p.nb, allies: [...p.allies], alive: p.alive,
         att: g.attacks.filter(a => a.from === p.id || a.to === p.id).map(a => [a.from, a.to, Math.round(a.troops)])}}); } }
   }
 }

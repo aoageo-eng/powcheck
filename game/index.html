@@ -8,22 +8,22 @@
 <meta name="theme-color" content="#0b2230">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/fonts.css">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="stil.css?v=2">
 </head>
 <body>
 <canvas id="kart" aria-label="Spillkart"></canvas>
 
 <div id="hud" hidden>
   <div id="topp">
-    <div id="res"></div>
+    <button id="res" title="Vis inntekter"></button>
     <div id="hoyre"><div id="tid"></div><button id="avslutt">Avslutt</button></div>
   </div>
-  <section id="liste" aria-label="Stilling"><button id="listeknapp" aria-expanded="true">Stilling</button><ol id="rader"></ol></section>
+  <section id="liste" aria-label="Stilling"><button id="listeknapp" aria-expanded="true">Stilling</button><ol id="rader"></ol><button id="allknapp">Allianser: 0</button></section>
   <div id="logg" aria-live="polite"></div>
   <div id="kamp"></div>
   <div id="panel" hidden></div>
   <div id="bunn">
-    <div id="tropper"><div id="tbar"><i></i></div><span id="ttxt"></span>
+    <div id="tropper"><div id="tbar" title="Kurven viser hvor fort troppene vokser. Toppen er ved 30 % av maks."></div><div><span id="ttxt"></span><span id="vekst"></span></div>
       <label><span>Send <output id="pctv">30 %</output></span><input id="pct" type="range" min="5" max="100" step="5" value="30"></label></div>
     <div id="verktoy" role="toolbar" aria-label="Bygg og angrip"></div>
   </div>
@@ -48,16 +48,18 @@
       <summary>Slik spiller du</summary>
       <ul>
         <li><b>Utvid:</b> Trykk på land ved siden av deg for å ta det. Trykk på en kyst lenger unna for å sende skip.</li>
-        <li><b>Tropper:</b> De vokser raskest når du har omtrent halvparten av maks. Angrip aldri med alt.</li>
+        <li><b>Tropper:</b> De vokser raskest når du har 30 % av maks. Kurven i troppelinja viser hvor du ligger, og den hvite streken viser hvor du havner etter angrepet.</li>
         <li><b>Forekomster:</b> Bygg uttak på olje, gass, jern, kobber, litium, sjeldne jordarter, uran og gull. Felt til havs krever kyst i nærheten.</li>
         <li><b>Flyplass:</b> Fem plasser deles mellom kommersielle terminaler, som tjener penger på ruter, og militær del, som huser bombefly.</li>
+        <li><b>Allianser:</b> De varer i fem minutter og kan fornyes det siste minuttet hvis begge vil. Bryter du en, mister du 15 % av pengene, får svakt forsvar i ett minutt og kan ikke inngå nye på to minutter.</li>
+        <li><b>Atomvåpen:</b> Rakettsilo gir atom- og hydrogenbomber. De rammer alle i sirkelen, også deg selv og allierte, og nedfallet gjør området dyrt å ta en stund.</li>
         <li><b>Handel:</b> Ruter til andre spillere gir mer enn egne ruter, men stopper når dere er i krig.</li>
-        <li><b>Kart:</b> Dra for å flytte, rull eller knip for å zoome.</li>
+        <li><b>Kart:</b> Dra eller bruk W, A, S og D for å flytte. Rull eller knip for å zoome.</li>
       </ul>
     </details>
     <p class="svak"><a href="../">Til PowCheck</a> · Kystlinjer: Natural Earth. Forekomstene er omtrentlig plassert.</p>
   </div>
 </main>
-<script type="module" src="klient.js"></script>
+<script type="module" src="klient.js?v=2"></script>
 </body>
 </html>
