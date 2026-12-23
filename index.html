@@ -564,7 +564,7 @@ function labInit(){
   $('pick').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return;
     if(b.dataset.act==='close'){ state.sel=null; render(true); }
     else if(b.dataset.act==='detail'){ $('detail').scrollIntoView({block:'start',behavior:labRM()?'auto':'smooth'}); } });
-  addEventListener('resize',()=>{ if(LAB.anim&&!T3.on) labFrames(true); });
+  addEventListener('resize',()=>{ if(LAB.anim&&!T3.on) labFrames(); }); // nye bilder bare hvis kartet har fått ny bredde
   $('v3d').onclick=e=>{ const b=e.target.closest('button[data-v]'); if(b) t3Set(b.dataset.v==='3d'); };
   $('t3home').onclick=()=>t3Reset(); $('t3in').onclick=()=>t3Zoom(.6); $('t3out').onclick=()=>t3Zoom(1.65);
   let want3=true; try{ want3=localStorage.getItem('snokart-lab-3d')!=='0'; }catch(e){}
@@ -755,13 +755,16 @@ function labStart(paused){
   $('mapbox').classList.add('playing'); $('anim').classList.add('on');
   labFrames(true); labShow(true); if(!paused) labPlay();
 }
+// Bildene i avspillingen regnes ett om gangen i bakgrunnen (heatAsk), fra der avspillingen står
 function labFrames(reset){ const A=LAB.anim; if(!A) return; const w=T3.on? (T3_SMALL()?1050:1400) : cv.offsetWidth;
-  if(reset||!A.view||A.view.k!==ZK||A.view.x!==ZX||A.view.y!==ZY||A.view.w!==w){ A.view={k:ZK,x:ZX,y:ZY,w}; A.frames=[]; }
+  if(reset||!A.view||A.view.k!==ZK||A.view.x!==ZX||A.view.y!==ZY||A.view.w!==w){ A.view={k:ZK,x:ZX,y:ZY,w}; A.frames=[]; A.gen=(A.gen||0)+1; }
   if(A.busy) return; const want=[]; for(let k=0;k<=A_N;k++){ const i=(Math.floor(A.f)+k)%(A_N+1); if(!A.frames[i]) want.push(i); }
-  if(!want.length) return; A.busy=true;
-  setTimeout(()=>{ A.busy=false; if(LAB.anim!==A) return; const v=A.view; if(v.k!==ZK||v.x!==ZX||v.y!==ZY){ labFrames(true); return; }
-    const i=want[0]; const pts=PLACES.filter(P=>A.cum[i][P[0]]!=null).map(P=>({lat:P[3],lon:P[4],v:A.cum[i][P[0]]}));
-    SCMAX=A.sc; A.frames[i]= i===0? 'empty' : (heatOff(pts,w)||'empty'); labFrames(); if(!A.playing) labShow(true); },0);
+  if(!want.length) return; A.busy=true; const i=want[0], v=A.view, gen=A.gen;
+  const done=f=>{ A.busy=false; if(LAB.anim!==A) return; if(A.gen!==gen||v.k!==ZK||v.x!==ZX||v.y!==ZY){ labFrames(); return; }
+    A.frames[i]=f; labFrames(); if(!A.playing) labShow(true); };
+  if(i===0){ setTimeout(()=>done('empty'),0); return; }
+  const pts=PLACES.filter(P=>A.cum[i][P[0]]!=null).map(P=>({lat:P[3],lon:P[4],v:A.cum[i][P[0]]}));
+  heatAsk('anim',heatJob(pts,w,v,A.sc),r=>done(r? heatCanvas(r) : 'empty'));
 }
 function labPlay(){ const A=LAB.anim; if(!A) return; A.playing=true; A.tPrev=0; labIcon(); cancelAnimationFrame(A.raf); A.raf=requestAnimationFrame(labTick); }
 function labPause(){ const A=LAB.anim; if(!A) return; A.playing=false; labIcon(); }
@@ -784,27 +787,31 @@ function labTick(ts){ const A=LAB.anim; if(!A) return;
 }
 function labShow(force){ const A=LAB.anim; if(!A) return; labFrames();
   const i=Math.min(A_N,Math.floor(A.f)), t=labRM()? 0 : A.f-i, a=A.frames[i], b=i<A_N? A.frames[i+1] : null;
-  if(a&&!T3.on){ HV={k:A.view.k,x:A.view.x,y:A.view.y}; positionHeat(); const dpr=Math.min(2,window.devicePixelRatio||1), W2=Math.round(cv.offsetWidth*dpr), H2=Math.round(cv.offsetHeight*dpr);
+  if(a&&!T3.on){ HEAT2D.shown=false; HV={k:A.view.k,x:A.view.x,y:A.view.y}; positionHeat(); const dpr=Math.min(2,window.devicePixelRatio||1), W2=Math.round(cv.offsetWidth*dpr), H2=Math.round(cv.offsetHeight*dpr);
     if(cv.width!==W2||cv.height!==H2){ cv.width=W2; cv.height=H2; }
     ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
     if(a!=='empty'){ ctx.globalAlpha=1; ctx.drawImage(a,0,0,cv.width,cv.height); }
     if(b&&b!=='empty'&&t>0){ ctx.globalAlpha=t; ctx.drawImage(b,0,0,cv.width,cv.height); } ctx.globalAlpha=1; }
-  // Merkene med tall oppdateres ti ganger i sekundet, med tall som vokser mellom blokkene
+  // Merkene med tall oppdateres ti ganger i sekundet, med tall som vokser mellom blokkene.
+  // I 3D står tallene i merkene over terrenget (t3Labels), så det skjulte flate kartet tegnes ikke på nytt.
   const now=performance.now(); if(force||now-A.lastMarks>100){ A.lastMarks=now; const vals={};
     for(const P of PLACES){ const k=P[0], va=A.cum[i][k], vb=i<A_N? A.cum[i+1][k] : null; if(va==null&&vb==null) continue;
       vals[k]={v:(va??0)+((vb??va??0)-(va??0))*t, kind:'mod', src:'med', quiet:true}; }
-    drawMarks(vals,[]); }
-  const when=labWhen(A.t0+Math.min(A_N,Math.ceil(A.f-1e-6))*12*3600e3);
-  $('maptitle').textContent=L('Snøen som kommer, 7 døgn','The snow to come, 7 days');
-  $('mapsub').textContent=A.single? L(`${MSHORT[A.single]||A.single}, samlet opp per 12 timer fra ${labWhen(A.t0)}`,`${MSHORT[A.single]||A.single}, added up per 12 hours from ${labWhen(A.t0)}`)
-    : L(`Median av ${A.n} modeller (Open-Meteo), samlet opp per 12 timer fra ${labWhen(A.t0)}`,`Median of ${A.n} models (Open-Meteo), added up per 12 hours from ${labWhen(A.t0)}`);
-  const st=$('a-stamp'); st.hidden=false; st.replaceChildren(); const s1=document.createElement('span'), s2=document.createElement('b');
-  s1.textContent=L('Snø fram til','Snow until');
-  s2.textContent=when; st.append(s1,s2);
+    if(T3.on){ LASTV=vals; LASTS=[]; } else drawMarks(vals,[]); }
+  // Tekstene skifter bare når avspillingen kommer til en ny blokk
+  const blk=Math.min(A_N,Math.ceil(A.f-1e-6));
+  if(force||A.txtBlk!==blk||A.txtLang!==LANG){ A.txtBlk=blk; A.txtLang=LANG; const when=labWhen(A.t0+blk*12*3600e3);
+    $('maptitle').textContent=L('Snøen som kommer, 7 døgn','The snow to come, 7 days');
+    $('mapsub').textContent=A.single? L(`${MSHORT[A.single]||A.single}, samlet opp per 12 timer fra ${labWhen(A.t0)}`,`${MSHORT[A.single]||A.single}, added up per 12 hours from ${labWhen(A.t0)}`)
+      : L(`Median av ${A.n} modeller (Open-Meteo), samlet opp per 12 timer fra ${labWhen(A.t0)}`,`Median of ${A.n} models (Open-Meteo), added up per 12 hours from ${labWhen(A.t0)}`);
+    const st=$('a-stamp'); st.hidden=false; st.replaceChildren(); const s1=document.createElement('span'), s2=document.createElement('b');
+    s1.textContent=L('Snø fram til','Snow until');
+    s2.textContent=when; st.append(s1,s2);
+    $('a-pos').setAttribute('aria-valuetext',when); $('a-time').textContent=when; labIcon(); }
   if(T3.on) t3Anim(force);
-  $('a-pos').hidden=false; $('a-exit').hidden=false; $('a-pos').value=String(A.f); $('a-pos').setAttribute('aria-valuetext',when); $('a-time').textContent=when; labIcon();
+  $('a-pos').hidden=false; $('a-exit').hidden=false; $('a-pos').value=String(A.f);
 }
-function labWhen(ms){ const d=new Date(ms), o=k=>new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',...k}).format(d).replace(',','');
+function labWhen(ms){ const d=new Date(ms), o=k=>dtf(LOC(),{timeZone:'Europe/Oslo',...k}).format(d).replace(',','');
   return LANG==='en'? `${o({weekday:'short',day:'numeric',month:'numeric'})} ${o({hour:'2-digit',minute:'2-digit',hour12:false})}`
                     : `${o({weekday:'short',day:'2-digit',month:'2-digit'})} kl. ${o({hour:'2-digit',hour12:false})}`; }
 /* ---- regnstreker i den flate avspillingen (fallende snø finnes bare i 3D) ---- */
@@ -834,6 +841,8 @@ const T3={on:false, ok:null, busy:false, r:null, sc:null, cam:null, ctl:null, me
   snow:null, rain:null, raf:0, vis:true, tPrev:0, labs:new Map(), src:[], texT:0, fly:null, frameKey:''};
 const T3_EX=10, T3_M=1/650; // høydeforsterkning, kartenheter per meter
 const T3_N=()=>innerWidth<600? 520 : 1000, T3_NR=()=>innerWidth<600? 140 : 280, T3_SMALL=()=>innerWidth<600;
+// Piksler per CSS-piksel på tegneflaten: som skjermen, men høyst 2 og høyst ca. 2,4 millioner piksler i alt, så store, skarpe skjermer ikke blir trege
+const t3PR=(w,h)=>Math.max(1,Math.min(2,devicePixelRatio||1,Math.sqrt(2.4e6/Math.max(1,w*h))));
 // three.js 0.128.0 (MIT-lisens) ligger på siden selv, så ingen andre servere er involvert; kontrollsummen sikrer at det er nøyaktig de filene
 function t3Script(src,sri){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.integrity=sri; s.crossOrigin='anonymous'; s.onload=ok; s.onerror=()=>no(new Error('kunne ikke laste '+src)); document.head.append(s); }); }
 async function t3Lib(){ const B='assets/three/';
@@ -871,12 +880,16 @@ function t3Paint(heatA,heatB,t){ const key=[heatA,heatB,t>0?t.toFixed(2):0,T3.ba
   if(heatA&&heatA!=='empty') g.drawImage(heatA,0,0,c.width,c.height);
   if(heatB&&heatB!=='empty'&&t>0){ g.globalAlpha=t; g.drawImage(heatB,0,0,c.width,c.height); g.globalAlpha=1; }
   if(T3.tex) T3.tex.needsUpdate=true; }
-function t3HeatStatic(){ if(!HEAT_PTS) return null; const key=[SCMAX,LAB.pal].join('|');
-  if(T3.hp===HEAT_PTS&&T3.hk===key) return T3.himg; const k=ZK,x=ZX,y=ZY; ZK=1; ZX=0; ZY=0;
-  try{ T3.himg=heatOff(HEAT_PTS,T3_SMALL()?1050:1500); T3.hp=HEAT_PTS; T3.hk=key; return T3.himg; } finally { ZK=k; ZX=x; ZY=y; } }
+// Snøfargene for hele kartet regnes i bakgrunnen (heatAsk). Til de er klare, står de forrige; så tegnes teksturen på nytt.
+function t3HeatStatic(){ if(!HEAT_PTS) return null; const w=T3_SMALL()?1050:1500, view={k:1,x:0,y:0}, key=heatKey(HEAT_PTS,w,view);
+  if(T3.hk===key){ T3.hwant=''; return T3.himg; }
+  if(T3.hwant!==key){ T3.hwant=key; heatAsk('3d',heatJob(HEAT_PTS,w,view),r=>{ if(T3.hwant!==key) return; T3.hwant=''; T3.hk=key; T3.himg=r? heatCanvas(r) : null;
+    if(T3.on&&T3.r&&!LAB.anim){ t3Paint(T3.himg,null,0); t3Go(); } }); }
+  return T3.himg; }
 async function t3Build(){ await Promise.all([t3Lib(),t3Heights()]); await t3Base();
   const box=$('t3'), w=box.clientWidth||600, h=box.clientHeight||366;
-  const r=new THREE.WebGLRenderer({antialias:true,alpha:true}); r.setPixelRatio(Math.min(2,devicePixelRatio||1)); r.setSize(w,h); box.prepend(r.domElement); T3.r=r;
+  // Kantutjevning bare der skjermen har få piksler (på skarpe skjermer synes den knapt, men koster mye)
+  const r=new THREE.WebGLRenderer({antialias:(devicePixelRatio||1)<2&&T3.gl>1,alpha:true}); r.setPixelRatio(t3PR(w,h)*(T3.prs||1)); r.setSize(w,h); box.prepend(r.domElement); T3.r=r;
   r.domElement.setAttribute('role','img'); r.domElement.setAttribute('aria-label',L('Alpene i 3D med snøen som er varslet','The Alps in 3D with the forecast snow'));
   const sc=new THREE.Scene(); T3.sc=sc; const cam=new THREE.PerspectiveCamera(38,w/h,2,6000); T3.cam=cam;
   const ctl=new THREE.OrbitControls(cam,r.domElement); ctl.enableDamping=!labRM(); ctl.dampingFactor=.09; ctl.minPolarAngle=.12; ctl.maxPolarAngle=1.3;
@@ -916,7 +929,7 @@ async function t3Build(){ await Promise.all([t3Lib(),t3Heights()]); await t3Base
   T3.rain.frustumCulled=false; T3.rain.userData={dead:new Uint8Array(NR).fill(1)}; sc.add(T3.rain);
   T3.fitPts=PLACES.map(P=>{ const X=px(P[4])-500, Z=py(P[3])-305; return [X,t3Y(X+500,Z+305),Z]; });
   t3Home(true);
-  new ResizeObserver(()=>{ if(!T3.r) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return; r.setSize(W,H); cam.aspect=W/H; cam.updateProjectionMatrix();
+  new ResizeObserver(()=>{ if(!T3.r) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return; const pr=t3PR(W,H)*(T3.prs||1); if(r.getPixelRatio()!==pr) r.setPixelRatio(pr); r.setSize(W,H); cam.aspect=W/H; cam.updateProjectionMatrix();
     t3Home(!T3.moved); t3Frame(0); }).observe(box);
   try{ new IntersectionObserver(es=>{ T3.vis=es[0].isIntersecting; t3Go(); },{threshold:.05}).observe(box); }catch(e){}
   document.addEventListener('visibilitychange',t3Go);
@@ -942,15 +955,24 @@ function t3Hint(show){ const e=$('t3hint'); if(!e) return; clearTimeout(T3.hintT
 function t3Mood(){ const dark=t3Theme()==='dark'; const fog=dark? 0x0d141e : 0xdce5f0;
   T3.sc.fog=new THREE.Fog(fog,(T3.home?.d||900)*.95,(T3.home?.d||900)*3.2); T3.sun.intensity=dark? 1.3 : 1.1; T3.sky.intensity=dark? .42 : .48; T3.sky.groundColor.set(dark? 0x3a4452 : 0x4a5563); $('t3').classList.toggle('dark',dark); }
 // Slå 3D av og på
-function t3HasGL(){ try{ const c=document.createElement('canvas'), g=window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl'));
-  if(g) g.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; }catch(e){ return false; } }
-async function t3Set(on,auto){ on=!!on; try{ localStorage.setItem('snokart-lab-3d',on?'1':'0'); }catch(e){}
+// 0: ingen WebGL, 1: bare programvaretegning uten grafikkort (svært tregt), 2: grafikkort.
+// Nettleseren sier selv fra om store ytelsesproblemer (failIfMajorPerformanceCaveat); i tillegg sjekkes navnet på tegnemotoren.
+function t3GL(){ if(T3.gl!=null) return T3.gl; let k=0;
+  try{ if(window.WebGLRenderingContext){ const probe=o=>{ const c=document.createElement('canvas'), g=c.getContext('webgl',o)||c.getContext('experimental-webgl',o); if(!g) return 0; let sw=false;
+      try{ const x=g.getExtension('WEBGL_debug_renderer_info'); sw=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(x? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); }catch(e){}
+      g.getExtension('WEBGL_lose_context')?.loseContext(); return sw? 1 : 2; };
+    k=probe({failIfMajorPerformanceCaveat:true}); if(!k) k=probe()? 1 : 0; } }catch(e){ k=0; }
+  return T3.gl=k; }
+async function t3Set(on,auto){ on=!!on;
+  // Uten grafikkort (bare programvaretegning) blir 3D svært tregt, så da starter siden med det flate kartet. 3D kan fortsatt velges.
+  if(on&&auto&&!T3.r&&t3GL()===1){ pressGroup('v3d','v','2d'); return; }
+  if(!auto) try{ localStorage.setItem('snokart-lab-3d',on?'1':'0'); }catch(e){}
   if(on&&T3.ok===false){ const n=$('t3note'); n.hidden=false; n.textContent=L('3D-visningen virker ikke i denne nettleseren, så kartet vises flatt.','The 3D view does not work in this browser, so the map is shown flat.'); on=false; }
   T3.on=on; const mb=$('mapbox'); pressGroup('v3d','v',on?'3d':'2d');
   if(!on){ mb.classList.remove('is3d'); document.body.classList.remove('v3'); cancelAnimationFrame(T3.raf); T3.raf=0; t3Hint(false); if(LAB.anim) labStop(); render(); return; }
   if(LAB.anim) labStop(); ZK=1; ZX=0; ZY=0; applyZoom(true);
   if(!T3.r){ if(T3.busy) return; T3.busy=true; $('v3d').classList.add('busy');
-    try{ if(!t3HasGL()) throw new Error('webgl'); await t3Build(); T3.ok=true; }
+    try{ const gl=t3GL(); if(!gl) throw new Error('webgl'); T3.prs=gl<2? .6 : 1; await t3Build(); T3.ok=true; }
     catch(e){ try{ console.warn('3D:',e&&e.message||e); }catch(_){} T3.ok=false; T3.busy=false; $('v3d').classList.remove('busy'); T3.on=false; pressGroup('v3d','v','2d');
       if(auto){ $('v3d').hidden=true; return; }
       const n=$('t3note'); n.hidden=false; n.textContent=L('3D-visningen virker ikke i denne nettleseren, så kartet vises flatt.','The 3D view does not work in this browser, so the map is shown flat.'); return; }
@@ -958,7 +980,7 @@ async function t3Set(on,auto){ on=!!on; try{ localStorage.setItem('snokart-lab-3
   mb.classList.add('is3d'); document.body.classList.add('v3'); t3Intro(); render(true); clearTimeout(T3.hintT); T3.hintT=setTimeout(()=>t3Hint(true),T3.fly?2700:300); }
 // Etter hver vanlig tegning: ny tekst for snøen, nye merker og nye kilder for fnuggene
 function t3Sync(){ if(!T3.on||!T3.r) return; if(t3Theme()!==T3.baseTheme){ t3Base().then(()=>{ t3Mood(); t3Sync(); }); return; }
-  if(!LAB.anim) t3Paint(t3HeatStatic(),null,0); t3Sources(); t3Labels(); t3Go(); t3Frame(0); }
+  if(!LAB.anim) t3Paint(t3HeatStatic(),null,0); t3Sources(); t3Labels(); t3Go(); }
 function t3Sources(){ const A=LAB.anim; let blk={}, risk={};
   if(A){ const i=Math.min(A_N-1,Math.floor(A.f)); blk=A.blk[i]||{}; risk=A.risk[i]||{}; }
   else if(state.mode==='fut'&&state.sfut!=='spr'){ const per=Math.max(1,(state.hf||24)/12); for(const k in LASTV) blk[k]=LASTV[k].v/per; risk=labRiskMap(); }
@@ -967,11 +989,19 @@ function t3Sources(){ const A=LAB.anim; let blk={}, risk={};
 function t3Pick(rain){ const s=T3.src; if(!s.length) return null; if(rain){ const r=s.filter(q=>q.rl); if(!r.length) return null; return r[(Math.random()*r.length)|0]; }
   let u=Math.random()*T3.tot, lo=0, hi=s.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(s[m].c<u) lo=m+1; else hi=m; } return s[lo]; }
 function t3Go(){ if(T3.on&&T3.r&&T3.vis&&!document.hidden&&!T3.raf){ T3.tPrev=0; T3.raf=requestAnimationFrame(t3Tick); } }
-// Tegnes bare når noe beveger seg: fnugg i luften, kameraet som glir eller flyr. På mobil høyst 30 bilder i sekundet.
+// Tegnes bare når noe beveger seg: fnugg i luften, kameraet som glir eller flyr. Mens kameraet beveger seg, tegnes hvert bilde;
+// når bare fnuggene faller, holder det med rundt 30 bilder i sekundet (skjermer med 120–144 Hz ville ellers tegnet 4–5 ganger så ofte).
 function t3Tick(ts){ T3.raf=0; if(!T3.on||!T3.r||!T3.vis||document.hidden) return;
-  if(T3_SMALL()&&T3.tPrev&&ts-T3.tPrev<30){ T3.raf=requestAnimationFrame(t3Tick); return; }
-  const dt=T3.tPrev? Math.min(100,ts-T3.tPrev) : 16; T3.tPrev=ts; t3Frame(dt);
-  if(T3.fly||performance.now()-(T3.lastChange||0)<1200||(!labRM()&&(T3.src.length||T3.alive))) T3.raf=requestAnimationFrame(t3Tick); }
+  const now=performance.now(), moving=!!T3.fly||now-(T3.lastChange||0)<300, more=moving||now-(T3.lastChange||0)<1200||(!labRM()&&(T3.src.length||T3.alive));
+  if(!moving&&T3.tPrev&&ts-T3.tPrev<30){ if(more) T3.raf=requestAnimationFrame(t3Tick); return; }
+  const gap=T3.tPrev? ts-T3.tPrev : 0, dt=T3.tPrev? Math.min(100,gap) : 16; T3.tPrev=ts; t3Frame(dt); if(moving&&gap) t3Adapt(gap);
+  if(more) T3.raf=requestAnimationFrame(t3Tick); }
+// Oppløsningen følger hvor fort bildene faktisk blir tegnet mens kameraet beveger seg: under ca. 22 bilder i sekundet tegnes
+// færre piksler (ned til halvparten i hver retning), og når det går lett igjen, flere. Ser bare på synlige sider og vanlige pauser.
+function t3Adapt(ms){ if(document.visibilityState!=='visible'||ms>400) return; const a=T3.ft||(T3.ft=[]); a.push(ms); if(a.length<20) return;
+  a.sort((x,y)=>x-y); const m=a[10], s0=T3.prs||1; a.length=0;
+  const s=m>45? Math.max(.5,s0*.8) : (m<24&&s0<1)? Math.min(1,s0/.8) : s0; if(s===s0) return; T3.prs=s;
+  const box=$('t3'), W=box.clientWidth, H=box.clientHeight; if(W&&H){ T3.r.setPixelRatio(t3PR(W,H)*s); T3.r.setSize(W,H); } }
 function t3Frame(dt){ if(!T3.r) return; if(T3.fly) t3FlyStep(dt);
   T3.ctl.update(); T3.cam.updateMatrixWorld(); if(dt&&!labRM()) t3Fx(dt); t3PlaceLabels(); T3.r.render(T3.sc,T3.cam); }
 function t3Fx(dt){ const s=dt/1000, P=T3.snow.geometry.attributes.position, a=P.array, ud=T3.snow.userData, N=a.length/3;
@@ -1000,8 +1030,10 @@ function t3Labels(){ const box=$('t3labs'), vals=LASTV||{}, keep=new Set();
     if(!e){ e=document.createElement('div'); e.className='t3lab city'; e.setAttribute('aria-hidden','true'); box.append(e); T3.labs.set(k,e); }
     const name=L(c[0],c[1]); if(e._t!==name){ e._t=name; e.textContent=name; e._w=0; } e.dataset.rank=String(100+i); e._P=[k,name,'',c[2],c[3]]; e._city=true; });
   for(const [k,e] of T3.labs) if(!keep.has(k)){ e.remove(); T3.labs.delete(k); }
-  for(const e of T3.labs.values()) if(!e._w){ e._w=e.offsetWidth||80; e._h=e.offsetHeight||20; } }
+  T3.labDirty=true; } // størrelsen måles når merkene plasseres, i neste bilde (da må siden uansett legges ut på nytt)
 function t3PlaceLabels(){ const box=$('t3'), W=box.clientWidth, H=box.clientHeight, v=new THREE.Vector3(), taken=[];
+  const key=W+' '+H+' '+T3.cam.matrixWorld.elements.join(' ')+' '+T3.cam.projectionMatrix.elements[0]; if(key===T3.plKey&&!T3.labDirty) return; T3.plKey=key; T3.labDirty=false;
+  for(const e of T3.labs.values()) if(!e._w){ e._w=e.offsetWidth||80; e._h=e.offsetHeight||20; }
   const list=[...T3.labs.values()].sort((a,b)=>(b.classList.contains('sel')-a.classList.contains('sel'))||(+a.dataset.rank- +b.dataset.rank));
   for(const e of list){ const P=e._P, X=px(P[4])-500, Z=py(P[3])-305; v.set(X,t3Y(X+500,Z+305)+2.5,Z).project(T3.cam);
     const x=(v.x+1)/2*W, y=(1-v.y)/2*H, w=e._w||80, h=e._h||20;
@@ -1068,6 +1100,8 @@ const $=id=>document.getElementById(id);
 let LANG=(()=>{ try{ const q=new URLSearchParams(location.search).get('lang'); if(q==='en'||q==='no') return q; const s=localStorage.getItem('snokart-lang'); if(s==='en'||s==='no') return s; }catch(e){} return 'no'; })();
 const L=(no,en)=>LANG==='en'?en:no;
 const LOC=()=>LANG==='en'?'en-GB':'nb-NO';
+// Datoformatene lages én gang per språk og innstilling: å lage dem er tregt, og svaret blir det samme
+const DTF=new Map(); function dtf(loc,o){ const k=loc+JSON.stringify(o); let f=DTF.get(k); if(!f){ f=new Intl.DateTimeFormat(loc,o); DTF.set(k,f); } return f; }
 const dec=s=>LANG==='en'?String(s):String(s).replace('.',',');
 const mlab=s=>LANG==='en'?String(s??'').replace('(KI)','(AI)'):s;
 const stn=s=>LANG==='en'?String(s??'').replace(' (nærmeste)',' (nearest)'):s;
@@ -1184,12 +1218,14 @@ function renderHeatSoon(){ if(state.mode==='fut'&&['med','spr'].includes(state.s
 
 const DAYS=['søn','man','tir','ons','tor','fre','lør'];
 function fmtT(iso){ if(!iso) return '–'; const d=new Date(iso); if(isNaN(d)) return iso;
-  const f=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); return f.format(d).replace(',',''); }
+  const f=dtf(LOC(),{timeZone:'Europe/Oslo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); return f.format(d).replace(',',''); }
 function fmtCm(v){ if(v==null||isNaN(v)) return '–'; if(v<0.5) return '0'; return v<10? dec(Math.round(v*2)/2) : String(Math.round(v)); }
 
 /* ---- verdier per sted ---- */
 const PERIOD_END={AM:12,PM:18,night:30};
-function osloOffsetH(dateStr){ const d=new Date(dateStr+'T12:00:00Z'); const s=d.toLocaleString('en-US',{timeZone:'Europe/Oslo',hour:'2-digit',hour12:false}); return (+s)-12; }
+// Timer Oslo ligger foran UTC den dagen. Svaret huskes per dato: det spørres om tusenvis av ganger per tegning, og hvert oppslag i tidssonen er tregt.
+const OSLO_OFF=new Map();
+function osloOffsetH(dateStr){ let v=OSLO_OFF.get(dateStr); if(v===undefined){ const d=new Date(dateStr+'T12:00:00Z'); const s=d.toLocaleString('en-US',{timeZone:'Europe/Oslo',hour:'2-digit',hour12:false}); v=(+s)-12; OSLO_OFF.set(dateStr,v); } return v; }
 function sfSum(p,h,t0){ // p: [{d,p,cm}] ; sum periods ending within (t0, t0+h]
   if(!p||!p.sf||!Array.isArray(p.sf.p)) return null; const end=t0+h*3600e3; let s=0,n=0,cov=0;
   for(const q of p.sf.p){ const off=osloOffsetH(q.d); const e=Date.parse(q.d+'T00:00:00Z')+((PERIOD_END[q.p]??18)-off)*3600e3;
@@ -1240,7 +1276,7 @@ const camUrl=k=>SLUG[k]?`https://www.snow-forecast.com/resorts/${SLUG[k]}/webcam
 const MAXAGE_H=40; // rapporter som er eldre enn dette (regnet fra kjøretidspunktet) brukes ikke i kartet
 const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
 function fmtDay(s){ if(!s) return ''; const d=new Date(String(s).slice(0,10)+'T12:00:00Z'); if(isNaN(d)) return String(s);
-  return new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',day:'numeric',month:'short'}).format(d).replace(/[.]$/,''); }
+  return dtf(LOC(),{timeZone:'UTC',day:'numeric',month:'short'}).format(d).replace(/[.]$/,''); }
 function isFuture(s){ const t=Date.parse(String(s).slice(0,10)+'T00:00:00Z'), u=Date.parse(latest?.updated); return !isNaN(t)&&!isNaN(u)&&t>u; }
 function fmtSigned(v){ if(v==null||isNaN(v)) return '–'; const x=Math.round(v*10)/10; return (x>0?'+':x<0?'−':'')+dec(Math.abs(x)); }
 function repOf(key){ const r=latest?.places?.[key]?.rep; if(!r||typeof r!=='object') return null;
@@ -1347,7 +1383,7 @@ let mruns=null, mrunsSub=false;
 function loadMruns(){ if(mrunsSub) return; mrunsSub=true;
   (async()=>{ const db=await PowData.use(); if(!db){ mruns=[]; return; }
     db.collection('mruns').orderBy('end','desc').limit(10).onSnapshot(s=>{ mruns=s.docs.map(d=>d.data()); renderDetail(); }, ()=>{ mruns=[]; renderDetail(); }); })(); }
-function blockLab(t){ const d=new Date(t); const f=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',hour:'2-digit',hour12:false}).formatToParts(d);
+function blockLab(t){ const d=new Date(t); const f=dtf(LOC(),{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',hour:'2-digit',hour12:false}).formatToParts(d);
   const g=k=>f.find(x=>x.type===k)?.value||''; const hr=+g('hour'); return [`${g('weekday').replace('.','')} ${g('day')}`, hr>=5&&hr<17? L('dag','day'):L('natt','night')]; }
 function renderTrend(body,key){
   if(!latest?.places?.[key]?.om) return; loadMruns();
@@ -1389,7 +1425,11 @@ function mcFit(P){ // P: [{x,y,v}] i km. Løser for vekter + plan; null om punkt
     if(piv!==c){ for(let k=0;k<m;k++){ const t=A[c*m+k]; A[c*m+k]=A[piv*m+k]; A[piv*m+k]=t; } const t=b[c]; b[c]=b[piv]; b[piv]=t; }
     for(let r=c+1;r<m;r++){ const f=A[r*m+c]/A[c*m+c]; if(!f) continue; for(let k=c;k<m;k++) A[r*m+k]-=f*A[c*m+k]; b[r]-=f*b[c]; } }
   const w=new Float64Array(m); for(let r=m-1;r>=0;r--){ let t=b[r]; for(let k=r+1;k<m;k++) t-=A[r*m+k]*w[k]; w[r]=t/A[r*m+r]; }
-  return (x,y)=>{ let v=w[n]+w[n+1]*x/s+w[n+2]*y/s; for(let i=0;i<n;i++) v+=w[i]*G(Math.hypot(x-P[i].x,y-P[i].y)); return v; };
+  // Flaten regnes ut titusenvis av ganger per bilde, så kjernen (den samme som G over) skrives rett inn her med koordinatene i egne tabeller
+  const PX=Float64Array.from(P,q=>q.x), PY=Float64Array.from(P,q=>q.y);
+  if(!TENSION_KM) return (x,y)=>{ let v=w[n]+w[n+1]*x/s+w[n+2]*y/s; for(let i=0;i<n;i++){ const dx=x-PX[i], dy=y-PY[i], r=Math.sqrt(dx*dx+dy*dy); v+=w[i]*(r>1e-9? r*r*Math.log(r) : 0); } return v; };
+  const p=1/TENSION_KM, g0=Math.LN2-0.5772156649;
+  return (x,y)=>{ let v=w[n]+w[n+1]*x/s+w[n+2]*y/s; for(let i=0;i<n;i++){ const dx=x-PX[i], dy=y-PY[i], q=p*Math.sqrt(dx*dx+dy*dy); v+=w[i]*(q>1e-9? besselK0(q)+Math.log(q) : g0); } return v; };
 }
 function delaunay(P){ // Bowyer–Watson. P: [{x,y}] -> [[i,j,k],…]
   const n=P.length; if(n<3) return [];
@@ -1408,17 +1448,30 @@ function delaunay(P){ // Bowyer–Watson. P: [{x,y}] -> [[i,j,k],…]
 function mergeClose(P,km){ const out=[]; for(const p of P){ const q=out.find(o=>Math.hypot(o.x-p.x,o.y-p.y)<km); if(q){ q.v=(q.v*q.n+p.v)/(q.n+1); q.n++; } else out.push({...p,n:1}); } return out; }
 function segDist(x,y,a,b){ const ex=b.x-a.x, ey=b.y-a.y, L=ex*ex+ey*ey; let t=L?((x-a.x)*ex+(y-a.y)*ey)/L:0; t=t<0?0:t>1?1:t; return Math.hypot(x-a.x-t*ex,y-a.y-t*ey); }
 let HV={k:1,x:0,y:0}, HEAT_PTS=null, heatT=0; // utsnittet varmekartet sist ble tegnet for
+const HEAT2D={key:'', img:null, want:'', shown:false}; // det flate kartets varmekart: nøkkel og bilde for det som er regnet ut, og om det står på lerretet
 function positionHeat(){ const sc=$('mapbox').clientWidth/W, s=ZK/HV.k;
   cv.style.transform= (Math.abs(s-1)<1e-9 && Math.abs(HV.x-ZX)<1e-9 && Math.abs(HV.y-ZY)<1e-9)? '' : `translate(${(HV.x-ZX)*ZK*sc}px,${(HV.y-ZY)*ZK*sc}px) scale(${s})`; }
+// Det flate kartet: flaten regnes ut i bakgrunnen (heatAsk) og tegnes når den er klar. Til da står det forrige bildet.
 function drawHeat(pts){
-  HEAT_PTS=pts; if(labHeatHook(pts)) return; HV={k:ZK,x:ZX,y:ZY}; positionHeat();
-  const r={width:cv.offsetWidth,height:cv.offsetHeight}; const dpr=Math.min(2,window.devicePixelRatio||1);
-  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); ctx.clearRect(0,0,cv.width,cv.height);
-  const off=heatOff(pts,r.width); if(!off) return;
-  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(off,0,0,cv.width,cv.height);
+  HEAT_PTS=pts; if(labHeatHook(pts)) return;
+  if(T3.on) return; // det flate kartet er skjult i 3D og tegnes når man går tilbake til det
+  const width=cv.offsetWidth, view={k:ZK,x:ZX,y:ZY}, key=heatKey(pts,width,view);
+  if(key===HEAT2D.key){ HEAT2D.want=''; if(!HEAT2D.shown) heat2dPaint(HEAT2D.img,view); return; }
+  if(!HEAT2D.shown) ctx.clearRect(0,0,cv.width,cv.height); // står det et bilde fra avspillingen, skal det ikke bli stående
+  if(key===HEAT2D.want) return; HEAT2D.want=key;
+  heatAsk('2d',heatJob(pts,width,view),r=>{ if(HEAT2D.want!==key) return; HEAT2D.want=''; HEAT2D.key=key; HEAT2D.img=r? heatCanvas(r) : null; HEAT2D.shown=false;
+    if(!LAB.anim&&!T3.on) heat2dPaint(HEAT2D.img,view); });
 }
-// Varmekartet for utsnittet som vises nå, som et bilde (brukes også til bildene i avspillingen)
-function heatOff(pts,width){ const r={width};
+function heat2dPaint(img,view){ HV=view; positionHeat(); const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(cv.offsetWidth*dpr); cv.height=Math.round(cv.offsetHeight*dpr); ctx.clearRect(0,0,cv.width,cv.height);
+  if(img){ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(img,0,0,cv.width,cv.height); } HEAT2D.shown=true; }
+// Hva et varmekart avhenger av: punktene og verdiene, bildebredden, utsnittet, fargeskalaen og fargene
+function heatKey(pts,width,view){ return [width,view.k,view.x,view.y,SCMAX,LAB.pal,pts.map(p=>p.lat+' '+p.lon+' '+p.v).join(',')].join('|'); }
+function heatJob(pts,width,view,sc){ return {pts:pts.map(p=>({lat:p.lat,lon:p.lon,v:p.v})), width, zx:view.x, zy:view.y, zk:view.k, sc:sc??SCMAX, stops:STOPS.map(([v,c])=>[v,c.slice()])}; }
+function heatCanvas(r){ const c=document.createElement('canvas'); c.width=r.gw; c.height=r.gh; c.getContext('2d').putImageData(new ImageData(r.data,r.gw,r.gh),0,0); return c; }
+// Varmekartet for utsnittet (zx, zy, zk) som RGBA-piksler, med fargeskalaen sc og fargene stops (som i rampColor).
+// Bruker verken siden eller globale innstillinger, så det kan regnes ut i en egen tråd.
+function heatCore(pts,width,zx,zy,zk,sc,stops){
   const P=mergeClose(pts.map(p=>({x:px(p.lon)*KM_PER_U,y:py(p.lat)*KM_PER_U,v:p.v})),2); if(!P.length) return null;
   // Flaten regnes i log-rom, log(1+cm), slik man gjør med skjeve data som nedbør. I vanlige cm svinger minimum curvature
   // under null ved siden av en kraftig topp (det ga et gjennomsiktig hull øst for Kanin); i log-rom skjer ikke det,
@@ -1433,25 +1486,54 @@ function heatOff(pts,width){ const r={width};
   for(const [a,b,c] of T) for(const [u,v] of [[a,b],[b,c],[c,a]]) E.get(u<v?u+','+v:v+','+u).n++;
   const rim=[...E.values()].filter(e=>e.n<2), linked=new Set([...E.values()].flatMap(e=>[e.u,e.v])), lone=P.filter((p,i)=>!linked.has(i));
   // Rutenettet dekker bare utsnittet som vises (hele kartet når det ikke er zoomet)
-  const ox=ZX*KM_PER_U, oy=ZY*KM_PER_U, gw=Math.max(200,Math.round(r.width/3)), gh=Math.round(gw*H/W), kx=W/ZK*KM_PER_U/gw, ky=H/ZK*KM_PER_U/gh;
-  const mk=document.createElement('canvas'); mk.width=gw; mk.height=gh; const m=mk.getContext('2d'); m.fillStyle='#000';
-  for(const [a,b,c] of T){ m.beginPath(); m.moveTo((P[a].x-ox)/kx,(P[a].y-oy)/ky); m.lineTo((P[b].x-ox)/kx,(P[b].y-oy)/ky); m.lineTo((P[c].x-ox)/kx,(P[c].y-oy)/ky); m.closePath(); m.fill(); }
-  const inside=m.getImageData(0,0,gw,gh).data;
+  const ox=zx*KM_PER_U, oy=zy*KM_PER_U, gw=Math.max(200,Math.round(width/3)), gh=Math.round(gw*H/W), kx=W/zk*KM_PER_U/gw, ky=H/zk*KM_PER_U/gh;
+  // Ruter med midtpunktet inne i en av trekantene
+  const inside=new Uint8Array(gw*gh);
+  for(const [a,b,c] of T){ const x0=(P[a].x-ox)/kx, y0=(P[a].y-oy)/ky, x1=(P[b].x-ox)/kx, y1=(P[b].y-oy)/ky, x2=(P[c].x-ox)/kx, y2=(P[c].y-oy)/ky;
+    const ar=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0); if(!(Math.abs(ar)>1e-12)) continue; const sg=ar>0?1:-1;
+    const i0=Math.max(0,Math.floor(Math.min(x0,x1,x2)-.5)), i1=Math.min(gw-1,Math.ceil(Math.max(x0,x1,x2)-.5)), j0=Math.max(0,Math.floor(Math.min(y0,y1,y2)-.5)), j1=Math.min(gh-1,Math.ceil(Math.max(y0,y1,y2)-.5));
+    for(let j=j0;j<=j1;j++){ const Y=j+.5; for(let i=i0;i<=i1;i++){ const X=i+.5;
+      if(sg*((x1-x0)*(Y-y0)-(y1-y0)*(X-x0))>=0&&sg*((x2-x1)*(Y-y1)-(y2-y1)*(X-x1))>=0&&sg*((x0-x2)*(Y-y2)-(y0-y2)*(X-x2))>=0) inside[j*gw+i]=1; } } }
   const S=2, cw=Math.floor(gw/S)+2, ch=Math.floor(gh/S)+2, VC=new Float32Array(cw*ch).fill(NaN); // flaten regnes ut i annenhver rute og interpoleres imellom
   const vAt=(ci,cj)=>{ const k=cj*cw+ci; let v=VC[k]; if(v!==v) v=VC[k]=val(ox+(ci*S+.5)*kx,oy+(cj*S+.5)*ky); return v; };
-  const off=document.createElement('canvas'); off.width=gw; off.height=gh; const o=off.getContext('2d'); const img=o.createImageData(gw,gh);
-  for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
-    const idx=(j*gw+i)*4, x=ox+(i+.5)*kx, y=oy+(j+.5)*ky; let f=1;
-    if(inside[idx+3]<128){ let d=Infinity; // utenfor: avstand til nærmeste ytterkant mellom naboer, eller til et punkt uten naboer
-      for(const e of rim){ const q=segDist(x,y,P[e.u],P[e.v]); if(q<d) d=q; }
-      for(const p of lone){ const q=Math.hypot(x-p.x,y-p.y); if(q<d) d=q; }
-      if(d>=EDGE_KM) continue; const t=d/EDGE_KM; f=(1-t*t)**3; } // myk overgang ut mot kanten
-    const fi=i/S, fj=j/S, i0=fi|0, j0=fj|0, tx=fi-i0, ty=fj-j0;
-    const c=rampColor((vAt(i0,j0)*(1-tx)+vAt(i0+1,j0)*tx)*(1-ty)+(vAt(i0,j0+1)*(1-tx)+vAt(i0+1,j0+1)*tx)*ty);
-    img.data[idx]=c[0]; img.data[idx+1]=c[1]; img.data[idx+2]=c[2]; img.data[idx+3]=Math.round(255*c[3]*f);
-  }
-  o.putImageData(img,0,0); return off;
+  // Utenfor trekantene tones fargen ut med avstanden til nærmeste ytterkant mellom naboer, eller til et punkt uten naboer.
+  // For hver blokk på 16 × 16 ruter tas bare kantene med som kan ligge nærmere enn EDGE_KM; de andre kan ikke gi den korteste avstanden.
+  const segs=rim.map(e=>[P[e.u],P[e.v]]).concat(lone.map(p=>[p,p])), BS=16, lim=EDGE_KM+Math.hypot(BS*kx,BS*ky)/2+1;
+  const img=new Uint8ClampedArray(gw*gh*4), last=stops.length-1;
+  for(let bj=0;bj<gh;bj+=BS) for(let bi=0;bi<gw;bi+=BS){
+    const bx=ox+(bi+BS/2)*kx, by=oy+(bj+BS/2)*ky, near=segs.filter(([a,b])=>segDist(bx,by,a,b)<lim);
+    for(let j=bj;j<Math.min(gh,bj+BS);j++) for(let i=bi;i<Math.min(gw,bi+BS);i++){
+      const x=ox+(i+.5)*kx, y=oy+(j+.5)*ky; let f=1;
+      if(!inside[j*gw+i]){ let d=Infinity; for(const [a,b] of near){ const q=segDist(x,y,a,b); if(q<d) d=q; }
+        if(d>=EDGE_KM) continue; const t=d/EDGE_KM; f=(1-t*t)**3; } // myk overgang ut mot kanten
+      const fi=i/S, fj=j/S, i0=fi|0, j0=fj|0, tx=fi-i0, ty=fj-j0;
+      let v=(vAt(i0,j0)*(1-tx)+vAt(i0+1,j0)*tx)*(1-ty)+(vAt(i0,j0+1)*(1-tx)+vAt(i0+1,j0+1)*tx)*ty;
+      // fargen regnes som i rampColor
+      let z=null, k=1, t=0; if(v>0){ v=v*60/sc; while(k<=last&&!(v<=stops[k][0])) k++; if(k<=last) t=(v-stops[k-1][0])/(stops[k][0]-stops[k-1][0]); else z=stops[last][1]; } else z=stops[0][1];
+      const idx=(j*gw+i)*4;
+      if(z){ img[idx]=z[0]; img[idx+1]=z[1]; img[idx+2]=z[2]; img[idx+3]=Math.round(255*z[3]*f); }
+      else { const ca=stops[k-1][1], cb=stops[k][1]; img[idx]=ca[0]+(cb[0]-ca[0])*t; img[idx+1]=ca[1]+(cb[1]-ca[1])*t; img[idx+2]=ca[2]+(cb[2]-ca[2])*t; img[idx+3]=Math.round(255*(ca[3]+(cb[3]-ca[3])*t)*f); } } }
+  return {gw,gh,data:img};
 }
+/* Varmekartene regnes ut i en egen tråd (Web Worker) med de samme funksjonene, så kartet ikke fryser mens flaten regnes.
+   Kan tråden ikke startes, regnes de her i stedet. For hver kanal ('2d', '3d', 'anim') brukes bare svaret på den siste forespørselen. */
+const HW={w:null, dead:false, n:0, job:new Map(), busy:{}, next:{}};
+function heatWorker(){ if(HW.w||HW.dead) return HW.w;
+  try{ const src=[`const L0=${L0},B1=${B1},C=${C},K=${K},W=${W},H=${H},EDGE_KM=${EDGE_KM},LINK_KM=${LINK_KM},KM_PER_U=${KM_PER_U},TENSION_KM=${TENSION_KM};`,
+      'const px=lon=>(lon-L0)*C*K, py=lat=>(B1-lat)*K;', besselK0, mcKernel, mcFit, delaunay, mergeClose, segDist, heatCore,
+      'onmessage=e=>{ const q=e.data; let r=null; try{ r=heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.sc,q.stops); }catch(err){ postMessage({id:q.id,err:1}); return; } postMessage({id:q.id,r},r?[r.data.buffer]:[]); };'].join('\n');
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})), w=new Worker(url);
+    w.onmessage=e=>{ const m=e.data, j=HW.job.get(m.id); if(!j) return; HW.job.delete(m.id); heatDone(j, m.err? heatNow(j.q) : m.r); };
+    w.onerror=e=>{ try{ e.preventDefault(); }catch(_){} HW.dead=true; HW.w=null; try{ w.terminate(); }catch(_){} const js=[...HW.job.values()]; HW.job.clear(); js.forEach(j=>heatDone(j,heatNow(j.q))); };
+    HW.w=w; setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){ HW.dead=true; HW.w=null; }
+  return HW.w; }
+function heatNow(q){ try{ return heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.sc,q.stops); }catch(e){ return null; } }
+function heatAsk(ch,q,cb){ HW.next[ch]={ch,q,cb}; heatPump(ch); }
+function heatPump(ch){ if(HW.busy[ch]||!HW.next[ch]) return; const j=HW.next[ch]; HW.next[ch]=null; HW.busy[ch]=true; j.q.id=++HW.n;
+  const w=heatWorker(); if(w){ HW.job.set(j.q.id,j); try{ w.postMessage(j.q); return; }catch(e){ HW.job.delete(j.q.id); } }
+  setTimeout(()=>heatDone(j,heatNow(j.q)),0); }
+function heatDone(j,r){ HW.busy[j.ch]=false; if(!HW.next[j.ch]) j.cb(r); heatPump(j.ch); }
 const NS='http://www.w3.org/2000/svg';
 function el(tag,attrs,txt){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(txt!=null) e.textContent=txt; return e; }
 /* ---- zoom og panorering: de største stedene vises først, flere kommer frem når man zoomer inn ---- */
@@ -1655,7 +1737,9 @@ function render(keepHeat){
   renderDetail();
   labAfterRender(vals,fut,h);
 }
-let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>render(),150);});
+// Kartet tegnes på nytt bare når bredden endres. På mobil endres høyden hver gang adresselinjen glir inn eller ut mens man ruller,
+// og da trengs ingen ny tegning.
+let rt, rw=$('mapbox').clientWidth; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ const w=$('mapbox').clientWidth; if(w===rw) return; rw=w; render(); },150); });
 labInit();
 applyLang();
 render();

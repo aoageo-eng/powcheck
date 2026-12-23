@@ -10,6 +10,11 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
 ## Slik henger det sammen
 
 - `index.html` er hele kartet. Det leser dataene i `data/` og ser etter nye data hvert femte minutt.
+  Snøfargene (varmekartet) regnes ut i en egen tråd i nettleseren (Web Worker) med de samme funksjonene og det samme
+  resultatet som før, så siden ikke fryser mens flaten regnes. 3D-kartet (three.js i `assets/three/`) tegner hvert bilde
+  mens kameraet beveger seg og rundt 30 bilder i sekundet når bare snøfnuggene faller, og senker oppløsningen selv når
+  bildene kommer for sjelden. Uten grafikkort (bare programvaretegning) starter siden med det flate kartet, men 3D kan
+  velges. Kartet tegnes på nytt når bredden endres, ikke når bare høyden gjør det (adresselinjen på mobil).
 - `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Rett etter at
   skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit.
   (Appen «Snøkart Alpene» på claude.ai var forløperen til PowCheck og oppdateres ikke lenger.)
