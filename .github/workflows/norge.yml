@@ -34,9 +34,11 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           cd repo
+          git config user.name "PowCheck"  # settes i klonen, for rebase lager committen på nytt og trenger dem også
+          git config user.email "noreply@anolageo.com"
           python3 tools/norge_fetch.py data/norge
           git add data/norge
-          git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Snødata Norge $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git commit -q -m "Snødata Norge $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3 4 5; do
             if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
                && git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then exit 0; fi
@@ -55,9 +57,11 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           cd repo
+          git config user.name "PowCheck"  # settes i klonen, for rebase lager committen på nytt og trenger dem også
+          git config user.email "noreply@anolageo.com"
           python3 tools/vaer_fetch.py data
           git add data/norge/vaer.json data/vaer.json
-          git -c user.name="PowCheck" -c user.email="noreply@anolageo.com" commit -q -m "Vind og temperatur $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git commit -q -m "Vind og temperatur $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3 4 5; do
             if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
                && git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then exit 0; fi
