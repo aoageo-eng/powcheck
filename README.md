@@ -77,8 +77,9 @@ maskin. Skriptet er ikke med i kontrollsummene til de planlagte oppdateringene.
   regioner, 21.–23. desember) og ett trinn over i de to andre. På Gaustatoppen stemte den med yr 23. desember, men på en
   utsatt topp som Juvvasshøe hadde yr omtrent det dobbelte.
 - For Norge har blokkene med nedbør også frysenivået (`fl`), vektet etter når nedbøren kommer. Stedskortet setter
-  regngrensen 100 m under det. Kontrollert 23. desember 2026 mot åtte varsler hos Varsom, der regngrensen i snitt lå
-  105 m under dette frysenivået. På Alpe-siden kommer frysenivået fra snow-forecast.com, og grensen ligger 300 m under.
+  regngrensen 100 m under det. Avstanden er satt ut fra åtte varsler hos Varsom 23. desember 2026, der regngrensen i snitt
+  lå 105 m under dette frysenivået, og er ikke kontrollert mot andre varsler ennå. På Alpe-siden kommer frysenivået fra
+  snow-forecast.com, og grensen ligger 300 m under.
 - `assets/vaer.js` er felles for begge sidene. Den tegner vindpilene på Norge-kartet (bryteren «Vind») og lager notisen på
   hvert sted om hva vinden og temperaturen betyr for snøen. Grensene og kildene for dem står øverst i filen.
 
