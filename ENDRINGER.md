@@ -1,0 +1,62 @@
+# Endringslogg
+
+Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kveld er ikke med. Koden i parentes er
+commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
+her når de gjøres (se `CLAUDE.md`).
+
+## 23. desember 2026
+
+- **Norge, stedskort:** Et klikk på et sted åpner et kort rett under kartet, på PC ved siden av det, med varselet, bunn og
+  topp, hvor høyt det kan regne, vind og temperatur og snøen per 12 timer. Listen «Mest snø» er tatt bort. (64f9883)
+- **Norge, vind:** Bryteren «Vind» viser vindpiler på kartet. (2e64cf3)
+- **Norge og Alpene, vind og temperatur:** Hvert sted har en kort notis om hva vinden og temperaturen betyr for snøen.
+  (2e64cf3, 88459e5)
+- **Jobben for Norge:** Rettet en feil som kunne stoppe publiseringen når main var endret i mellomtiden. (251b890)
+- **Alle sidene:** Besøkstall med Cloudflare Web Analytics. (b2d5934)
+- **Kraton:** Troppevekst, inntekter, allianser med utløp, atomvåpen og WASD. (15fa858)
+
+## 22. desember 2026
+
+- **Kartene:** Stedsnavn med samme størrelse uansett zoom, og større byer er navngitt. (211d8a3)
+- **Kraton:** Nytt spill på powcheck.no/game. (5ca1efc)
+
+## 20. desember 2026
+
+- **Alpene:** Kartet i 3D, søk etter skisted, «Se snøen komme» og regnfare i lavere terreng. (1d4a8a8)
+
+## 18. desember 2026
+
+- **Alpene og Norge:** Kompakt oppsett på mobil. (6bc6037)
+
+## 17. desember 2026
+
+- **Norge:** Nytt snøkart på powcheck.no/norge med 49 skisentre og toppturområder, og faner for Alpene og Norge. (4ce7bde,
+  209d3fc)
+- **Snøskred:** Boks under kartet og lenke til riktig varslingstjeneste for hvert sted. (4ce7bde, b14d10b)
+- **«Meldt mot kom»:** Database med varslene for døgn 1–14, nysnøanslag, statistikk per land og nedlasting som CSV. (c0691b8)
+  Skriptene som fyller databasen, ble satt tilbake samme kveld i påvente av nye kontrollsummer. (99ba0bf)
+
+## 16. desember 2026
+
+- **Alpene:** Høydepunktene nevner bare snø som betyr noe. (3c0ad7a)
+
+## 15. desember 2026
+
+- **«Meldt mot kom»:** Ny side som sammenligner varslene med målt snødybde, og et arkiv over alle kjøringene. (dc11b56,
+  0e18d1e)
+- **Alpene:** Høydepunktene øverst, valgbar fargeskala og zoom med musehjul eller klyp. (03bd058, e9d297c)
+- **Data:** Modelldataene hentes med Open-Meteos betalte nøkkel, og oppdateringsskriptet er flyttet inn i repoet. (c10042f,
+  bdb5706)
+
+## 9. desember 2026
+
+- **Domene:** Siden flyttet til powcheck.no. (9278db4)
+
+## 7. desember 2026
+
+- **Data:** Reservehenting fra Open-Meteo via GitHub. (737d031)
+- **Alpene:** Valgfri grense for hvor mange modeller som er enige. (c2184bd)
+
+## 6. desember 2026
+
+- Første versjon av PowCheck, med snøkart for Alpene. (065dc98)

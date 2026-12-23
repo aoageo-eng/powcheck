@@ -5,6 +5,8 @@ Siden ligger på https://powcheck.no (Alpene) og https://powcheck.no/norge/ (Nor
 Fanene øverst bytter mellom Alpene og Norge. Felles stiler for fanene, snøskredboksen og bunnteksten ligger i
 `assets/site.css`.
 
+Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre noe, i `CLAUDE.md`.
+
 ## Slik henger det sammen
 
 - `index.html` er hele kartet. Det leser dataene i `data/` og ser etter nye data hvert femte minutt.
