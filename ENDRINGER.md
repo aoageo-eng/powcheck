@@ -6,6 +6,10 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 24. desember 2026
 
+- **Alpene og Norge, «Vis spredning»:** Spredning er nå en avkryssing ved siden av kilden, med en merknad over kartet når den
+  er på. Hvert sted får ett tall fra 0 og oppover: høyeste minus laveste valgte modell. Erstatter pluss og minus fra
+  medianen, som lå ute tidligere samme dag. (b1275d4)
+- **Alpene og Norge, kartskrift:** Navn og tall på kartene, også i 3D, har fått skriften Alegreya Sans. (b1275d4)
 - **Alpene og Norge, PowCheck-varsel:** Klargjort, men ikke slått på: knapp ved hvert sted for varsel på e-post når det er
   varslet en valgt mengde nysnø innen et valgt antall døgn. Tjenesten som sender, er testet, men ikke satt opp på webhotellet.
   `?sted=` i adressen åpner et sted.
