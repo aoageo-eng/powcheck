@@ -2,7 +2,9 @@
 // PowCheck-varsel: tar imot skjemaet fra powcheck.no (POST) og viser sidene bak lenkene i e-postene (?b= bekreft, ?s= se og slett).
 // En lenke endrer ingenting før brukeren trykker på knappen, fordi e-postfiltre ofte åpner lenker på egen hånd.
 declare(strict_types=1);
-require dirname(__DIR__) . '/varsel-privat/lib.php';
+// varsel-privat/ skal ligge utenfor webmappen. Den letes opp i mappene over denne, opptil fire nivåer opp
+for ($m = __DIR__, $i = 0; $i < 4; $i++) { $m = dirname($m); if (@is_file("$m/varsel-privat/lib.php")) break; }
+require "$m/varsel-privat/lib.php";
 header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 

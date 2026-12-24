@@ -2,14 +2,17 @@
 
 Webhotellet Small holder: PHP, én MySQL-database, cron, underdomener, SSL og e-post.
 
-1. **Webhotell.** Bestill Small i Flux. Behold DNS-postene til nettsiden: A-postene 185.199.108.153, 185.199.109.153,
-   185.199.110.153 og 185.199.111.153, og CNAME `www` → `aoageo-eng.github.io`. Endres de, forsvinner powcheck.no.
-2. **E-post.** Opprett `noreply@powcheck.no`, og helst også `contact@powcheck.no`, som svar går til. Legg inn MX, SPF, DKIM og
-   DMARC som Gigahost oppgir. Uten SPF og DKIM havner varslene lett i søppelposten.
-3. **Underdomene.** Opprett `varsel.powcheck.no` på webhotellet med SSL.
-4. **Database.** Opprett en MySQL-database med egen bruker. Tabellene lages av seg selv.
-5. **Filer.** Innholdet i `varsel/` skal ligge i webmappen til `varsel.powcheck.no`. Mappen `varsel-privat/` skal ligge ved siden
-   av webmappen, ikke inni den. Er webmappen satt opp annerledes, må stien øverst i `index.php` rettes.
+1. **Webhotell.** Bestill Small i Flux.
+2. **Domene.** Webhotell → Domener → Legg til domene → powcheck.no. **Fjern haken «Oppdater DNS-oppføringene automatisk».** Med
+   haken på erstatter Flux A-postene for `@` og `www`, og da forsvinner nettsiden. Dialogen viser postene; legg inn bare disse for
+   hånd under DNS: `MX`, `A` for `mail` og `smtp`, SPF (`TXT` på roten), DKIM og DMARC. Ikke rør A-postene 185.199.108.153,
+   185.199.109.153, 185.199.110.153 og 185.199.111.153, eller CNAME `www` → `aoageo-eng.github.io`.
+3. **Underdomene.** Under Domener: velg powcheck.no øverst og opprett underdomenet `varsel`. Legg inn en `A`-post for `varsel` til
+   IP-adressen til webhotellet hvis den ikke kommer av seg selv, og slå på SSL for det.
+4. **E-post og database.** E-post: opprett `noreply@powcheck.no` og helst `contact@powcheck.no`. Databaser → Opprett database: velg navn
+   og passord. Brukernavnet blir det samme som databasenavnet, og verten er `localhost`. Tabellene lages av seg selv.
+5. **Filer.** Innholdet i `varsel/` skal ligge i mappen til underdomenet. Mappen `varsel-privat/` skal ligge høyere opp, helst utenfor
+   `public_html`; `index.php` finner den opptil fire nivåer opp.
 6. **Innstillinger.** Kopier `varsel-privat/config.eksempel.php` til `config.php` samme sted og fyll inn. Filen skal aldri inn i repoet.
 7. **Cron.** Hvert 15. minutt: `php /full/sti/til/varsel-privat/send.php`
 8. **Prøv.** Sett `API` i `assets/varsel.js` til `https://varsel.powcheck.no/`, øk `?v=` på begge sidene, og lag et varsel til deg
