@@ -167,7 +167,7 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
 .side .pick{margin:0;padding:13px 16px 11px;background:var(--panel);border:1px solid var(--line)}
 @media (max-width:560px){.pick{margin:8px 12px 0}}
 .pick .ph{display:flex;align-items:flex-start;gap:8px;min-width:0}
-.pick .pt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
+.pick .pt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
 .pick .pn{font-family:var(--f-display);font-size:21px;font-weight:600;line-height:1.15}
 .pick .pm{color:var(--quiet);font-size:12px}
 .pick .px{margin:-6px -6px 0 auto;flex:none;border:0;background:transparent;color:var(--quiet);font-size:15px;cursor:pointer;width:32px;height:32px;border-radius:8px}
@@ -414,6 +414,7 @@ select.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </div>
 
 <script src="../assets/vaer.js?v=2"></script>
+<script src="../assets/varsel.js?v=1"></script>
 <script>
 /* PowCheck Norge. Dataene lages av tools/norge_fetch.py og tools/vaer_fetch.py (GitHub Actions) kl. 07:30 og 19:05 og ligger i data/norge/. */
 try { if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed'); } catch (e) {}
@@ -617,11 +618,13 @@ function weekBars(key,r){ const p=latest.places[key], N=14, one=r?.src?.startsWi
     if(i===peak&&v>=1) svg.append(el('text',{x:(x+bw/2).toFixed(1),y:Math.max(9,y-(k?.lvl? 13 : 3)).toFixed(1),'text-anchor':'middle',class:'bpeak'},fmtCm(v))); });
   const w=document.createElement('div'), cap=document.createElement('div'); w.className='pchart'; cap.className='pcap';
   cap.textContent=L(`${days[0].toUpperCase()+days.slice(1)}, cm per 12 timer · ${lab} · til sammen ${fmtCm(tot)} cm`,`${days[0].toUpperCase()+days.slice(1)}, cm per 12 hours · ${lab} · ${fmtCm(tot)} cm in total`); w.append(cap,svg); return w; }
+// Knappen for varsel på e-post (assets/varsel.js)
+function varselKnapp(P,liten){ return typeof Varsel==='undefined'? '' : Varsel.knapp({key:P[0],navn:P[1],omrade:'norge',lang:LANG,blokker:latest?.places?.[P[0]]?.b,liten}); }
 function renderPick(vals){ const box=$('pick'), key=state.sel, P=key&&PL[key], slot=$(WIDE.matches? 'pick-side' : 'pick-map'); if(box.parentNode!==slot) slot.append(box);
   $('pickhint').hidden=!!P; if(!P||!latest){ box.hidden=true; box.replaceChildren(); return; }
   const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }, r=vals[key], h=hNow(), H=HTS[key], t0=Date.parse(latest.t0);
   const head=mk('div','ph'), tt=mk('div','pt'), x=mk('button','px','✕'); x.type='button'; x.setAttribute('aria-label',L('Lukk','Close')); x.onclick=()=>{ state.sel=null; render(true); };
-  tt.append(mk('b','pn',P[1]),mk('span','pm',[P[6],typLab(P[2]).toLowerCase(),H? L(`${H[0]}–${H[1]} moh.`,`${H[0]}–${H[1].toLocaleString('en-GB')} m`) : L(`skiterreng rundt ${moh(P[5])}`,`ski terrain around ${moh(P[5])}`)].join(' · '))); head.append(tt,x);
+  tt.append(mk('b','pn',P[1]),mk('span','pm',[P[6],typLab(P[2]).toLowerCase(),H? L(`${H[0]}–${H[1]} moh.`,`${H[0]}–${H[1].toLocaleString('en-GB')} m`) : L(`skiterreng rundt ${moh(P[5])}`,`ski terrain around ${moh(P[5])}`)].join(' · '))); tt.firstChild.after(varselKnapp(P)); head.append(tt,x);
   const val=mk('div','pv'), spr=r?.src==='spr'; val.append(spr? L(`Fra medianen, ${per(h,fut())}: `,`From the median, ${per(h,fut())}: `) : fut()? L(`Varslet ${per(h,true)}: `,`Forecast ${per(h,true)}: `) : L(`${Per(h,false)}: `,`${Per(h,false)}: `),mk('b',null,spr? '' : r? `${fmtCm(r.v)} cm` : '–'));
   if(spr){ val.lastChild.append(...valNodes(valTxt(r),r,hSpan),' cm'); val.append(mk('span','ps',L(` · median ${fmtCm(r.med)}, modellene gir ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`,` · median ${fmtCm(r.med)}, the models give ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`))); }
   if(r&&!spr) val.append(mk('span','ps',` · ${srcText(r)}`)); box.replaceChildren(head,val);
@@ -867,7 +870,7 @@ function renderLists(vals){
   const showAgr=fut()&&state.src!=='eps'; $('thagr').textContent=showAgr? L(`Modeller ≥ ${state.agr} cm`,`Models ≥ ${state.agr} cm`) : ''; $('thagr').hidden=!showAgr;
   for(const {p,r} of list){ const tr=document.createElement('tr'); if(state.sel===p[0]) tr.className='sel';
     const td=(cls,txt)=>{ const c=document.createElement('td'); if(cls) c.className=cls; if(txt!=null) c.textContent=txt; tr.appendChild(c); return c; };
-    td('',p[1]); const ty=td('ty'); ty.innerHTML=symSvg(p[2])+' '; ty.append(typLab(p[2])); td('cc',p[6]); const nc=td('num'); if(r) nc.append(...valNodes(valTxt(r),r,hSpan)); else nc.textContent='–';
+    td('',p[1]).append(varselKnapp(p,true)); const ty=td('ty'); ty.innerHTML=symSvg(p[2])+' '; ty.append(typLab(p[2])); td('cc',p[6]); const nc=td('num'); if(r) nc.append(...valNodes(valTxt(r),r,hSpan)); else nc.textContent='–';
     if(showAgr){ const a=agreeTxt(p[0]), c=td('agr'); if(a){ const b=document.createElement('b'); b.textContent=a.n; c.append(b,`/${a.of}`); c.title=a.set.map(x=>`${MSHORT[x.m]} ${fmtCm(x.v)}`).join(' · '); } else c.textContent='–'; }
     tr.onclick=()=>{ state.sel=state.sel===p[0]?null:p[0]; render(true); if(state.sel) showPick(); };
     tb.appendChild(tr); }
@@ -943,6 +946,7 @@ async function check(){
   try{ const [a,b,c]=await Promise.all([getJson('latest.json',v),getJson('grid.json',v),getJson('vaer.json',v).catch(()=>null)]); latest=a; grid=b; wx=typeof Vaer!=='undefined'&&Vaer.ok(c,Date.parse(a?.t0))? c : null; buildGridIndex(); render(); }
   catch(e){ $('status').textContent=L('Feil ved lasting av data: ','Error loading data: ')+e.message; }
 }
+{ const k=typeof Varsel==='undefined'? null : Varsel.fraLenke(); if(k&&PL[k]) state.sel=k; }
 applyLang(); fillModelUi(); render(); check(); setInterval(check,5*60e3);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check(); });
 </script>

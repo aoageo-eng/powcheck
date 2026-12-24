@@ -6,6 +6,9 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 24. desember 2026
 
+- **Alpene og Norge, PowCheck-varsel:** Klargjort, men ikke slått på: knapp ved hvert sted for varsel på e-post når det er
+  varslet en valgt mengde nysnø innen et valgt antall døgn. Tjenesten som sender, er testet, men ikke satt opp på webhotellet.
+  `?sted=` i adressen åpner et sted.
 - **Alpene og Norge, spredning:** «Spredning» viser nå hvor langt høyeste og laveste modell ligger fra medianen: varm farge
   og + for mer snø, kald farge og − for mindre. Kartflaten viser det største av de to avvikene, og tallene ved stedene viser
   begge. Før viste den bare forskjellen mellom høyeste og laveste modell. (3f2cc07)

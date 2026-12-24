@@ -44,3 +44,38 @@ details.avbox>ul{margin:0 16px 14px}
 .warrow.w0 path{stroke:var(--wind-soft)}
 .warrow path.wh{stroke:var(--panel);opacity:.9}
 @media print{.sitenav,.zoomctl,.windchk{display:none}}
+/* PowCheck-varsel: knappen ved stedene og skjemaet (assets/varsel.js) */
+.vbtn{display:inline-flex;align-items:center;gap:5px;flex:none;align-self:center;border:1px solid var(--line);background:var(--panel);color:var(--accent);border-radius:999px;padding:5px 11px 5px 8px;font:600 12.5px/1.2 var(--f-body);white-space:nowrap;cursor:pointer}
+.vbtn:hover{border-color:var(--accent)}
+.vbtn svg{width:14px;height:14px;fill:currentColor;flex:none}
+.vbtn.mini{position:relative;border:0;background:transparent;padding:2px;margin:-2px 0 -2px 5px;vertical-align:-2px;opacity:.75}
+.vbtn.mini::after{content:"";position:absolute;inset:-8px -9px}
+.vbtn.mini:hover{opacity:1}
+td:has(>.vbtn.mini){min-width:150px}
+.vdlg{border:1px solid var(--line);border-radius:16px;padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(15,20,27,.35)}
+.vdlg::backdrop{background:rgba(15,20,27,.5)}
+.vdlg form{display:grid;gap:14px;padding:18px 20px 20px;font-size:14px}
+.vdlg .vh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.vdlg .vk{font-size:12px;color:var(--quiet)}
+.vdlg h3{font-family:var(--f-display);font-size:26px;font-weight:600;line-height:1.1;margin:0;padding:0}
+.vdlg .vx{border:0;background:transparent;color:var(--quiet);font-size:16px;width:40px;height:40px;margin:-8px -10px 0 0;border-radius:8px;cursor:pointer}
+.vdlg .vr{display:grid;gap:6px}
+.vdlg label,.vdlg .vl{font-weight:600;font-size:13px}
+.vdlg input:not(.vhp){font:500 16px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 11px;min-width:0;width:100%;box-sizing:border-box}
+.vdlg .vcm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.vdlg .vcm input{width:76px}
+.vdlg .vchips{display:flex;flex-wrap:wrap;gap:6px}
+.vdlg .vhp{position:absolute;left:-9999px}
+.vdlg p{margin:0;line-height:1.45}
+.vdlg .vna{color:var(--quiet);font-size:13px}
+.vdlg .vsend{border:0;border-radius:10px;background:var(--accent);color:var(--panel);font:600 15px var(--f-body);padding:12px;cursor:pointer}
+.vdlg .vsend:disabled{opacity:.6}
+.vdlg .vmsg{font-size:13px}
+.vdlg .vmsg:empty{display:none}
+.vdlg .vmsg.feil{color:#c2272d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vdlg .vmsg.feil{color:#ff8f8f}}
+.vdlg .vok{font-size:15px}
+.vdlg .vpv{font-size:12.5px;color:var(--quiet)}
+.vdlg .vpv summary{cursor:pointer;color:var(--accent)}
+.vdlg .vpv p{margin-top:8px}
+.vdlg :is(button,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}

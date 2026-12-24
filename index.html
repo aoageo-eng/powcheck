@@ -317,6 +317,9 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
   .astamp{left:7px;top:6px;padding:4px 8px 5px}
   .astamp b{font-size:17px}
   .pick{margin:8px 12px 0}
+  .pick .ph{flex-wrap:wrap;gap:2px 8px}
+  .pick .pn{min-width:0;max-width:calc(100% - 160px)}
+  .pick .pm{order:3;flex-basis:100%}
 }
 </style>
 
@@ -543,6 +546,7 @@ const PowData = (() => {
 })();
 </script>
 <script src="assets/vaer.js?v=2"></script>
+<script src="assets/varsel.js?v=1"></script>
 <script>
 /* ---- Kart-lab (desember 2026): stedssøk under kartet, avspilling av snøen som kommer, regnrisiko i lavere
    terreng og en kaldere fargeskala. Bare funksjoner her; hovedskriptet kaller labInit() før første tegning. ---- */
@@ -650,13 +654,15 @@ function labWx(key,fut,h,r){ const t0=Date.parse(latest?.windowStart||latest?.up
   const om=latest.places?.[key]?.om||{}, med=(ids,i)=>median(ids.map(m=>om[m]?.[i]).filter(v=>v!=null).map(Number)), ms=state.sfut.startsWith('om:')? [state.sfut.slice(3)] : state.models;
   const snow=fut? [...Array(n)].map((_,i)=>med(ms,i)??med(Object.keys(om),i)) : back(0,n);
   return Vaer.note({data:wx,key,t0,h,fut,snow,total:r&&r.src!=='spr'&&!r.partial? r.v : null,before:back(fut?0:n,4),rain:false,gap:'\u202f',lang:LANG}); }
+// Knappen for varsel på e-post (assets/varsel.js)
+function varselKnapp(P,liten){ return typeof Varsel==='undefined'? '' : Varsel.knapp({key:P[0],navn:P[1],omrade:'alpene',lang:LANG,blokker:latest?.places?.[P[0]]?.om,liten}); }
 function labPick(vals,fut,h){ const box=$('pick'), key=state.sel, P=key&&PLACES.find(p=>p[0]===key);
   if(!P||!latest){ box.hidden=true; box.replaceChildren(); return; }
   const pl=latest.places?.[key]||{}, sf=pl.sf||{}, r=vals[key];
   const hTxt=LANG==='en'? (h<=24? `${h} h` : `${h/24} days`) : (h<24? `${h} t` : h===24? 'døgn' : `${h/24} døgn`);
   const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
   const head=mk('div','ph'), nm=mk('b','pn',P[1]), meta=mk('span','pm',[labCC(P[2]),sf.bot&&sf.top?`${labM(sf.bot)}–${labM(sf.top)} m`:null].filter(Boolean).join(' · '));
-  const x=mk('button','px','✕'); x.dataset.act='close'; x.setAttribute('aria-label',L('Lukk','Close')); head.append(nm,meta,x);
+  const x=mk('button','px','✕'); x.dataset.act='close'; x.setAttribute('aria-label',L('Lukk','Close')); head.append(nm,varselKnapp(P),meta,x);
   const val=mk('div','pv'); const spr=r?.src==='spr'; val.append(spr? L(`Fra medianen, neste ${hTxt}: `,`From the median, next ${hTxt}: `) : fut? L(`Varslet neste ${hTxt}: `,`Forecast next ${hTxt}: `) : L(`Siste ${hTxt}: `,`Last ${hTxt}: `), mk('b',null,r&&!spr? `${fmtCm(r.v)} cm`:spr? '' : '–'));
   if(spr){ val.lastChild.append(...valNodes(valTxt(r),r,hSpan),' cm'); val.append(mk('span','ps',L(` · median ${fmtCm(r.med)}, modellene gir ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`,` · median ${fmtCm(r.med)}, the models give ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`))); }
   else if(r&&r.src&&SRCT()[r.src]) val.append(mk('span','ps',` · ${SRCT()[r.src]}`));
@@ -1767,7 +1773,7 @@ function render(keepHeat){
       if(r.partial && r.src!=='mod') src+=L(' · dekker ikke hele perioden',' · does not cover the whole period'); }
     else if(!fut && pl?.obs?.station){ src=`${L('Ingen måling for perioden','No measurement for the period')} (${stn(pl.obs.station)})`; }
     tr.innerHTML=`<td></td><td class="cc"></td><td class="num"></td><td class="agr"></td><td class="src"></td><td></td><td></td>`;
-    tr.children[0].innerHTML = `<span class="sw" style="background:${c?css([c[0],c[1],c[2],Math.max(.15,c[3])]):'transparent'}"></span>`; tr.children[0].append(name); labRowIcon(tr.children[0],key,fut);
+    tr.children[0].innerHTML = `<span class="sw" style="background:${c?css([c[0],c[1],c[2],Math.max(.15,c[3])]):'transparent'}"></span>`; tr.children[0].append(name); tr.children[0].append(varselKnapp(P,true)); labRowIcon(tr.children[0],key,fut);
     tr.children[1].textContent=cc; if(r) tr.children[2].append(...valNodes(valTxt(r),r,hSpan)); else tr.children[2].textContent='–'; tr.children[4].textContent=src; fillAgree(tr.children[3],key,fut); tr.children[3].hidden=!fut; fillRepCam(tr,key); tb.appendChild(tr); }
   $('thval').textContent = sprOn()? L('cm fra medianen','cm from the median') : fut? L('cm varslet','cm forecast'):'cm';
   paintHeadline();
@@ -1777,6 +1783,7 @@ function render(keepHeat){
 // Kartet tegnes på nytt bare når bredden endres. På mobil endres høyden hver gang adresselinjen glir inn eller ut mens man ruller,
 // og da trengs ingen ny tegning.
 let rt, rw=$('mapbox').clientWidth; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ const w=$('mapbox').clientWidth; if(w===rw) return; rw=w; render(); },150); });
+{ const k=typeof Varsel==='undefined'? null : Varsel.fraLenke(); if(k&&PLACES.some(p=>p[0]===k)) state.sel=k; }
 labInit();
 applyLang();
 render();
