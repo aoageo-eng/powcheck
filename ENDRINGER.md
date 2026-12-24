@@ -4,6 +4,12 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 24. desember 2026
+
+- **Alpene og Norge, spredning:** «Spredning» viser nå hvor langt høyeste og laveste modell ligger fra medianen: varm farge
+  og + for mer snø, kald farge og − for mindre. Kartflaten viser det største av de to avvikene, og tallene ved stedene viser
+  begge. Før viste den bare forskjellen mellom høyeste og laveste modell. (3f2cc07)
+
 ## 23. desember 2026
 
 - **Alpene, 3D-kartet:** Mye raskere. Snøfargene regnes ut i bakgrunnen, så kartet fryser ikke lenger når du bytter
