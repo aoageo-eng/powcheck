@@ -30,9 +30,10 @@ details.avbox>ul{margin:0 16px 14px}
 .sitefoot a:hover{text-decoration:underline}
 .embed .sitenav,.embed .sitefoot{display:none}
 /* Notisen om vind og temperatur i stedskortene, og vindpilene (assets/vaer.js) */
-:root{--wind:#0f4c9c;--wind-soft:#5f86b8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wind:#9cc9ff;--wind-soft:#6f93bf}}
-:root[data-theme="dark"]{--wind:#9cc9ff;--wind-soft:#6f93bf}
+/* Pilen og fargen viser vindstyrken: --w0 under 5, --w1 5–9, --w2 10–14, --w3 15 m/s og mer. Fargene er holdt unna snøfargene (gult til rødt). */
+:root{--w0:#7b8794;--w1:#0a9bc4;--w2:#1746d1;--w3:#a312c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--w0:#8f9cab;--w1:#4fd3f7;--w2:#7f9dff;--w3:#f08bff}}
+:root[data-theme="dark"]{--w0:#8f9cab;--w1:#4fd3f7;--w2:#7f9dff;--w3:#f08bff}
 .wx{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--chip);color:var(--ink);font-size:13.5px;line-height:1.45}
 .wx svg{flex:none;margin-top:1px}
 .wxt{min-width:0;display:grid;gap:3px;max-width:78ch}
@@ -40,8 +41,10 @@ details.avbox>ul{margin:0 16px 14px}
 .wxf{color:var(--quiet);font-variant-numeric:tabular-nums}
 .wxf b{color:var(--ink);font-weight:600}
 .wx p{margin:0}
-.warrow path{fill:none;stroke:var(--wind);stroke-linecap:round;stroke-linejoin:round}
-.warrow.w0 path{stroke:var(--wind-soft)}
+.warrow path{fill:none;stroke:var(--w1);stroke-linecap:round;stroke-linejoin:round}
+.warrow.w0 path{stroke:var(--w0)}
+.warrow.w2 path{stroke:var(--w2)}
+.warrow.w3 path{stroke:var(--w3)}
 .warrow path.wh{stroke:var(--panel);opacity:.9}
 @media print{.sitenav,.zoomctl,.windchk{display:none}}
 /* PowCheck-varsel: knappen ved stedene og skjemaet (assets/varsel.js) */

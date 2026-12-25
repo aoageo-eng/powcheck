@@ -183,12 +183,12 @@ const Vaer = (() => {
   /* ---- tegning ---- */
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  const LEN = [11, 15, 19, 23], WID = [1.5, 2.1, 2.8, 3.6], HEAD = [3.4, 4.2, 5, 6]; // skaft, strek og pilhode etter vindstyrken
+  const LEN = [10, 12.5, 15, 18], WID = [1.2, 1.5, 1.9, 2.3], HEAD = [2.9, 3.4, 4, 4.6]; // skaft, strek og pilhode etter vindstyrken
   function shape(c, y) { // pil som peker nedover og ender i (0, y)
     const h = HEAD[c]; return `M0 ${y - LEN[c]}V${y - 0.4}M${-h * .82} ${y - h}L0 ${y}L${h * .82} ${y - h}`; }
   /* Pilen på kartet kommer inn mot stedet fra den kanten vinden kommer fra. u er kartenheter per skjermpiksel, turn meridiankonvergensen. */
   function arrow(x, y, u, wd, turn = 0) { const g = mk('g', {class: 'warrow w' + wd.c, transform: `translate(${x},${y}) rotate(${(wd.d - turn).toFixed(1)}) scale(${u})`});
-    const d = shape(wd.c, -8); g.append(mk('path', {d, class: 'wh', 'stroke-width': WID[wd.c] + 2.6}), mk('path', {d, 'stroke-width': WID[wd.c]})); return g; }
+    const d = shape(wd.c, -8); g.append(mk('path', {d, class: 'wh', 'stroke-width': WID[wd.c] + 2.2}), mk('path', {d, 'stroke-width': WID[wd.c]})); return g; }
   /* Flaten pilen dekker, i kartenheter, delt i ruter så skrå piler ikke sperrer mer enn de må */
   function arrowBoxes(x, y, u, wd, turn = 0) { const r = (wd.d - turn) * Math.PI / 180, s = Math.sin(r), k = -Math.cos(r), n = 3, out = [], m = HEAD[wd.c] * .7 * u;
     for (let i = 0; i <= n; i++) { const q = (8 + LEN[wd.c] * i / n) * u, a = x + s * q, b = y + k * q; out.push({x1: a - m, y1: b - m, x2: a + m, y2: b + m}); } return out; }

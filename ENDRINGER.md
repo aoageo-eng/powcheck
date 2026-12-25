@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 25. desember 2026
 
+- **Norge og Alpene, vindpiler:** Fargen viser nå vindstyrken: grå under 5 m/s, lyseblå 5–9, blå 10–14 og lilla fra 15. På
+  Norge-kartet står fargene i «Vind»-boksen. Pilene er også mindre og tynnere.
 - **Norge, varsel fra MET:** «Auto» bruker nå varselet fra Meteorologisk institutt, det samme som vises på Yr, for de 49 stedene
   så langt det rekker (9–10 døgn), og så modellmedianen. MET Norge kan også velges som kilde. Stedskortet viser både nedbør i mm
   og snø i cm, og overgangen fra snø til regn er gradvis mellom 0 og 2 °C. Hentes hver tredje time av den nye jobben `MET`. (0ec6868)
