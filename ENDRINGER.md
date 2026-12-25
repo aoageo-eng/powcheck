@@ -4,6 +4,10 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 25. desember 2026
+
+- **PowCheck-varsel, oppsett:** Innstillingsfilen er enklere å fylle ut, og nøkkelen som signerer lenkene, lages av seg selv.
+
 ## 24. desember 2026
 
 - **Alpene og Norge, «Vis spredning»:** Spredning er nå en avkryssing ved siden av kilden, med en merknad over kartet når den

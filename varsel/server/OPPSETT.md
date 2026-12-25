@@ -13,7 +13,8 @@ Webhotellet Small holder: PHP, én MySQL-database, cron, underdomener, SSL og e-
    og passord. Brukernavnet blir det samme som databasenavnet, og verten er `localhost`. Tabellene lages av seg selv.
 5. **Filer.** Innholdet i `varsel/` skal ligge i mappen til underdomenet. Mappen `varsel-privat/` skal ligge høyere opp, helst utenfor
    `public_html`; `index.php` finner den opptil fire nivåer opp.
-6. **Innstillinger.** Kopier `varsel-privat/config.eksempel.php` til `config.php` samme sted og fyll inn. Filen skal aldri inn i repoet.
+6. **Innstillinger.** Kopier `varsel-privat/config.eksempel.php` til `config.php` samme sted og fyll inn databasenavnet og de to
+   passordene øverst. Nøkkelen som signerer lenkene lages av seg selv i filen `.hemmelig`. Ingen av de to filene skal inn i repoet.
 7. **Cron.** Hvert 15. minutt: `php /full/sti/til/varsel-privat/send.php`
 8. **Prøv.** Sett `API` i `assets/varsel.js` til `https://varsel.powcheck.no/`, øk `?v=` på begge sidene, og lag et varsel til deg
    selv. Sjekk at bekreftelsen kommer frem, også til Gmail og Outlook, og at varselet kommer etter neste cron-kjøring.
