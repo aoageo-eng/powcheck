@@ -66,11 +66,12 @@ Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdatering
 
 ## PowCheck-varsel (e-post om nysnø)
 
-**Ikke slått på ennå.** Se knappen og skjemaet med `?varsel=test` i adressen. Oppsettet på webhotellet står i `varsel/server/OPPSETT.md`.
+Slått på 25. desember 2026. Tjenesten kjører på webhotellet hos Gigahost (varsel.powcheck.no), og cron ser etter nye varsler hvert
+15. minutt. Filene der oppdateres ikke av seg selv når `varsel/server/` endres. Oppsettet står i `varsel/server/OPPSETT.md`.
 
 - `assets/varsel.js` lager knappen ved siden av hvert sted (stedskortet og listen, Alpene og Norge) og skjemaet: mengde
   (1–200 cm), periode (1, 2, 3, 5, 7 eller 10 døgn) og e-post. Er `API` øverst i filen tom, vises ingenting på sidene.
-- `varsel/server/` er PHP-tjenesten som skal ligge på varsel.powcheck.no: `varsel/index.php` tar imot skjemaet og viser sidene
+- `varsel/server/` er PHP-tjenesten som ligger på varsel.powcheck.no: `varsel/index.php` tar imot skjemaet og viser sidene
   bak lenkene i e-postene, og `varsel-privat/send.php` kjøres av cron, sjekker hvert varsel én gang per oppdatering og sender.
 - Regelen står både i `assets/varsel.js` og i `varsel-privat/lib.php`: medianen av modellene som dekker hele perioden (minst
   tre), sammenlignet med grensen. Den kan avvike fra «Auto» på kartet. Etter et varsel kommer det ikke et nytt for samme valg

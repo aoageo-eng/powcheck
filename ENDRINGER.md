@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 25. desember 2026
 
+- **Alpene og Norge, PowCheck-varsel:** Slått på for alle. Knappen «Varsle meg» ved hvert sted lager et varsel på e-post når en
+  valgt mengde nysnø er varslet innen et valgt antall døgn. Prøvd med bekreftelse og varsel til Gmail.
 - **PowCheck-varsel, oppsett:** Innstillingsfilen er enklere å fylle ut, og nøkkelen som signerer lenkene, lages av seg selv.
 
 ## 24. desember 2026

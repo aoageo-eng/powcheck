@@ -2,7 +2,7 @@
    API er adressen til mottakeren (varsel/server/). Er den tom, vises ingenting på sidene; legg til ?varsel=test i adressen for å
    se knappen og skjemaet uten at noe sendes. Regelen for når et varsel går, står også i varsel/server/varsel-privat/lib.php. */
 const Varsel=(()=>{
-  const API='';
+  const API='https://varsel.powcheck.no/';
   const DAGER=[1,2,3,5,7,10], CM=[5,10,20,30,50], MIN_MODELLER=3;
   const test=(()=>{ try{ return new URLSearchParams(location.search).get('varsel')==='test'; }catch(e){ return false; } })();
   const on=!!API||test;
