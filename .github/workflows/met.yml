@@ -1,0 +1,47 @@
+name: MET
+# Henter varselet fra Meteorologisk institutt (tools/met_fetch.py) og målt snødybde fra værstasjonene (tools/frost_fetch.py)
+# til Norge-siden og legger dem i data/norge/met.json og data/norge/stasjoner.json på main. Går hver tredje time fra november
+# til mars, og rett etter Norge-jobben, så varselet regnes fra samme tidspunkt som de andre modellene. Snødybden krever
+# hemmeligheten FROST_CLIENT_ID (gratis fra https://frost.met.no). Uten den hoppes den over. Feiler hentingen, beholdes
+# forrige resultat, og kjøringen regnes ikke som feilet, så GitHub ikke sender feilvarsel på e-post.
+on:
+  workflow_run:
+    workflows: ['Norge']
+    types: [completed]
+  schedule:
+    - cron: '23 */3 * 11,12,1,2,3 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/met_fetch.py', 'tools/frost_fetch.py', '.github/workflows/met.yml']
+permissions:
+  contents: write
+concurrency:
+  group: met
+  cancel-in-progress: false
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Hent repoet
+        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+      - name: Hent varsel og målinger og legg dem i data/norge på main
+        continue-on-error: true
+        env:
+          FROST_CLIENT_ID: ${{ secrets.FROST_CLIENT_ID }}
+          TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          git config user.name "PowCheck"
+          git config user.email "noreply@anolageo.com"
+          python3 tools/met_fetch.py data/norge || true
+          python3 tools/frost_fetch.py data/norge || true
+          git add data/norge
+          git commit -q -m "MET-varsel $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3 4 5; do
+            if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
+               && git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then exit 0; fi
+            sleep $((i * 15))
+          done
+          exit 1

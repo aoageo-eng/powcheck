@@ -51,13 +51,14 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
   - `version.json` – siden henter de store filene bare når denne endres
   - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
+  - `met.json` – varselet fra Meteorologisk institutt og `stasjoner.json` – målt snødybde (se «MET Norge og målinger» under)
   Feiler Norge-steget, påvirker det ikke Alpe-dataene. Stedslisten står både i `tools/norge_fetch.py` og i
   `norge/index.html` (med kartkoordinater): legges et sted til, må det legges til begge steder.
   Et klikk på et sted, i kartet eller i listen, åpner stedskortet: rett under kartet på mobil og ved siden av kartet på
   brede skjermer (fra 900 px). Det viser varselet, bunn og topp, hvor høyt det kan regne, vind og temperatur og snøen per
   12 timer. Bunn og topp (`HTS` i siden) er hentet fra skiresort.com 23. desember 2026.
   Grunnkartet (Natural Earth, UTM sone 33) og høydekurvene (Copernicus DEM via Open-Meteo) er lagt inn i siden.
-  «Har kommet» er modellert, ikke målt. Målinger fra MET (Frost) og NVE (seNorge, Varsom) er ikke med.
+  «Har kommet» er modellert, ikke målt. Målt snødybde ligger under «Målt». Målinger fra NVE (seNorge, Varsom) er ikke med.
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
   DNS-postene ligger hos Gigahost.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
@@ -79,6 +80,22 @@ Slått på 25. desember 2026. Tjenesten kjører på webhotellet hos Gigahost (va
 - Et varsel må bekreftes fra e-posten. Ubekreftede slettes etter to døgn, resten 1. juni. Ingen sporing i e-postene.
 - `varsel/steder.json` lages av `tools/lag_varselsteder.py`. Kjør det når et sted legges til eller bytter navn.
 - `?sted=nøkkel` i adressen åpner kortet for stedet.
+
+## MET Norge og målinger (Norge-siden)
+
+Jobben `.github/workflows/met.yml` går hver tredje time fra november til mars og rett etter Norge-jobben.
+
+- `tools/met_fetch.py` henter Locationforecast fra api.met.no for de 49 stedene, det samme varselet som vises på Yr, og skriver
+  `data/norge/met.json`: snø (`b`, cm) og nedbør (`mm`) i 12-timersblokker fra samme `t0` som `latest.json`. MET oppgir ikke snø.
+  Andelen snø går jevnt fra alt ved 0 °C til ingenting ved 2 °C, og 1 mm gir 0,7 cm, som hos Open-Meteo. Varselet begynner ved
+  inneværende time, så timene fra `t0` til nå tas fra forrige henting (`h`). Stemmer ikke `t0`, bruker siden modellene som før.
+- «Auto» for stedene er MET Norge så langt varselet rekker (9–10 døgn), så modellmedianen. Kartflaten har ikke varselet fra MET og
+  bruker MET Nordic eller medianen fra Open-Meteo. MET Norge er ikke med i medianen, «Enige om» eller spredningen, for MET Nordic er
+  allerede der.
+- `tools/frost_fetch.py` henter målt snødybde fra værstasjonene i Frost og skriver `data/norge/stasjoner.json`. Det krever
+  hemmeligheten `FROST_CLIENT_ID` (Settings → Secrets and variables → Actions). Uten filen er «Målt» skjult på siden.
+- METs vilkår: oppgi hvem vi er i `User-Agent`, ikke hent på nytt før `Expires`, krediter MET (CC BY 4.0), og ikke gi inntrykk av at
+  siden er laget av Yr, NRK eller MET. Data hentes fra METs API-er, ikke fra yr.no.
 
 ## Vind og temperatur
 

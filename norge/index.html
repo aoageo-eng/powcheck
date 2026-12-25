@@ -167,6 +167,7 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
 .pick .pm{color:var(--quiet);font-size:12px}
 .pick .px{margin:-6px -6px 0 auto;flex:none;border:0;background:transparent;color:var(--quiet);font-size:15px;cursor:pointer;width:32px;height:32px;border-radius:8px}
 .pick .px:hover{background:var(--chip)}
+.pick .pnear{justify-self:start;border:0;background:transparent;padding:2px 0;text-align:left;color:var(--quiet);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .pick .ps{color:var(--quiet);font-size:12px}
 .pick .pr{display:flex;align-items:center;gap:6px;color:var(--quiet)}
 .pick .pr.wet{color:var(--rain-ink);font-weight:500}
@@ -274,6 +275,10 @@ select.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 select.chip{text-overflow:ellipsis}
 @media (max-width:400px){#sel-src{padding:4px 22px 4px 8px}#s-fut .lbl,#s-row .lbl{display:none}}
 select.chip:disabled{opacity:.5;cursor:not-allowed}
+@media (max-width:560px){.controls:has(#m-obs:not([hidden])) .seg button{padding:5px 5.5px;font-size:15.5px;letter-spacing:0}.controls:has(#m-obs:not([hidden])) .row:first-child{gap:5px;flex-wrap:nowrap}.controls:has(#m-obs:not([hidden])) .seg{gap:0;padding:2px}}
+@media (max-width:380px){.controls:has(#m-obs:not([hidden])) .seg button{padding:5px 4px;font-size:14.5px}}
+.mapcard.obs .legend .key{display:none}
+[hidden]{display:none!important}
 .sprnote{margin:6px 16px 10px;padding:7px 11px;border-left:4px solid var(--accent);border-radius:6px;background:var(--chip);font-size:13px;line-height:1.4}
 @media (max-width:560px){.sprchk{padding:4px 7px;gap:5px;font-size:12px}.sprnote{margin:6px 12px 8px;font-size:12.5px}}
 </style>
@@ -294,6 +299,7 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
       <div class="seg" role="group" aria-label="Visning">
         <button id="m-fut" aria-pressed="true" data-i="Kommer|Coming">Kommer</button>
         <button id="m-past" aria-pressed="false" data-i="Har kommet|Has fallen">Har kommet</button>
+        <button id="m-obs" aria-pressed="false" data-i="Målt|Measured" hidden>Målt</button>
       </div>
       <div class="seg" role="group" aria-label="Type" id="typ-seg">
         <button data-t="alle" aria-pressed="true" data-i="Alle|All">Alle</button>
@@ -405,7 +411,7 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
 
   <section class="listcard" id="detail" aria-labelledby="dtitle" hidden></section>
 
-  <section class="listcard" aria-labelledby="listtitle">
+  <section class="listcard" id="listbox" aria-labelledby="listtitle">
     <div class="listhead"><h3 id="listtitle" data-i="Alle steder|All places">Alle steder</h3><span class="typ" id="listsub"></span></div>
     <div class="tbl"><table>
       <thead><tr><th data-i="Sted|Place">Sted</th><th data-i="Type|Type">Type</th><th data-i="Område|Area">Område</th><th class="r" id="thval">cm</th><th class="r" id="thagr"></th></tr></thead>
@@ -413,10 +419,18 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
     </table></div>
   </section>
 
+  <section class="listcard" id="stnbox" aria-labelledby="stntitle" hidden>
+    <div class="listhead"><h3 id="stntitle" data-i="Alle målestasjoner|All stations">Alle målestasjoner</h3><span class="typ" id="stnsub"></span></div>
+    <div class="tbl"><table>
+      <thead><tr><th data-i="Stasjon|Station">Stasjon</th><th class="r" data-i="Høyde|Elevation">Høyde</th><th class="r" data-i="Snødybde|Snow depth">Snødybde</th><th class="r" data-i="1 døgn|1 day">1 døgn</th><th class="r" data-i="3 døgn|3 days">3 døgn</th></tr></thead>
+      <tbody id="stnrows"></tbody>
+    </table></div>
+  </section>
+
   <section class="notes" id="notes" aria-label="Om kartet"></section>
   <footer class="sitefoot">
     <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
-    <span data-i="Data: Open-Meteo (CC BY 4.0) og værmodellene som er nevnt over|Data: Open-Meteo (CC BY 4.0) and the weather models listed above">Data: Open-Meteo (CC BY 4.0) og værmodellene som er nevnt over</span>
+    <span data-i="Data: Meteorologisk institutt og Open-Meteo (CC BY 4.0) og værmodellene som er nevnt over|Data: MET Norway and Open-Meteo (CC BY 4.0) and the weather models listed above">Data: Meteorologisk institutt og Open-Meteo (CC BY 4.0) og værmodellene som er nevnt over</span>
     <span data-i="Kart: Natural Earth · høyder: Copernicus DEM via Open-Meteo|Map: Natural Earth · elevation: Copernicus DEM via Open-Meteo">Kart: Natural Earth · høyder: Copernicus DEM via Open-Meteo</span>
   </footer>
 </div>
@@ -424,16 +438,16 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
 <script src="../assets/vaer.js?v=2"></script>
 <script src="../assets/varsel.js?v=2"></script>
 <script>
-/* PowCheck Norge. Dataene lages av tools/norge_fetch.py og tools/vaer_fetch.py (GitHub Actions) kl. 07:30 og 19:05 og ligger i data/norge/. */
+/* PowCheck Norge. Dataene lages av tools/norge_fetch.py, vaer_fetch.py, met_fetch.py og frost_fetch.py (GitHub Actions) og ligger i data/norge/. */
 try { if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed'); } catch (e) {}
 const W=1000, H=1249, FR={"X0": -95446.6, "Y1": 7974262.55, "S": 1244.590907}, GD=25000; // kartramme i UTM sone 33 (m), rutenettet er 25 km
 const PLACES=[["seiland", "Seiland", "topptur", 70.43, 23.1, 700, "Finnmark", 721.1, 112.7], ["kafjord", "Kåfjord (Olderdalen)", "topptur", 69.58, 20.65, 700, "Troms", 655.0, 196.9], ["lyngen", "Lyngsalpene", "topptur", 69.53, 19.98, 700, "Troms", 634.4, 203.2], ["kvaloya", "Kvaløya (Tromsø)", "topptur", 69.72, 18.62, 600, "Troms", 590.9, 189.2], ["tromso", "Tromsø Alpinpark", "alpint", 69.66, 19.11, 400, "Troms", 606.4, 193.6], ["senja", "Senja", "topptur", 69.45, 17.55, 600, "Troms", 558.7, 215.0], ["malselv", "Målselv Fjellandsby", "alpint", 69.02, 19.17, 700, "Troms", 612.2, 250.7], ["narvik", "Narvikfjellet", "alpint", 68.425, 17.46, 700, "Nordland", 559.5, 306.9], ["riksgransen", "Riksgränsen", "alpint", 68.428, 18.128, 800, "Sverige", 581.5, 305.7], ["lofoten", "Lofoten (Austvågøya)", "topptur", 68.25, 14.45, 600, "Nordland", 460.2, 324.1], ["sulitjelma", "Sulitjelma", "topptur", 67.1, 16.2, 900, "Nordland", 520.3, 426.8], ["okstindan", "Okstindan", "topptur", 66.0, 14.2, 1100, "Nordland", 449.3, 525.6], ["mofjellet", "Mofjellet (Mo i Rana)", "alpint", 66.33, 14.23, 600, "Nordland", 450.7, 496.0], ["vassfjellet", "Vassfjellet (Trondheim)", "alpint", 63.285, 10.42, 500, "Trøndelag", 294.0, 762.3], ["trollheimen", "Trollheimen", "topptur", 62.82, 9.32, 1100, "Trøndelag", 246.1, 800.2], ["oppdal", "Oppdal", "alpint", 62.59, 9.63, 1000, "Trøndelag", 257.0, 821.9], ["sunndal", "Innerdalen (Sunndalsfjella)", "topptur", 62.7, 8.8, 1000, "Møre og Romsdal", 223.8, 809.0], ["romsdal", "Romsdalen (Åndalsnes)", "topptur", 62.5, 7.8, 900, "Møre og Romsdal", 180.9, 822.5], ["stranda", "Strandafjellet", "alpint", 62.28, 6.95, 900, "Møre og Romsdal", 143.4, 837.9], ["hjorund", "Hjørundfjorden (Sunnmørsalpane)", "topptur", 62.25, 6.55, 900, "Møre og Romsdal", 126.5, 838.5], ["bjorli", "Bjorli", "alpint", 62.256, 8.2, 800, "Innlandet", 195.0, 846.1], ["strynefj", "Strynefjellet", "topptur", 61.92, 7.3, 1100, "Vestland", 154.1, 871.8], ["sognefj", "Sognefjellet", "topptur", 61.56, 7.99, 1300, "Vestland", 179.6, 907.2], ["turtagro", "Hurrungane (Turtagrø)", "topptur", 61.5, 7.8, 1100, "Vestland", 170.9, 911.6], ["sogndal", "Hodlekve (Sogndal)", "alpint", 61.27, 7.09, 900, "Vestland", 138.2, 928.6], ["vikafj", "Vikafjellet", "topptur", 60.96, 6.54, 1000, "Vestland", 111.0, 953.2], ["myrkdalen", "Myrkdalen", "alpint", 60.88, 6.48, 900, "Vestland", 107.5, 960.0], ["voss", "Voss Resort", "alpint", 60.648, 6.385, 700, "Vestland", 100.7, 980.1], ["eikedal", "Eikedalen", "alpint", 60.47, 6.06, 700, "Vestland", 84.3, 994.0], ["kvamskog", "Kvamskogen", "alpint", 60.38, 5.93, 600, "Vestland", 77.5, 1001.2], ["finse", "Finse (Hallingskarvet)", "topptur", 60.602, 7.504, 1300, "Vestland", 149.1, 990.2], ["roldal", "Røldal", "alpint", 59.83, 6.85, 1000, "Vestland", 111.9, 1055.5], ["haukeli", "Haukelifjell", "topptur", 59.82, 7.21, 1100, "Vestland", 128.0, 1058.3], ["sauda", "Sauda", "alpint", 59.7, 6.47, 800, "Rogaland", 93.4, 1064.9], ["sirdal", "Sirdal (Ålsheia)", "alpint", 58.95, 6.8, 700, "Agder", 100.0, 1133.6], ["hovden", "Hovden", "alpint", 59.56, 7.37, 1000, "Agder", 132.5, 1082.3], ["rauland", "Raulandsfjell", "alpint", 59.715, 8.01, 1000, "Telemark", 162.9, 1071.7], ["gausta", "Gaustablikk", "alpint", 59.84, 8.63, 1000, "Telemark", 191.9, 1063.4], ["geilo", "Geilo", "alpint", 60.53, 8.21, 900, "Buskerud", 179.4, 1000.0], ["hemsedal", "Hemsedal", "alpint", 60.85, 8.49, 1100, "Buskerud", 194.5, 972.7], ["norefjell", "Norefjell", "alpint", 60.195, 9.52, 900, "Buskerud", 234.5, 1035.3], ["oslo", "Oslo Vinterpark (Tryvann)", "alpint", 59.982, 10.668, 450, "Oslo", 284.3, 1058.1], ["beito", "Beitostølen", "alpint", 61.25, 8.91, 1000, "Innlandet", 216.1, 938.8], ["valdresflye", "Valdresflye (Jotunheimen)", "topptur", 61.38, 8.82, 1300, "Innlandet", 213.4, 926.8], ["rondane", "Rondane (Høvringen)", "topptur", 61.87, 9.72, 1100, "Innlandet", 255.5, 886.5], ["kvitfjell", "Kvitfjell", "alpint", 61.47, 10.13, 800, "Innlandet", 270.1, 923.5], ["skeikampen", "Skeikampen", "alpint", 61.32, 10.07, 900, "Innlandet", 266.5, 936.7], ["hafjell", "Hafjell", "alpint", 61.25, 10.5, 800, "Innlandet", 284.5, 944.3], ["trysil", "Trysil", "alpint", 61.31, 12.21, 800, "Innlandet", 358.4, 943.1]]; // [nøkkel, navn, type, bredde, lengde, modellhøyde, område, x, y]
 const PL=Object.fromEntries(PLACES.map(p=>[p[0],p]));
 const MODELS=[['metno','MET Nordic 1 km'],['ecmwf','ECMWF IFS 9 km'],['aifs','ECMWF AIFS (KI)'],['gfs','GFS'],['icon','ICON global'],['iconeu','ICON-EU 7 km'],['gdps','GDPS (Canada)'],['arpege','ARPEGE (Météo-France)'],['ukmo','UK Met Office 10 km'],['knmi','KNMI HARMONIE 5,5 km'],['dmi','DMI HARMONIE 2 km']];
 /* Kildene i nedtrekksmenyen. Enkeltmodellene har kortere navn her enn i modellvalget, så de får plass på mobil. */
-const MSRC={metno:'MET Nordic 1 km',ecmwf:'ECMWF IFS 9 km',aifs:'ECMWF AIFS (KI)',gfs:'GFS',icon:'ICON global',iconeu:'ICON-EU 7 km',gdps:'GDPS (Canada)',arpege:'ARPEGE',ukmo:'UK Met Office',knmi:'KNMI HARMONIE',dmi:'DMI HARMONIE'};
+const MSRC={met:'MET Norge',metno:'MET Nordic 1 km',ecmwf:'ECMWF IFS 9 km',aifs:'ECMWF AIFS (KI)',gfs:'GFS',icon:'ICON global',iconeu:'ICON-EU 7 km',gdps:'GDPS (Canada)',arpege:'ARPEGE',ukmo:'UK Met Office',knmi:'KNMI HARMONIE',dmi:'DMI HARMONIE'};
 const HF=[12,24,48,72,120,168,240,336], AGR=[5,10,20,30,50];
-const MSHORT={metno:'MET Nordic',ecmwf:'ECMWF',aifs:'AIFS',gfs:'GFS',icon:'ICON',iconeu:'ICON-EU',gdps:'GDPS',arpege:'ARPEGE',ukmo:'UKMO',knmi:'KNMI',dmi:'DMI'};
+const MSHORT={met:'MET Norge',metno:'MET Nordic',ecmwf:'ECMWF',aifs:'AIFS',gfs:'GFS',icon:'ICON',iconeu:'ICON-EU',gdps:'GDPS',arpege:'ARPEGE',ukmo:'UKMO',knmi:'KNMI',dmi:'DMI'};
 const MAJOR=['hemsedal','trysil','lyngen','stranda','voss','oppdal','hafjell','geilo','romsdal','narvik','sogndal','myrkdalen','hjorund','tromso','beito','kvitfjell','hovden','sirdal','norefjell','riksgransen','turtagro','strynefj','senja','lofoten','finse','sunndal','trollheimen','oslo','vassfjellet','gausta'];
 const $=id=>document.getElementById(id);
 
@@ -465,8 +479,8 @@ if(state.src==='spr'){ state.src='auto'; state.spr=true; } // spredning var tidl
 if(!Array.isArray(state.models)) state.models=MODELS.map(m=>m[0]);
 if(!HF.includes(+state.hf)) state.hf=HF.find(x=>x>=+state.hf)||24; // 4 døgn er tatt bort
 if(!AGR.includes(+state.agr)) state.agr=AGR.find(x=>x>=+state.agr)||5; // ≥ 1 cm er tatt bort
-const save=()=>{ try{ const {sel,...s}=state; localStorage.setItem('powcheck-norge-ui',JSON.stringify(s)); }catch(e){} };
-let latest=null, grid=null, wx=null; // wx: vind og temperatur i fjellhøyde (vaer.json)
+const save=()=>{ try{ const {sel,...s}=state; localStorage.setItem('powcheck-norge-ui',JSON.stringify({...s,mode:s.mode==='obs'? 'fut' : s.mode})); }catch(e){} };
+let latest=null, grid=null, met=null, stn=null, wx=null; // met: varselet fra MET (met.json), stn: målt snødybde (stasjoner.json). // wx: vind og temperatur i fjellhøyde (vaer.json)
 
 /* ---- skala og farger (som for Alpene) ---- */
 const STOPS=[[0,[255,240,170,0]],[0.5,[254,232,140,.38]],[2,[252,205,80,.6]],[5,[251,146,60,.72]],[10,[239,90,40,.78]],[20,[214,40,40,.82]],[35,[160,20,60,.86]],[60,[96,16,96,.9]]];
@@ -494,25 +508,35 @@ const FH=[12,24,48,72,96,120,144,168,240,336], PH=[12,24,48,72,168];
 function bsum(b,h){ if(!Array.isArray(b)) return null; const n=h/12, part=b.slice(0,n); if(part.length<n||part.some(v=>v==null)) return null; return part.reduce((s,v)=>s+v,0); }
 const median=xs=>{ const a=[...xs].sort((x,y)=>x-y), n=a.length; return !n? null : n%2? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2; };
 const fut=()=>state.mode==='fut', hNow=()=>fut()? state.hf : state.hp;
+const obs=()=>state.mode==='obs';
+/* Varselet fra Meteorologisk institutt: snø (b) og nedbør i mm (mm) per 12 timer. Brukes bare når det regnes fra samme tidspunkt som resten av dataene. */
+const metOk=()=>!!met?.places&&!!latest&&Date.parse(met.t0)===Date.parse(latest.t0);
+const metAt=key=>metOk()? met.places[key] : null;
+const fcB=key=>{ const b=latest?.places?.[key]?.b||{}, m=metAt(key); return m? {...b,met:m.b} : b; };
+const fmtMm=v=>dec(Math.round(v*10)/10);
 const srcNow=()=>state.spr? 'spr' : state.src;
 const useModels=(all)=>!all&&srcNow().startsWith('om:')? [state.src.slice(3)] : state.models;
 function placeSet(key,all){ const p=latest?.places?.[key]; if(!p) return []; const B=fut()? p.b : p.pb, h=hNow(), out=[];
   for(const m of useModels(all)){ const v=bsum(B?.[m],h); if(v!=null) out.push({m,v}); } return out; }
 function epsAt(p,h,f){ const i=(latest?.fh||FH).indexOf(h), v=p?.eps?.[f]?.[i]; return v==null? null : +v; }
-// Hva som vises: Auto = MET Nordic når den dekker hele perioden (de første par døgnene), ellers medianen av de valgte modellene
+// Hva som vises: Auto = varselet fra MET når det dekker hele perioden (se placeVal), så MET Nordic, ellers medianen av de valgte modellene.
+// Kartflaten har ikke varselet fra MET og bruker de to siste.
 function pick(set,src){ if(!set.length) return null; const vs=set.map(x=>x.v);
   if(src.startsWith('om:')){ const r=set.find(x=>x.m===src.slice(3)); return r? {v:r.v, src} : null; }
   if(src==='spr') return set.length<2? null : {v:Math.max(...vs)-Math.min(...vs), src, n:set.length, lo:Math.min(...vs), hi:Math.max(...vs)};
   if(src==='auto'){ const r=set.find(x=>x.m==='metno'); if(r) return {v:r.v, src:'om:metno', auto:true}; }
   return {v:median(vs), src:'med', n:set.length, lo:Math.min(...vs), hi:Math.max(...vs), auto:src==='auto'}; }
+function metVal(key,h,auto){ const m=metAt(key), v=bsum(m?.b,h); return v==null? null : {v, src:'om:met', auto, mm:bsum(m.mm,h)}; }
 function placeVal(key){ const p=latest?.places?.[key]; if(!p) return null;
+  if(fut()&&(srcNow()==='auto'||srcNow()==='om:met')){ const r=metVal(key,state.hf,srcNow()==='auto'); if(r||srcNow()==='om:met') return r; }
   if(srcNow()==='eps'){ if(!fut()) return null; const v=epsAt(p,state.hf,'p50'); return v==null? null : {v, src:'eps', p10:epsAt(p,state.hf,'p10'), p90:epsAt(p,state.hf,'p90')}; }
   return pick(placeSet(key),srcNow()); }
 function gridVals(){ // én verdi per rutenettpunkt (NaN = mangler)
-  const n=grid?.pts?.length||0, out=new Float32Array(n).fill(NaN); if(!n||srcNow()==='eps') return out;
+  const src=srcNow()==='om:met'? 'auto' : srcNow();
+  const n=grid?.pts?.length||0, out=new Float32Array(n).fill(NaN); if(!n||src==='eps') return out;
   const arr=fut()? grid.f : grid.p, hs=fut()? (grid.fh||FH) : (grid.ph||PH), hi=hs.indexOf(hNow()); if(hi<0) return out;
-  const cols=useModels().filter(m=>arr?.[m]?.[hi]).map(m=>[m,arr[m][hi]]);
-  for(let i=0;i<n;i++){ const set=[]; for(const [m,a] of cols){ const v=a[i]; if(v!=null) set.push({m,v:+v}); } const r=pick(set,srcNow()); if(r) out[i]=r.v; }
+  const cols=(src==='auto'? state.models : useModels()).filter(m=>arr?.[m]?.[hi]).map(m=>[m,arr[m][hi]]);
+  for(let i=0;i<n;i++){ const set=[]; for(const [m,a] of cols){ const v=a[i]; if(v!=null) set.push({m,v:+v}); } const r=pick(set,src); if(r) out[i]=r.v; }
   return out; }
 
 /* ---- kartprojeksjon (UTM sone 33, som grunnkartet) ---- */
@@ -566,12 +590,12 @@ const windOn=()=>state.wind&&!!wx;
 const windTxt=w=>L(`vind fra ${Vaer.from(w.d,'no')}, opptil ${Math.round(w.v)} m/s`,`wind from the ${Vaer.from(w.d,'en')}, up to ${Math.round(w.v)} m/s`);
 const gridTurn=P=>(P[4]-15)*Math.sin(P[3]*Math.PI/180); // kartet er i UTM sone 33: nord på kartet avviker litt fra sann nord mot øst og vest
 // Snø per 12-timersblokk, eldste først, regnet som tallet på kartet: én modell når den dekker perioden, ellers medianen av de valgte (av alle når de valgte ikke dekker blokken)
-function snowBlocks(p,n,past,skip=0){ const B=past? p?.pb : p?.b; if(!B) return []; const med=(ids,i)=>median(ids.map(m=>B[m]?.[i]).filter(v=>v!=null));
-  const one=state.src.startsWith('om:')? state.src.slice(3) : state.src==='auto'? 'metno' : '', full=one&&bsum(B[one],(n+skip)*12)!=null, out=[];
-  for(let i=skip;i<n+skip;i++) out.push(full? B[one][i] : med(useModels(),i)??med(Object.keys(B),i)); return past? out.reverse() : out; }
+function snowBlocks(p,n,past,skip=0,key=''){ const B=past? p?.pb : key? fcB(key) : p?.b; if(!B) return []; const med=(ids,i)=>median(ids.map(m=>B[m]?.[i]).filter(v=>v!=null));
+  const covers=m=>bsum(B[m],(n+skip)*12)!=null, one=state.src.startsWith('om:')? state.src.slice(3) : state.src==='auto'? (covers('met')? 'met' : 'metno') : '', full=one&&covers(one), out=[];
+  for(let i=skip;i<n+skip;i++) out.push(full? B[one][i] : med(useModels(),i)??med(Object.keys(B).filter(m=>m!=='met'),i)); return past? out.reverse() : out; }
 function placeNote(key){ const p=latest?.places?.[key], h=hNow(), n=Math.min(h,72)/12; if(!wx||!p) return null;
   const r=state.spr? null : placeVal(key);
-  return Vaer.note({data:wx,key,t0:Date.parse(latest.t0),h,fut:fut(),snow:snowBlocks(p,n,!fut()),total:r?.v,before:snowBlocks(p,4,true,fut()?0:n),tour:PL[key][2]==='topptur',lang:LANG}); }
+  return Vaer.note({data:wx,key,t0:Date.parse(latest.t0),h,fut:fut(),snow:snowBlocks(p,n,!fut(),0,key),total:r?.v,before:snowBlocks(p,4,true,fut()?0:n),tour:PL[key][2]==='topptur',lang:LANG}); }
 
 /* ---- stedskortet: rett under kartet på mobil, ved siden av kartet på PC ---- */
 // Bunn og topp av skisentrene (moh.), fra skiresort.com 23. desember 2026. Mofjellet står ikke der, og toppturområdene har ingen bunn og topp.
@@ -590,36 +614,65 @@ function rainText(r){ const x=moh(m50(r.sl));
   return L(`Snø helt ned til bunnen (snøgrense ca. ${x})`,`Snow down to the base (snow line about ${x})`); }
 const DROP='M0,-6.5C2.6,-2.8 3.8,-1.1 3.8,1.1A3.8,3.8 0 1 1 -3.8,1.1C-3.8,-1.1 -2.6,-2.8 0,-6.5Z';
 // Snø per 12 timer de neste 7 døgnene: samme kilde som tallet i kortet så langt den rekker, deretter modellmedianen
-function weekBars(key,r){ const p=latest.places[key], N=14, one=r?.src?.startsWith('om:')? r.src.slice(3) : '', fixed=state.src.startsWith('om:'), med=snowBlocks({b:Object.fromEntries(Object.entries(p.b).filter(([m])=>state.models.includes(m)||!state.models.length))},N,false);
-  const own=one? p.b[one]||[] : null, V=[...Array(N)].map((_,i)=>own? own[i]??(fixed? null : med[i]) : med[i]), last=V.reduce((k,v,i)=>v!=null? i : k,-1); if(last<0) return null;
+const medBlocks=(p,n)=>[...Array(n)].map((_,i)=>{ const at=ids=>median(ids.map(m=>p.b[m]?.[i]).filter(v=>v!=null)); return at(state.models)??at(Object.keys(p.b)); });
+function weekBars(key,r){ const p=latest.places[key], N=14, one=r?.src?.startsWith('om:')? r.src.slice(3) : '', fixed=state.src.startsWith('om:'), med=medBlocks(p,N);
+  const own=one? fcB(key)[one]||[] : null, V=[...Array(N)].map((_,i)=>own? own[i]??(fixed? null : med[i]) : med[i]), last=V.reduce((k,v,i)=>v!=null? i : k,-1); if(last<0) return null;
   const n=last+1, vs=V.map(v=>v||0), tot=vs.reduce((s,v)=>s+v,0), t0=Date.parse(latest.t0), max=Math.max(5,...vs), W=280, H=72, top=22, bh=H-top-14, bw=W/N, svg=el('svg',{viewBox:`0 0 ${W} ${H}`,class:'pbars',role:'img'});
-  const days=n*12<24? per(n*12,true) : L(`neste ${dec(n/2)} døgn`,`next ${n/2} days`), lab=!one? L('modellmedian','model median') : fixed? MSHORT[one] : L(`${MSHORT[one]}, så modellmedian`,`${MSHORT[one]}, then model median`);
+  const days=n*12<24? per(n*12,true) : L(`neste ${dec(n/2)} døgn`,`next ${n/2} days`), lab=!one? L('modellmedian','model median') : fixed||own.length>=N? MSHORT[one] : L(`${MSHORT[one]}, så modellmedian`,`${MSHORT[one]}, then model median`);
   svg.setAttribute('aria-label',L(`Snø per 12 timer, ${days}, til sammen ${fmtCm(tot)} cm`,`Snow per 12 hours, ${days}, ${fmtCm(tot)} cm in total`));
   const wd=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short'}), hr=t=>+new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',hour12:false}).format(new Date(t)).replace(/\D/g,''), peak=vs.indexOf(Math.max(...vs));
   vs.forEach((v,i)=>{ const x=i*bw, t=t0+i*H12, h=Math.max(v>=.5? 2 : 0,v/max*bh), y=top+bh-h, c=rampColor(v*SCMAX/20), k=rainRisk(key,t,t+H12,[v]), g=el('g',{});
     g.append(el('rect',{x:(x+1.2).toFixed(1),y:y.toFixed(1),width:(bw-2.4).toFixed(1),height:h.toFixed(1),rx:1.5,fill:v>=.5? css([c[0],c[1],c[2],1]) : 'none'}));
     if(k?.lvl) g.append(el('path',{d:DROP,class:'bdrop l'+k.lvl,transform:`translate(${(x+bw/2).toFixed(1)},${(y-5).toFixed(1)}) scale(.8)`}));
-    g.append(el('title',{},`${fmtT(new Date(t).toISOString())}–${String(hr(t+H12)).padStart(2,'0')}: ${V[i]==null? '–' : fmtCm(v)+' cm'}${k?.lvl? ' · '+rainText(k) : ''}`)); svg.append(g);
+    g.append(el('title',{},`${fmtT(new Date(t).toISOString())}–${String(hr(t+H12)).padStart(2,'0')}: ${V[i]==null? '–' : fmtCm(v)+' cm'}${one==='met'&&metAt(key)?.mm[i]!=null? L(` · ${fmtMm(metAt(key).mm[i])} mm nedbør`,` · ${fmtMm(metAt(key).mm[i])} mm precipitation`) : ''}${k?.lvl? ' · '+rainText(k) : ''}`)); svg.append(g);
     if(hr(t)>=5&&hr(t)<=9) svg.append(el('text',{x:(x+bw/2).toFixed(1),y:H-2,'text-anchor':'middle',class:'bday'},wd.format(new Date(t+H12/2)).replace('.','')));
     if(i===peak&&v>=1) svg.append(el('text',{x:(x+bw/2).toFixed(1),y:Math.max(9,y-(k?.lvl? 13 : 3)).toFixed(1),'text-anchor':'middle',class:'bpeak'},fmtCm(v))); });
   const w=document.createElement('div'), cap=document.createElement('div'); w.className='pchart'; cap.className='pcap';
   cap.textContent=L(`${days[0].toUpperCase()+days.slice(1)}, cm per 12 timer · ${lab} · til sammen ${fmtCm(tot)} cm`,`${days[0].toUpperCase()+days.slice(1)}, cm per 12 hours · ${lab} · ${fmtCm(tot)} cm in total`); w.append(cap,svg); return w; }
 // Knappen for varsel på e-post (assets/varsel.js)
 function varselKnapp(P,liten){ return typeof Varsel==='undefined'? '' : Varsel.knapp({key:P[0],navn:P[1],omrade:'norge',lang:LANG,blokker:latest?.places?.[P[0]]?.b,liten}); }
-function renderPick(vals){ const box=$('pick'), key=state.sel, P=key&&PL[key], slot=$(WIDE.matches? 'pick-side' : 'pick-map'); if(box.parentNode!==slot) slot.append(box);
+function renderPick(vals){ if(obs()){ renderStnPick(); return; } const box=$('pick'), key=state.sel, P=key&&PL[key], slot=$(WIDE.matches? 'pick-side' : 'pick-map'); if(box.parentNode!==slot) slot.append(box);
   $('pickhint').hidden=!!P; if(!P||!latest){ box.hidden=true; box.replaceChildren(); return; }
   const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }, r=vals[key], h=hNow(), H=HTS[key], t0=Date.parse(latest.t0);
   const head=mk('div','ph'), tt=mk('div','pt'), x=mk('button','px','✕'); x.type='button'; x.setAttribute('aria-label',L('Lukk','Close')); x.onclick=()=>{ state.sel=null; render(true); };
   tt.append(mk('b','pn',P[1]),mk('span','pm',[P[6],typLab(P[2]).toLowerCase(),H? L(`${H[0]}–${H[1]} moh.`,`${H[0]}–${H[1].toLocaleString('en-GB')} m`) : L(`skiterreng rundt ${moh(P[5])}`,`ski terrain around ${moh(P[5])}`)].join(' · '))); tt.firstChild.after(varselKnapp(P)); head.append(tt,x);
   const val=mk('div','pv'), spr=r?.src==='spr'; val.append(spr? L(`Spredning ${per(h,fut())}: `,`Spread ${per(h,fut())}: `) : fut()? L(`Varslet ${per(h,true)}: `,`Forecast ${per(h,true)}: `) : L(`${Per(h,false)}: `,`${Per(h,false)}: `),mk('b',null,r? `${fmtCm(r.v)} cm` : '–'));
   if(spr) val.append(mk('span','ps',L(` · modellene gir ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`,` · the models give ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`)));
+  if(r?.mm!=null) val.append(L(` snø · ${fmtMm(r.mm)} mm nedbør`,` snow · ${fmtMm(r.mm)} mm precipitation`));
   if(r&&!spr) val.append(mk('span','ps',` · ${srcText(r)}`)); box.replaceChildren(head,val);
-  if(fut()){ const m=Math.min(h,WMAX), k=rainRisk(key,t0,t0+m*3600e3,snowBlocks(latest.places[key],m/12,false)); if(k){ const ln=mk('div','pr'+(k.lvl? ' wet' : '')); if(k.lvl){ const d=el('svg',{viewBox:'-5 -8 10 13',class:'drop','aria-hidden':'true'}); d.append(el('path',{d:DROP})); ln.append(d); } ln.append(rainText(k)); box.append(ln); } }
+  const ns=nearStn(P); if(ns){ const b=mk('button','pnear',L(`Målt i nærheten: ${dec(ns.s[5])} cm snødybde · ${ns.s[1]} (${moh(ns.s[4])}, ${Math.round(ns.km)} km unna)`,`Measured nearby: ${ns.s[5]} cm snow depth · ${ns.s[1]} (${moh(ns.s[4])}, ${Math.round(ns.km)} km away)`)); b.type='button'; b.onclick=()=>{ stnSel=ns.s[0]; state.mode='obs'; render(); }; box.append(b); }
+  if(fut()){ const m=Math.min(h,WMAX), k=rainRisk(key,t0,t0+m*3600e3,snowBlocks(latest.places[key],m/12,false,0,key)); if(k){ const ln=mk('div','pr'+(k.lvl? ' wet' : '')); if(k.lvl){ const d=el('svg',{viewBox:'-5 -8 10 13',class:'drop','aria-hidden':'true'}); d.append(el('path',{d:DROP})); ln.append(d); } ln.append(rainText(k)); box.append(ln); } }
   const wn=placeNote(key); if(wn) box.append(Vaer.box(wn)); if(fut()&&latest.places[key]){ const w=weekBars(key,r); if(w) box.append(w); }
   const a=mk('button','pd',L('Alle modellene for stedet ↓','All models for this place ↓')); a.type='button'; a.onclick=()=>$('detail').scrollIntoView({block:'start',behavior:calm()? 'auto' : 'smooth'}); box.append(a); box.hidden=false; }
 // Fra listen «Alle steder»: gå til kartet og kortet for stedet
 function showPick(){ const w=WIDE.matches; (w? document.querySelector('.mapgrid') : $('pick')).scrollIntoView({block:w? 'start' : 'center',behavior:calm()? 'auto' : 'smooth'}); }
 WIDE.addEventListener('change',()=>{ if(latest) render(true); });
+
+/* ---- «Målt»: snødybden på værstasjonene (Frost, Meteorologisk institutt). st = [id, navn, bredde, lengde, moh., cm, tidspunkt, endring 1 døgn, endring 3 døgn, kommune] ---- */
+const NEAR_KM=25, STN_MAX_H=48; let stnSel=null;
+const stations=()=>(stn?.st||[]).filter(s=>Date.now()-Date.parse(s[6])<STN_MAX_H*3600e3);
+const kmTo=(a,b,c,d)=>{ const k=Math.PI/180, x=(d-b)*k*Math.cos((a+c)/2*k), y=(c-a)*k; return 6371*Math.hypot(x,y); };
+function nearStn(P){ let best=null; for(const s of stations()){ const km=kmTo(P[3],P[4],s[2],s[3]); if(km<=NEAR_KM&&(!best||km<best.km)) best={s,km}; } return best; }
+const stnXY=s=>{ const [E,N]=utm33(s[2],s[3]); return [(E-FR.X0)/FR.S,(FR.Y1-N)/FR.S]; };
+const fmtCh=v=>v==null? '–' : v>0? `+${dec(v)}` : v<0? `−${dec(-v)}` : '0';
+const stnCap=s=>s[1].toLowerCase()===s[1].toUpperCase()? s[1] : s[1]===s[1].toUpperCase()? s[1].toLowerCase().replace(/(^|[\s\-/(.])([a-zæøåäöé])/g,(m,a,b)=>a+b.toUpperCase()) : s[1];
+function drawStations(){ const svg=$('marks'); svg.replaceChildren(); const mw=$('mapbox').clientWidth||ZW, sm=mw<560, u=(ZW/ZK)/mw, boxes=mapReserved(u), dots=el('g',{}), text=el('g',{}); $('mapbox').style.setProperty('--s',ZW/mw); placeCountries(u);
+  const ov=b=>boxes.some(o=>!(b.x2<o.x1||b.x1>o.x2||b.y2<o.y1||b.y1>o.y2)), xr=ZX+ZW/ZK, yb=ZY+ZH/ZK, FS=(sm?14:15)*u, names=ZK>=2.5;
+  const list=stations().map(s=>({s,xy:stnXY(s)})).filter(({xy:[x,y]})=>x>=ZX&&x<=xr&&y>=ZY&&y<=yb).sort((a,b)=>(b.s[0]===stnSel)-(a.s[0]===stnSel)||b.s[5]-a.s[5]);
+  const cities=cityPlace(CITIES.slice(0,CITY_T1),boxes,[],u,sm,cityXY); boxes.push(...cityBoxes(cities));
+  for(const {s,xy:[x,y]} of list){ const sel=s[0]===stnSel, c=rampColor(s[5]), tap=()=>{ stnSel=sel? null : s[0]; render(true); }, tip=`${stnCap(s)} (${s[4]==null? '–' : moh(Math.round(s[4]))}): ${dec(s[5])} cm`;
+    const q=(sel?5.5:3.6)*u, d=el('circle',{cx:x,cy:y,r:q,fill:s[5]>0? css([c[0],c[1],c[2],1]) : 'var(--panel)',stroke:'var(--ink)','stroke-width':(sel?2:1)*u,style:'cursor:pointer'}); d.append(el('title',{},tip)); d.addEventListener('click',tap); dots.append(d);
+    for(const t of sel||names? [`${stnCap(s)}\u2002${dec(s[5])}`,dec(s[5])] : [dec(s[5])]){ const w=(t.length*(sm?6.9:7.4)+4)*u, right=x+7*u+w<xr, b=right? {x1:x+5*u,x2:x+5*u+w,y1:y-8*u,y2:y+8*u} : {x1:x-5*u-w,x2:x-5*u,y1:y-8*u,y2:y+8*u}; if(!sel&&(ov(b)||b.x1<ZX)) continue; boxes.push(b);
+      const e=el('text',{x:right? x+7*u : x-7*u,y:y+4.5*u,'text-anchor':right? 'start' : 'end','font-size':FS,'font-weight':700,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round',style:'cursor:pointer'},t); e.addEventListener('click',tap); text.append(e); break; } }
+  svg.append(dots,text); cityDraw(svg,cities,u,sm); }
+function renderStnPick(){ const box=$('pick'), slot=$(WIDE.matches? 'pick-side' : 'pick-map'), s=stations().find(a=>a[0]===stnSel); if(box.parentNode!==slot) slot.append(box); $('pickhint').hidden=!!s; box.replaceChildren(); box.hidden=!s; if(!s) return;
+  const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }, head=mk('div','ph'), tt=mk('div','pt'), x=mk('button','px','✕'); x.type='button'; x.setAttribute('aria-label',L('Lukk','Close')); x.onclick=()=>{ stnSel=null; render(true); };
+  tt.append(mk('b','pn',stnCap(s)),mk('span','pm',[s[9]&&stnCap([0,s[9]]),s[4]==null? '' : moh(Math.round(s[4])),L('målestasjon','weather station')].filter(Boolean).join(' · '))); head.append(tt,x);
+  const v=mk('div','pv'); v.append(L('Målt snødybde: ','Measured snow depth: '),mk('b',null,`${dec(s[5])} cm`),mk('span','ps',' · '+fmtT(s[6])));
+  box.append(head,v,mk('div','pr',L(`Endring siste døgn ${fmtCh(s[7])} cm · siste 3 døgn ${fmtCh(s[8])} cm`,`Change last day ${fmtCh(s[7])} cm · last 3 days ${fmtCh(s[8])} cm`))); }
+function renderStations(){ const on=obs(); $('stnbox').hidden=!on; $('listbox').hidden=on; if(!on) return; const list=stations().sort((a,b)=>b[5]-a[5]), tb=$('stnrows'); tb.replaceChildren(); $('stnsub').textContent=`${list.length} ${L('stasjoner','stations')}`;
+  for(const s of list){ const tr=document.createElement('tr'); if(s[0]===stnSel) tr.className='sel'; const td=(c,t)=>{ const e=document.createElement('td'); e.className=c; e.textContent=t; tr.append(e); };
+    td('',stnCap(s)); td('num',s[4]==null? '–' : moh(Math.round(s[4]))); td('num',`${dec(s[5])} cm`); td('num',fmtCh(s[7])); td('num',fmtCh(s[8])); tr.onclick=()=>{ stnSel=s[0]===stnSel? null : s[0]; render(true); if(stnSel) showPick(); }; tb.append(tr); } }
 
 /* ---- steder på kartet ---- */
 const NS='http://www.w3.org/2000/svg';
@@ -629,6 +682,7 @@ const cityXY=c=>{ if(!c.xy){ const [E,N]=utm33(c[2],c[3]); c.xy=[(E-FR.X0)/FR.S,
 const ZW=W, ZH=H, ZMAX=8; let MARK_GAP=34, ZK=1, ZX=0, ZY=0, LASTV={};
 const shown=p=>state.typ==='alle'||p[2]===state.typ;
 function drawMarks(vals){
+  if(obs()){ drawStations(); return; }
   // u er kartenheter per skjermpiksel: navn, symboler og avstander har samme størrelse på skjermen uansett zoom og skjermbredde
   LASTV=vals; const svg=$('marks'); svg.replaceChildren(); const mw=$('mapbox').clientWidth||ZW, sm=mw<560, u=(ZW/ZK)/mw, xr=ZX+ZW/ZK;
   $('mapbox').style.setProperty('--s',ZW/mw);
@@ -765,13 +819,14 @@ function fillModelUi(){
   if(UILANG!==LANG||!sel.options.length){ UILANG=LANG;
     const opt=(v,t)=>new Option(t,v), g1=document.createElement('optgroup'), g2=document.createElement('optgroup');
     g1.label=L('Modeller','Models'); g1.append(opt('med',L('Modellmedian','Model median')),opt('eps','ECMWF ENS'));
-    g2.label=L('Enkeltmodell','Single model'); g2.append(...MODELS.map(([k])=>opt('om:'+k,mlab(MSRC[k]||k))));
+    g2.label=L('Enkeltmodell','Single model'); g2.append(opt('om:met',MSRC.met),...MODELS.map(([k])=>opt('om:'+k,mlab(MSRC[k]||k))));
     sel.replaceChildren(opt('auto','Auto'),g1,g2); sel.setAttribute('aria-label',L('Kilde','Source'));
     box.replaceChildren();
     for(const [k,lab] of MODELS){ const l=document.createElement('label'); l.className='ddopt'; const i=document.createElement('input'); i.type='checkbox'; i.value=k;
       i.onchange=()=>{ state.models=state.models.includes(k)? state.models.filter(x=>x!==k) : [...state.models,k]; save(); render(); }; l.append(i,mlab(lab)); box.append(l); }
     box.setAttribute('aria-label',L('Modeller','Models')); }
   const eps=[...sel.options].find(o=>o.value==='eps'); if(eps){ eps.hidden=!fut(); eps.disabled=!fut(); }
+  const mo=[...sel.options].find(o=>o.value==='om:met'); if(mo) mo.hidden=mo.disabled=!fut()||(!!latest&&!metOk());
   if(![...sel.options].some(o=>o.value===state.src&&!o.disabled)) state.src='auto'; sel.value=state.src;
   for(const i of box.querySelectorAll('input')) i.checked=state.models.includes(i.value);
   const n=state.models.length, N=MODELS.length;
@@ -780,6 +835,7 @@ function fillModelUi(){
 }
 function pressGroup(sel,attr,val){ for(const b of document.querySelectorAll(sel)) b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val))); }
 $('m-fut').onclick=()=>{ state.mode='fut'; save(); render(); };
+$('m-obs').onclick=()=>{ state.mode='obs'; render(); };
 $('m-past').onclick=()=>{ state.mode='past'; if(state.src==='eps') state.src='auto'; save(); render(); };
 for(const b of document.querySelectorAll('#r-fut [data-h]')) b.onclick=()=>{ state.hf=+b.dataset.h; save(); render(); };
 for(const b of document.querySelectorAll('#r-past [data-h]')) b.onclick=()=>{ state.hp=+b.dataset.h; save(); render(); };
@@ -808,7 +864,9 @@ function srcText(r){ if(!r) return ''; if(r.src==='eps') return L('ECMWF ENS (me
   if(r.src.startsWith('om:')) return MSHORT[r.src.slice(3)]+(r.auto? ' (auto)' : '');
   if(r.src==='spr') return L('spredning','spread'); return L('modellmedian','model median')+(r.n? ` (${r.n})` : ''); }
 function sumHead(){ const s=srcNow();
-  const src=s==='auto'? L('Auto: MET Nordic når den dekker perioden, ellers modellmedianen','Auto: MET Nordic when it covers the period, otherwise the model median')
+  const src=s==='auto'&&fut()&&metOk()? L('Auto: MET Norge, så modellmedian','Auto: MET Norge, then model median')
+    : s==='auto'? L('Auto: MET Nordic når den dekker perioden, ellers modellmedianen','Auto: MET Nordic when it covers the period, otherwise the model median')
+    : s==='om:met'? L('MET Norge, samme varsel som på Yr','MET Norway, the same forecast as on Yr')
     : s==='med'? L('Modellmedian','Model median') : s==='spr'? L('Høyeste minus laveste modell','Highest minus lowest model')
     : s==='eps'? L('ECMWF-ensemblet, median av 51 medlemmer (bare stedene)','ECMWF ensemble, median of 51 members (places only)') : (MODELS.find(m=>'om:'+m[0]===s)||['',s])[1];
   return src; }
@@ -819,23 +877,27 @@ function statusLine(){ if(!latest) return; const n=Object.values(latest.init||{}
 function notesText(){
   const box=$('notes'); box.replaceChildren();
   const P=(t)=>{ const p=document.createElement('p'); p.innerHTML=t; box.appendChild(p); };
-  P(L('<b>Om kartet.</b> Fargene viser snøfall i et rutenett på 25 km over fastlands-Norge, regnet for snitthøyden av terrenget i hver rute. Tallene ved stedene er regnet for typisk høyde i skiterrenget (står i detaljene). Ruter uten data tones ut, og fargene vises bare over land. Med «Vis spredning» viser kartet i stedet forskjellen mellom høyeste og laveste av de valgte modellene.',
-      '<b>About the map.</b> The colours show snowfall on a 25 km grid over mainland Norway, computed for the mean terrain height of each cell. The numbers at the places are computed for a typical height of the ski terrain (shown in the details). Cells without data fade out, and colours are only drawn over land. With “Show spread” the map instead shows the difference between the highest and the lowest of the selected models.'));
+  P(L('<b>Om kartet.</b> Fargene viser snøfall i et rutenett på 25 km over fastlands-Norge, regnet for snitthøyden av terrenget i hver rute. Tallene ved stedene er regnet for typisk høyde i skiterrenget (står i detaljene). Varselet fra MET Norge hentes bare for stedene. Med det som kilde, og med «Auto», viser fargene MET Nordic eller modellmedianen, så farge og tall kan avvike litt. Ruter uten data tones ut, og fargene vises bare over land. Med «Vis spredning» viser kartet i stedet forskjellen mellom høyeste og laveste av de valgte modellene.',
+      '<b>About the map.</b> The colours show snowfall on a 25 km grid over mainland Norway, computed for the mean terrain height of each cell. The numbers at the places are computed for a typical height of the ski terrain (shown in the details). The MET Norway forecast is fetched for the places only. With it as the source, and with “Auto”, the colours show MET Nordic or the model median, so colour and number can differ a little. Cells without data fade out, and colours are only drawn over land. With “Show spread” the map instead shows the difference between the highest and the lowest of the selected models.'));
   P(L('<b>Kilder.</b> Værmodellene hentes fra <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>): MET Nordic (Meteorologisk institutt), ECMWF IFS og AIFS, GFS (NOAA), ICON og ICON-EU (DWD), GDPS (Environment Canada), ARPEGE (Météo-France), UK Met Office og HARMONIE fra KNMI og DMI (de to siste dekker bare Sør-Norge). ECMWF-ensemblet har 51 medlemmer. MET Nordic og HARMONIE går omtrent to døgn frem, de globale modellene 4–16 døgn.',
       '<b>Sources.</b> The weather models come from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>): MET Nordic (Norwegian Meteorological Institute), ECMWF IFS and AIFS, GFS (NOAA), ICON and ICON-EU (DWD), GDPS (Environment Canada), ARPEGE (Météo-France), UK Met Office and HARMONIE from KNMI and DMI (the last two cover southern Norway only). The ECMWF ensemble has 51 members. MET Nordic and HARMONIE run about two days ahead, the global models 4–16 days.'));
-  P(L('<b>«Har kommet» er modellert, ikke målt:</b> det er modellenes egne siste kjøringer for timene som har gått. Målt snødybde fra Meteorologisk institutt og NVE (seNorge) er ikke med ennå.',
-      '<b>“Has fallen” is modelled, not measured:</b> it is the models’ own latest runs for the hours that have passed. Measured snow depth from the Norwegian Meteorological Institute and NVE (seNorge) is not included yet.'));
+  P(L('<b>MET Norge</b> er varselet fra Meteorologisk institutt, det samme som vises på Yr, hentet fra <a href="https://api.met.no/" target="_blank" rel="noopener">api.met.no</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) hver tredje time. Det går 9–10 døgn frem og oppgir nedbør i mm, ikke snø. Vi regner om: ved 0 °C og kaldere faller alt som snø, ved 2 °C og varmere alt som regn, med jevn overgang mellom, og 1 mm gir 0,7 cm. Overgangen har midtpunkt på 1 °C, som er <a href="https://doi.org/10.1038/s41467-018-03629-7" target="_blank" rel="noopener">snittet for den nordlige halvkule</a>. Snøtallet er altså vår beregning. PowCheck er ikke laget av Yr, NRK eller Meteorologisk institutt. Tallene er ikke med i modellmedianen, «Enige om» eller spredningen, for MET Nordic er allerede med der.',
+      '<b>MET Norge</b> is the forecast from the Norwegian Meteorological Institute, the same as shown on Yr, fetched from <a href="https://api.met.no/" target="_blank" rel="noopener">api.met.no</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) every three hours. It runs 9–10 days ahead and gives precipitation in mm, not snow. We convert it: at 0 °C and colder everything falls as snow, at 2 °C and warmer everything as rain, with an even transition between, and 1 mm gives 0.7 cm. The transition is centred on 1 °C, which is <a href="https://doi.org/10.1038/s41467-018-03629-7" target="_blank" rel="noopener">the average for the Northern Hemisphere</a>. The snow number is therefore our own calculation. PowCheck is not made by Yr, NRK or the Norwegian Meteorological Institute. The numbers are not part of the model median, “Agree on” or the spread, because MET Nordic is already included there.'));
+  if(stations().length) P(L('<b>«Målt»</b> viser snødybden på værstasjonene i det åpne arkivet <a href="https://frost.met.no/" target="_blank" rel="noopener">Frost</a> fra Meteorologisk institutt, slik den er målt. Bare målinger fra de siste 48 timene er med. Mange stasjoner ligger lavere enn skiterrenget og kan ha langt mindre snø enn fjellet rundt.',
+      '<b>“Measured”</b> shows the snow depth at the weather stations in the Norwegian Meteorological Institute’s open archive <a href="https://frost.met.no/" target="_blank" rel="noopener">Frost</a>, as measured. Only measurements from the last 48 hours are included. Many stations are lower than the ski terrain and can have far less snow than the mountains around them.'));
+  P(L('<b>«Har kommet» er modellert, ikke målt:</b> det er modellenes egne siste kjøringer for timene som har gått. '+(stations().length? 'Målt snødybde ligger under «Målt».' : 'Målt snødybde er ikke med ennå.')+'',
+      '<b>“Has fallen” is modelled, not measured:</b> it is the models’ own latest runs for the hours that have passed. '+(stations().length? 'Measured snow depth is under “Measured”.' : 'Measured snow depth is not included yet.')+''));
   P(L('<b>Vind og temperatur.</b> Kryss av for «Vind» i kartet for å se hvor det blåser. Pila gjelder den sterkeste timesvinden i perioden og peker dit vinden blåser. Vinden regnes i fri luft 300 m over høyden snøen regnes for, omtrent ved toppene, og temperaturen i samme høyde som snøen. Tallene er snittet av ECMWF- og GFS-ensemblene (Open-Meteo) og er de samme uansett hvilken kilde du velger. I le, i skogen og nede i dalen blåser det mindre, og på utsatte topper kan det blåse mer. Regngrensen i stedskortet er satt 100 m under frysenivået når det er nedbør, som i snitt ligger nærmest det Varsom oppgir, og høydene på skisentrene er fra <a href="https://www.skiresort.com/en/ski-resorts/norway/" target="_blank" rel="noopener">skiresort.com</a>. Notisen på hvert sted er laget automatisk av tallene, dekker høyst 3 døgn og sier hva de vanligvis betyr for snøen. Den erstatter ikke snøskredvarselet.',
       '<b>Wind and temperature.</b> Tick “Wind” on the map to see where it blows. The arrow is for the strongest hourly wind in the period and points where the wind is going. The wind is computed in the free air 300 m above the elevation used for snow, roughly at summit height, and the temperature at the same elevation as the snow. The numbers are the mean of the ECMWF and GFS ensembles (Open-Meteo) and are the same whichever source you choose. In sheltered places, in the forest and down in the valley there is less wind, and exposed summits can be windier. The rain limit in the place card is set 100 m below the freezing level when there is precipitation, which on average is closest to what Varsom reports, and the resort elevations are from <a href="https://www.skiresort.com/en/ski-resorts/norway/" target="_blank" rel="noopener">skiresort.com</a>. The note for each place is generated automatically from the numbers, covers at most 3 days and says what they usually mean for the snow. It does not replace the avalanche forecast.'));
-  P(L('Snø regnes i 12-timersblokker fra kl. 07 og 19 norsk tid. 1 mm vann gir omtrent 0,7 cm snø i Open-Meteos snøfall. Kart: Natural Earth. Høydekurver: Copernicus DEM via Open-Meteo. Oppdateres kl. 07:30 og 19:05 fra november til mars.',
-      'Snow is counted in 12-hour blocks from 07 and 19 Norwegian time. 1 mm of water is about 0.7 cm of snow in Open-Meteo’s snowfall. Map: Natural Earth. Contours: Copernicus DEM via Open-Meteo. Updated at 07:30 and 19:05 (Oslo time) from November to March.'));
+  P(L('Snø regnes i 12-timersblokker fra kl. 07 og 19 norsk tid. 1 mm vann gir omtrent 0,7 cm snø i Open-Meteos snøfall. Kart: Natural Earth. Høydekurver: Copernicus DEM via Open-Meteo. Modellene oppdateres kl. 07:30 og 19:05 fra november til mars.',
+      'Snow is counted in 12-hour blocks from 07 and 19 Norwegian time. 1 mm of water is about 0.7 cm of snow in Open-Meteo’s snowfall. Map: Natural Earth. Contours: Copernicus DEM via Open-Meteo. The models are updated at 07:30 and 19:05 (Oslo time) from November to March.'));
 }
 /* Én linje øverst: hvor det ventes mest snø neste døgn og hvor mye, regnet som kartet gjør det med Kommer · 1 døgn · Auto og alle modellene */
 let HEADKEY='';
 function topNext24(){ if(!latest?.places) return null; let best=null;
   for(const P of PLACES){ const p=latest.places[P[0]]; if(!p) continue; const set=[];
     for(const [m] of MODELS){ const v=bsum(p.b?.[m],24); if(v!=null) set.push({m,v:+v}); }
-    const r=pick(set,'auto'); if(r&&isFinite(r.v)&&(!best||r.v>best.v)) best={name:P[1],v:+r.v}; }
+    const r=metVal(P[0],24,true)||pick(set,'auto'); if(r&&isFinite(r.v)&&(!best||r.v>best.v)) best={name:P[1],v:+r.v}; }
   return best; }
 function highlights(){ const rn=$('runnotes');
   if(!latest){ rn.replaceChildren(); HEADKEY=''; return; }
@@ -889,11 +951,12 @@ function renderDetail(){
       tb.appendChild(bd); w.appendChild(tb); body.appendChild(w); if(note){ const n=document.createElement('p'); n.className='dnote'; n.textContent=note; body.appendChild(n); } };
     const FC=[12,24,48,72,120,168,240,336], PC=[12,24,48,72,168];
     const frows=MODELS.filter(([m])=>p.b?.[m]).map(([m,lab])=>[lab,FC.map(h=>bsum(p.b[m],h)),state.models.includes(m)?'':'off']);
+    const mp=metAt(key); if(mp) frows.unshift([L('MET Norge, nedbør i mm','MET Norge, precipitation in mm'),FC.map(h=>{ const v=bsum(mp.mm,h); return v==null? null : fmtMm(v); })],[L('MET Norge, snø','MET Norge, snow'),FC.map(h=>bsum(mp.b,h))]);
     const med=FC.map(h=>{ const xs=state.models.map(m=>bsum(p.b?.[m],h)).filter(v=>v!=null); return xs.length? median(xs) : null; });
     frows.push([L('Median av valgte','Median of selected'),med,'sum']);
     if(p.eps){ const ix=h=>(latest.fh||FH).indexOf(h); frows.push(['ECMWF ENS p10–p90',FC.map(h=>{ const a=p.eps.p10?.[ix(h)], b=p.eps.p90?.[ix(h)]; return a==null||b==null? null : `${fmtCm(a)}–${fmtCm(b)}`; }),'grp']);
       frows.push([L('ENS: sjanse ≥ 10 cm','ENS: chance ≥ 10 cm'),FC.map(h=>{ const v=p.eps.pr10?.[ix(h)]; return v==null? null : `${v} %`; })]); }
-    tbl(L('Varslet snøfall (cm)','Forecast snowfall (cm)'),FC,frows,L('Periodene regnes fra ','Periods are counted from ')+fmtT(latest.t0)+L('. Grå rader er modeller du har valgt bort. «–» betyr at modellen ikke dekker hele perioden.','. Grey rows are models you have deselected. “–” means the model does not cover the whole period.'));
+    tbl(L('Varslet snøfall (cm)','Forecast snowfall (cm)'),FC,frows,L('Periodene regnes fra ','Periods are counted from ')+fmtT(latest.t0)+(mp? L('. MET oppdaterte varselet ','. MET updated the forecast ')+fmtT(mp.u) : '')+L('. Grå rader er modeller du har valgt bort. «–» betyr at modellen ikke dekker hele perioden.','. Grey rows are models you have deselected. “–” means the model does not cover the whole period.'));
     const prows=MODELS.filter(([m])=>p.pb?.[m]).map(([m,lab])=>[lab,PC.map(h=>bsum(p.pb[m],h)),state.models.includes(m)?'':'off']);
     const pmed=PC.map(h=>{ const xs=state.models.map(m=>bsum(p.pb?.[m],h)).filter(v=>v!=null); return xs.length? median(xs) : null; });
     prows.push([L('Median av valgte','Median of selected'),pmed,'sum']);
@@ -908,9 +971,16 @@ function renderDetail(){
 }
 
 /* ---- tegn alt ---- */
+function renderObs(){ $('r-fut').hidden=$('r-past').hidden=$('a-row').hidden=true; $('sprnote').hidden=true; $('w-chk').hidden=$('w-key').hidden=true; $('detail').hidden=true; $('empty').hidden=true;
+  pressGroup('[data-sc]','sc',state.sc); SCMAX=state.sc==='auto'? autoMax(stations().map(s=>s[5])) : +state.sc; scaleTicks();
+  $('maptitle').textContent=L('Målt snødybde','Measured snow depth'); $('mapsub').textContent=L('Værstasjoner · Meteorologisk institutt','Weather stations · MET Norway');
+  $('legendnote').textContent=state.sc==='auto'? L(`Skala: 0–${SCMAX} cm`,`Scale: 0–${SCMAX} cm`) : ''; drawHeat(null); drawMarks(LASTV); renderStnPick(); highlights(); statusLine(); notesText(); }
 function render(scrollSel){
   applyLang();
-  $('m-fut').setAttribute('aria-pressed',fut()); $('m-past').setAttribute('aria-pressed',!fut());
+  $('m-obs').hidden=!stations().length; if(obs()&&$('m-obs').hidden) state.mode='fut';
+  $('m-fut').setAttribute('aria-pressed',fut()); $('m-past').setAttribute('aria-pressed',state.mode==='past'); $('m-obs').setAttribute('aria-pressed',obs());
+  $('s-row').hidden=$('typ-seg').hidden=obs(); renderStations(); document.querySelector('.mapcard').classList.toggle('obs',obs());
+  if(obs()){ renderObs(); return; }
   $('r-fut').hidden=!fut(); $('r-past').hidden=fut(); $('a-row').hidden=!fut()||srcNow()==='eps';
   pressGroup('#r-fut [data-h]','h',state.hf); pressGroup('#r-past [data-h]','h',state.hp);
   pressGroup('[data-a]','a',state.agr); pressGroup('[data-sc]','sc',state.sc); pressGroup('#typ-seg [data-t]','t',state.typ);
@@ -933,9 +1003,12 @@ function render(scrollSel){
 const DATA='../data/norge/';
 let version=null;
 async function getJson(name,v){ const r=await fetch(`${DATA}${name}?v=${encodeURIComponent(v||Date.now())}`,{cache:'no-store'}); if(r.status===404) return null; if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+async function extra(){ const [m,s]=await Promise.all(['met.json','stasjoner.json'].map(f=>getJson(f).catch(()=>undefined))); let ny=false; // undefined = feil: behold det vi har
+  if(m!==undefined&&m?.updated!==met?.updated){ met=m; ny=true; } if(s!==undefined&&s?.updated!==stn?.updated){ stn=s; ny=true; } return ny; }
 async function check(){
   let v; try{ const d=await getJson('version.json'); v=d? String(d.published) : 'ingen'; }catch(e){ if(!latest) $('status').textContent=L('Fant ikke dataene. Prøver igjen om litt.','Could not load the data. Retrying shortly.'); return; }
-  if(v===version) return; version=v; if(v==='ingen'){ render(); return; }
+  const ny=await extra();
+  if(v===version){ if(ny&&latest) render(true); return; } version=v; if(v==='ingen'){ render(); return; }
   try{ const [a,b,c]=await Promise.all([getJson('latest.json',v),getJson('grid.json',v),getJson('vaer.json',v).catch(()=>null)]); latest=a; grid=b; wx=typeof Vaer!=='undefined'&&Vaer.ok(c,Date.parse(a?.t0))? c : null; buildGridIndex(); render(); }
   catch(e){ $('status').textContent=L('Feil ved lasting av data: ','Error loading data: ')+e.message; }
 }
