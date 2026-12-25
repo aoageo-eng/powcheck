@@ -8,7 +8,7 @@ her når de gjøres (se `CLAUDE.md`).
 
 - **Norge, varsel fra MET:** «Auto» bruker nå varselet fra Meteorologisk institutt, det samme som vises på Yr, for de 49 stedene
   så langt det rekker (9–10 døgn), og så modellmedianen. MET Norge kan også velges som kilde. Stedskortet viser både nedbør i mm
-  og snø i cm, og overgangen fra snø til regn er gradvis mellom 0 og 2 °C. Hentes hver tredje time av den nye jobben `MET`.
+  og snø i cm, og overgangen fra snø til regn er gradvis mellom 0 og 2 °C. Hentes hver tredje time av den nye jobben `MET`. (0ec6868)
 - **Norge, «Målt»:** Klargjort, men skjult til hemmeligheten `FROST_CLIENT_ID` er lagt inn: målt snødybde fra værstasjonene i
   Frost på kartet, i en liste og i stedskortet.
 - **Alpene og Norge, PowCheck-varsel:** Slått på for alle. Knappen «Varsle meg» ved hvert sted lager et varsel på e-post når en
