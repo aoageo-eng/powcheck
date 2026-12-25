@@ -43,7 +43,7 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   når det mangler, er eldre enn 6 timer eller gjelder et annet kjøretidspunkt. Jobben bruker Open-Meteos betalte
   kundeserver med nøkkelen i hemmeligheten `OPEN_METEO_API_KEY` (Settings → Secrets and variables → Actions).
   Nøkkelen skal aldri ligge i repoet, som er offentlig.
-- `norge/index.html` er Norge-kartet: 49 skisentre og toppturområder og et rutenett på 25 km over fastlands-Norge.
+- `norge/index.html` er Norge-kartet: 58 skisentre og toppturområder (to av skisentrene ligger i Sverige) og et rutenett på 25 km over fastlands-Norge.
   Dataene lages av `tools/norge_fetch.py`, som jobben `.github/workflows/norge.yml` kjører rett etter Open-Meteo-jobben (altså ved hver oppdatering).
   Jobben legger resultatet rett i `data/norge/` på main:
   - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
@@ -85,11 +85,12 @@ Slått på 25. desember 2026. Tjenesten kjører på webhotellet hos Gigahost (va
 
 Jobben `.github/workflows/met.yml` går hver tredje time fra november til mars og rett etter Norge-jobben.
 
-- `tools/met_fetch.py` henter Locationforecast fra api.met.no for de 49 stedene, det samme varselet som vises på Yr, og skriver
+- `tools/met_fetch.py` henter Locationforecast fra api.met.no for stedene på Norge-siden, det samme varselet som vises på Yr, og skriver
   `data/norge/met.json`: snø (`b`, cm) og nedbør (`mm`) i 12-timersblokker fra samme `t0` som `latest.json`. MET oppgir ikke snø.
   Andelen snø går jevnt fra alt ved 0 °C til ingenting ved 2 °C, og 1 mm gir 0,7 cm, som hos Open-Meteo. Varselet begynner ved
   inneværende time, så timene fra `t0` til nå tas fra forrige henting (`h`). Stemmer ikke `t0`, bruker siden modellene som før.
-- «Auto» for stedene er MET Norge så langt varselet rekker (9–10 døgn), så modellmedianen. Kartflaten har ikke varselet fra MET og
+- «Auto» for stedene er MET Norge så langt varselet rekker (9–10 døgn). Er perioden lengre, legges modellmedianen til
+  for resten. Kartflaten har ikke varselet fra MET og
   bruker MET Nordic eller medianen fra Open-Meteo. MET Norge er ikke med i medianen, «Enige om» eller spredningen, for MET Nordic er
   allerede der.
 - `tools/frost_fetch.py` henter målt snødybde fra værstasjonene i Frost og skriver `data/norge/stasjoner.json`. Det krever

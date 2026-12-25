@@ -6,6 +6,10 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 25. desember 2026
 
+- **Norge, ni nye steder:** Skisentrene Kjemsåsen (Mosjøen), Grong, Levanger (Torsbustaden), Meråker og Åre, og toppturområdene
+  Kjerringtinden, Børgefjell, Skjækerfjella og Mannfjellet.
+- **Norge, «Auto»:** Er perioden lengre enn varselet fra MET, brukes MET så langt det rekker og modellmedianen for resten, i stedet
+  for medianen for hele perioden.
 - **Norge og Alpene, vindpiler:** Fargen viser nå vindstyrken: grå under 5 m/s, lyseblå 5–9, blå 10–14 og lilla fra 15. På
   Norge-kartet står fargene i «Vind»-boksen. Pilene er også mindre og tynnere. (79c01af)
 - **Norge, varsel fra MET:** «Auto» bruker nå varselet fra Meteorologisk institutt, det samme som vises på Yr, for de 49 stedene
