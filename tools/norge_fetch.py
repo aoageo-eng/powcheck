@@ -335,10 +335,10 @@ def main(argv):
         places[s[0]] = {'b': {m: v[0] for m, v in per.items()}, 'pb': {m: v[1] for m, v in per.items()}}
         if s[0] in E:
             places[s[0]]['eps'] = E[s[0]]
-    # Fylling: samme kjøretidspunkt er alt publisert, og det er mer enn tre timer siden (jobben «Fyll», ca. kl. 11 og 23). Da
+    # Fylling: samme kjøretidspunkt er alt publisert, og det er mer enn to timer siden (jobben «Fyll», ca. kl. 11 og 23). Da
     # står arkivet og `published` urørt, så etterprøvingen og e-postvarslene følger de faste oppdateringene kl. 07:30 og 19:05.
     forrige = load(os.path.join(out, 'version.json'), {})
-    fyll = forrige.get('run') == run and now - t0 > timedelta(hours=3)
+    fyll = forrige.get('run') == run and now - t0 > timedelta(hours=2)
     if fyll and res['errors']:
         print(json.dumps({'status': 'ikke fylt: hentingen var ufullstendig, og tallene som ligger der blir stående', 'errors': res['errors'][:8]}, ensure_ascii=False))
         return 0
