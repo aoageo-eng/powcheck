@@ -8,7 +8,7 @@ her når de gjøres (se `CLAUDE.md`).
 
 - **Ferskere modeller ca. kl. 11 og 23:** ECMWF 9 km, UK Met Office og ECMWF-ensemblet er ikke klare kl. 07:30 og 19:05, og lå
   derfor alltid én kjøring bak. Den nye jobben `Fyll` bytter inn de nye modellkjøringene for Alpene og Norge. Målinger,
-  arkivet bak «Meldt mot kom» og e-postvarslene følger fortsatt de faste oppdateringene.
+  arkivet bak «Meldt mot kom» og e-postvarslene følger fortsatt de faste oppdateringene. (1d544ad)
 - **Alpene, «Snøgrense og regn»:** Periodene er nå samlet under en linje med ukedag og dato, og skrives helt ut: formiddag,
   ettermiddag og natt. (afef484)
 - **Norge, «Snøgrense og nedbør»:** Ny tabell i detaljene for hvert sted, med snø, nedbør, frysenivå og snøgrense for dag og
