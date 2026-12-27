@@ -6,6 +6,11 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 27. desember 2026
 
+- **Ny fargeskala for snø:** Ti tydelige trinn fra 1 til 100+ cm, med tallene i et bånd rett under kartet, på Alpene og Norge.
+  Samme farge betyr nå alltid samme antall cm, også i 12-timerssøylene og tabellene. Valgene «Skala» og «Farger» er borte.
+- **Raskere 3D-kart:** Kartet ble tegnet mange ganger per skjermbilde når man snudde det (163 ble målt). Nå tegnes det én gang, og
+  ikke i det hele tatt når det står stille. Snøfargene legges på av grafikkortet, og terrenget er lettere på mobil. Én finger
+  sidelengs snur kartet. Fnuggene faller bare i avspillingen.
 - **Ferskere modeller ca. kl. 11 og 23:** ECMWF 9 km, UK Met Office og ECMWF-ensemblet er ikke klare kl. 07:30 og 19:05, og lå
   derfor alltid én kjøring bak. Den nye jobben `Fyll` bytter inn de nye modellkjøringene for Alpene og Norge. Målinger,
   arkivet bak «Meldt mot kom» og e-postvarslene følger fortsatt de faste oppdateringene. (1d544ad)

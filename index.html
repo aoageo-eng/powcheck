@@ -75,9 +75,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .mapbox{position:relative;width:100%;aspect-ratio:1000/610;max-width:100%}
 .mapbox canvas,.mapbox svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 16px 14px;font-size:12px;color:var(--quiet)}
-.ramp{display:flex;align-items:center;gap:6px}
-.ramp .bar{width:220px;max-width:50vw;height:10px;border-radius:5px;border:1px solid var(--line)}
-.ramp .ticks{display:flex;justify-content:space-between;width:220px;max-width:50vw;font-family:var(--f-mono);font-size:10.5px}
+/* Fargeskalaen rett under kartet: ett felt per trinn */
+.skala{display:flex;font:600 12px/20px var(--f-body);text-align:center;font-variant-numeric:tabular-nums}
+.skala span{flex:1 1 0;min-width:0}
+.skala .su{flex:0 0 30px;color:var(--quiet);font-weight:500}
+@media (max-width:560px){.skala{font-size:11.5px}.skala .su{flex-basis:26px}}
 .key{display:inline-flex;align-items:center;gap:6px}
 .dotm{width:10px;height:10px;border-radius:50%;background:var(--ink);display:inline-block}
 .dotr{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);display:inline-block;box-sizing:border-box}
@@ -214,7 +216,6 @@ select.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .hl-s{display:inline}
   button.chip{padding:4px 5px;font-size:12px}
   .controls .row .lbl{min-width:50px;letter-spacing:.04em}
-  #sc-row{gap:4px}
   button.chip.mini{padding:3px 5px}
 }
 /* Kart-lab: avspilling, stedssøk, regnrisiko og fargeskala */
@@ -282,7 +283,6 @@ svg.pbars .bdrop.l1{fill-opacity:.62}
 h4.dsub{font-family:var(--f-display);font-size:17px;font-weight:600;margin:4px 0 -4px}
 table.rt tr.wet td{background:color-mix(in srgb,var(--rain) 11%,transparent)}
 table.rt td svg.drop{margin:0 0 0 5px}
-#pal-row{gap:6px}
 /* 3D-visning */
 .mapbox .t3{position:absolute;inset:0;display:none;z-index:1;overflow:hidden;background:linear-gradient(180deg,#c9d8ea 0%,#e4ecf5 38%,#eef3f8 100%);touch-action:pan-y}
 .mapbox .t3.dark{background:linear-gradient(180deg,#060b12 0%,#0e1622 40%,#121b27 100%)}
@@ -429,6 +429,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
       <div class="zoomctl"><button id="z-in" aria-label="Zoom inn" title="Zoom inn">+</button><button id="z-out" aria-label="Zoom ut" title="Zoom ut" disabled>−</button><button id="z-reset" aria-label="Hele kartet" title="Hele kartet" hidden>⤢</button></div>
       <div class="empty" id="empty" hidden><div><b>Venter på første oppdatering</b>Kartet fylles kl. 19:05 og 07:30 hver dag.</div></div>
     </div>
+    <div class="skala" id="skala"></div>
     <div class="mapbar" id="mapbar">
       <div class="anim" id="anim">
         <button class="aplay" id="a-play" type="button" aria-label="Spill av snøen som kommer" title="Spill av snøen som kommer"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="a-ico" d="M4 2.5v11l9-5.5z"/></svg></button>
@@ -445,13 +446,10 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
     <p class="t3note" id="t3note" hidden></p>
     <div class="pick" id="pick" hidden></div>
     <div class="legend">
-      <div class="ramp"><span>cm</span><div><div class="bar" id="rampbar"></div><div class="ticks"><span>0</span><span>5</span><span>15</span><span>30</span><span>60+</span></div></div></div>
-      <span class="row" id="sc-row"><span class="lbl">Skala</span><button class="chip mini" data-sc="auto">Auto</button><button class="chip mini" data-sc="10">10 cm</button><button class="chip mini" data-sc="30">30 cm</button><button class="chip mini" data-sc="60">60 cm</button><button class="chip mini" data-sc="120">120 cm</button></span>
       <span class="key kd" id="key-obs" hidden><span class="dotm"></span><span id="key-obs-t">målt / rapportert</span></span>
       <span class="key kd" id="key-mod"><span class="dotr"></span><span id="key-mod-t">varsel</span></span>
       <span class="key kd" id="key-rain" hidden><svg class="drop l2" viewBox="-5 -8 10 13" aria-hidden="true"><path d="M0,-6.5C2.6,-2.8 3.8,-1.1 3.8,1.1A3.8,3.8 0 1 1 -3.8,1.1C-3.8,-1.1 -2.6,-2.8 0,-6.5Z"/></svg><span id="key-rain-t">regn i lavere terreng</span></span>
       <span class="key" id="key-cont"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true" style="vertical-align:-1px"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg>høydekurver per 500 m</span>
-      <span class="row" id="pal-row"><span class="lbl">Farger</span><button class="chip mini" data-pal="sno">Snø</button><button class="chip mini" data-pal="klassisk">Klassisk</button></span>
       <span id="legendnote"></span>
     </div>
   </section>
@@ -490,7 +488,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
       <li>Avspillingen («Se snøen komme») viser hvordan snøen samles opp gjennom de neste 7 døgnene, tolv timer om gangen, som median av de valgte Open-Meteo-modellene (eller én modell når du har valgt den). I 3D viser fallende fnugg hvor det snør i hver tolvtimersperiode. Blå streker betyr at nedbøren kan komme som regn i lavere terreng.</li>
       <li>Regnfaren bygger på frysenivået midt i fjellet fra snow-forecast.com. Snøgrensen er satt 300 m under frysenivået. Ligger den minst 200 m over bunnen av anlegget i en periode med nedbør (minst 1 cm snø eller 0,5 mm regn), får stedet en blå dråpe: lys når det gjelder den nederste tredjedelen av høydeforskjellen, mørkere når det gjelder mer. Snow-forecast.com rekker 6 døgn frem.</li>
       <li>Vind og temperatur: klikk på et sted for å se hva vinden og temperaturen betyr for snøen. Vinden er den sterkeste timesvinden i perioden, regnet i fri luft midt mellom midten og toppen av anlegget, og temperaturen gjelder midt i anlegget. Tallene er snittet av ECMWF- og GFS-ensemblene (Open-Meteo). I le, i skogen og nede i dalen blåser det mindre, og på utsatte topper kan det blåse mer. Notisen er laget automatisk av tallene, dekker høyst 3 døgn og sier hva de vanligvis betyr for snøen. Den erstatter ikke snøskredvarselet.</li>
-      <li>3D-visningen legger snøfargene over en grov høydemodell laget fra høydekurvene i kartet (ETOPO5, ca. 9 km oppløsning), med høyden forsterket 10 ganger. Den viser fjellkjedene og de store dalene, ikke enkelttopper. På PC drar du for å snu kartet og ruller for å zoome; på mobil bruker du to fingre. Knappen 2D/3D øverst i kartet bytter visning.</li>
+      <li>3D-visningen legger snøfargene over en grov høydemodell laget fra høydekurvene i kartet (ETOPO5, ca. 9 km oppløsning), med høyden forsterket 10 ganger. Den viser fjellkjedene og de store dalene, ikke enkelttopper. På PC drar du for å snu kartet og ruller for å zoome; på mobil drar du sidelengs med én finger for å snu og bruker to fingre for å zoome. Knappen 2D/3D øverst i kartet bytter visning.</li>
       <li>Modeller (Open-Meteo): ECMWF IFS og AIFS, GFS, ICON, ICON-EU, ICON-D2, GDPS, MeteoSwiss ICON-CH1 og CH2, ARPEGE og UK Met Office, hentet for samme høyde som snow-forecast.com. Modellmedian og spredning bruker bare modellene du har valgt, og bare de som dekker hele perioden. Kryss av for «Vis spredning» for å se forskjellen mellom høyeste og laveste modell: stor spredning betyr usikkert varsel. ECMWF ENS er 51 kjøringer av ECMWF med litt ulik start; kartet viser medianen, tabellen viser 10–90 % og sjansen for minst 10 og 20 cm. Klikk på et sted for å se modellene side om side og hvordan varselet har endret seg fra kjøring til kjøring.</li>
       <li>Rapportert: snøtall fra destinasjonenes egne snørapporter. Sveits: MySwitzerland (nysnø siste 24 t i skiområdet; «bygda» er nede i resorten). Frankrike, Østerrike, Italia, Tyskland og Slovenia: OnTheSnow (siste 24 timer og 3 døgn). Rapporter som er eldre enn 40 timer, fra stengte steder med bare nuller eller uten tall brukes ikke i kartet; tabellen viser hvorfor. Mange steder rapporterer ikke før sesongstart.</li>
       <li>Kamera: lenken går til webkamera-siden på snow-forecast.com, som også har et bildearkiv for de siste fire ukene. Ikke alle steder har kamera. Klikk på et sted for å se alle kildene side om side.</li>
@@ -555,6 +553,7 @@ const PowData = (() => {
   return {use: async () => db};
 })();
 </script>
+<script src="assets/farger.js?v=1"></script>
 <script src="assets/vaer.js?v=3"></script>
 <script src="assets/varsel.js?v=2"></script>
 <script>
@@ -565,19 +564,12 @@ const A_N=14, A_MS=800; // 14 tolvtimersblokker = 7 døgn, 0,8 s per blokk
 const SL_OFF=300, RAIN_BAND=200; // snøgrensen regnes som 300 m under frysenivået; regn markeres når snøgrensen ligger minst 200 m over bunnen
 const PER_LEN={AM:6,PM:6,night:12};
 const CCN={FR:['Frankrike','France'],CH:['Sveits','Switzerland'],AT:['Østerrike','Austria'],IT:['Italia','Italy'],DE:['Tyskland','Germany'],SI:['Slovenia','Slovenia']};
-const PALS={
-  klassisk:[[0,[255,240,170,0]],[0.5,[254,232,140,.38]],[2,[252,205,80,.6]],[5,[251,146,60,.72]],[10,[239,90,40,.78]],[20,[214,40,40,.82]],[35,[160,20,60,.86]],[60,[96,16,96,.9]]],
-  sno:[[0,[170,215,255,0]],[0.5,[150,205,255,.42]],[2,[96,170,255,.62]],[5,[48,128,246,.74]],[10,[40,84,226,.8]],[20,[92,58,212,.85]],[35,[160,52,198,.89]],[60,[226,64,156,.93]]]
-};
 const labRM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 const labNorm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim();
 const labCC=cc=>(CCN[cc]||[cc,cc])[LANG==='en'?1:0];
 const labM=v=>{ const n=Math.round(v/50)*50; return LANG==='en'? n.toLocaleString('en-GB') : String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f'); };
 
 function labInit(){
-  try{ const p=localStorage.getItem('snokart-lab-pal'); if(PALS[p]) LAB.pal=p; }catch(e){}
-  labSetPal(LAB.pal,true);
-  $('pal-row').onclick=e=>{ const b=e.target.closest('button[data-pal]'); if(!b) return; labSetPal(b.dataset.pal); try{ localStorage.setItem('snokart-lab-pal',LAB.pal); }catch(_){} render(); };
   labSearchUI();
   $('a-play').onclick=()=>{ const A=LAB.anim; if(!A) labStart(); else if(A.playing) labPause(); else { if(A.f>=A_N) A.f=0; labPlay(); } };
   $('a-pos').addEventListener('input',e=>{ if(!LAB.anim) labStart(true); if(!LAB.anim) return; labPause(); LAB.anim.f=+e.target.value; labShow(true); });
@@ -592,10 +584,6 @@ function labInit(){
   pressGroup('v3d','v',want3?'3d':'2d'); if(want3) setTimeout(()=>t3Set(true,true),0);
 
 }
-function labSetPal(p,quiet){ LAB.pal=PALS[p]?p:'sno'; STOPS.splice(0,STOPS.length,...PALS[LAB.pal].map(([v,c])=>[v,[...c]]));
-  document.documentElement.dataset.pal=LAB.pal; labRampBar(); pressGroup('pal-row','pal',LAB.pal); if(!quiet&&LAB.anim) labFrames(true); }
-function labRampBar(){ const g=[]; for(let i=0;i<=20;i++){ const v=i/20*60, p=Math.sqrt(v/60)*100, c=rampColor(v*SCMAX/60); g.push(`${css([c[0],c[1],c[2],1])} ${p.toFixed(1)}%`); }
-  $('rampbar').style.background=`linear-gradient(90deg,${g.join(',')})`; }
 
 /* ---- regnrisiko: høyeste snøgrense i perioder med nedbør, mot høyden nederst i anlegget ---- */
 function labPeriods(p){ const q=p?.sf?.p; if(!Array.isArray(q)) return [];
@@ -652,7 +640,7 @@ function labAfterRender(vals,fut,h){
   $('key-rain').hidden=!n; $('key-rain-t').textContent=L('regn i lavere terreng','rain lower down');
   $('mapbar').hidden=false; $('anim').hidden=!fut; labIdle();
   $('a-exit').setAttribute('aria-label',L('Tilbake til kartet','Back to the map')); $('a-exit').title=L('Tilbake til kartet','Back to the map'); $('a-pos').setAttribute('aria-label',L('Tidspunkt','Time'));
-  labPick(vals,fut,h); pressGroup('pal-row','pal',LAB.pal);
+  labPick(vals,fut,h);
   for(const [id,no,en] of [['t3home','Tilbake til utgangspunktet','Reset the view'],['t3in','Zoom inn','Zoom in'],['t3out','Zoom ut','Zoom out']]){ $(id).setAttribute('aria-label',L(no,en)); $(id).title=L(no,en); }
   t3Sync();
   $('q').placeholder=L('Søk sted','Search place'); $('q').setAttribute('aria-label',L('Søk etter skisted','Search for a resort'));
@@ -694,7 +682,7 @@ function labBars(key){ const B=labBlocks(key); if(!B||!B.some(b=>b.v!=null)) ret
   const tot=B.reduce((s,b)=>s+(b.v||0),0); svg.setAttribute('aria-label',L(`Snø per 12 timer de neste 7 døgnene, til sammen ${fmtCm(tot)} cm`,`Snow per 12 hours over the next 7 days, ${fmtCm(tot)} cm in total`));
   const df=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short'}), hf=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',hour:'2-digit',hour12:false});
   let peak=-1; B.forEach((b,i)=>{ if(b.v!=null&&(peak<0||b.v>B[peak].v)) peak=i; });
-  B.forEach((b,i)=>{ const x=i*bw, v=b.v||0, h=Math.max(v>=0.5?2:0,v/max*bh), y=top+bh-h, c=rampColor(v*SCMAX/20);
+  B.forEach((b,i)=>{ const x=i*bw, v=b.v||0, h=Math.max(v>=0.5?2:0,v/max*bh), y=top+bh-h, c=rampColor(v);
     const g=document.createElementNS(NS,'g'); const r=document.createElementNS(NS,'rect');
     r.setAttribute('x',(x+1.2).toFixed(1)); r.setAttribute('y',y.toFixed(1)); r.setAttribute('width',(bw-2.4).toFixed(1)); r.setAttribute('height',h.toFixed(1)); r.setAttribute('rx','1.5');
     r.setAttribute('fill',v>=0.5? css([c[0],c[1],c[2],1]) : 'none'); g.append(r);
@@ -773,16 +761,13 @@ function labStart(paused){
       const cs=runs.filter(b=>b.length>i&&b.slice(0,i+1).every(v=>v!=null)).map(b=>b.slice(0,i+1).reduce((s,v)=>s+(+v),0)); if(cs.length) cum[i+1][P[0]]=median(cs);
       const r=labRisk(p,t0+i*12*3600e3,t0+(i+1)*12*3600e3); if(r?.lvl) risk[i][P[0]]=r; } }
   for(const P of PLACES) if(cum[1][P[0]]!=null) cum[0][P[0]]=0;
-  const last=Object.entries(cum[A_N]).map(([k,v])=>({v}));
-  const sc= state.sc==='auto'? autoMax(last) : (+state.sc||60);
-  LAB.anim={f:0, playing:false, t0, cum, blk, risk, sc, frames:[], view:null, n:ms.length, single:ms.length===1&&state.sfut.startsWith('om:')?ms[0]:null, lastMarks:-1, raf:0, tPrev:0};
+  LAB.anim={f:0, playing:false, t0, cum, blk, risk, frames:[], view:null, n:ms.length, single:ms.length===1&&state.sfut.startsWith('om:')?ms[0]:null, lastMarks:-1, raf:0, tPrev:0};
   cancelAnimationFrame(FX.raf); FX.raf=0;
-  SCMAX=sc; scaleTicks(); labRampBar();
   $('sprnote').hidden=true; $('mapbox').classList.add('playing'); $('anim').classList.add('on');
   labFrames(true); labShow(true); if(!paused) labPlay();
 }
 // Bildene i avspillingen regnes ett om gangen i bakgrunnen (heatAsk), fra der avspillingen står
-function labFrames(reset){ const A=LAB.anim; if(!A) return; const w=T3.on? (T3_SMALL()?1050:1400) : cv.offsetWidth;
+function labFrames(reset){ const A=LAB.anim; if(!A) return; const w=T3.on? (T3_SMALL()?800:1100) : cv.offsetWidth;
   if(reset||!A.view||A.view.k!==ZK||A.view.x!==ZX||A.view.y!==ZY||A.view.w!==w){ A.view={k:ZK,x:ZX,y:ZY,w}; A.frames=[]; A.gen=(A.gen||0)+1; }
   if(A.busy) return; const want=[]; for(let k=0;k<=A_N;k++){ const i=(Math.floor(A.f)+k)%(A_N+1); if(!A.frames[i]) want.push(i); }
   if(!want.length) return; A.busy=true; const i=want[0], v=A.view, gen=A.gen;
@@ -790,11 +775,11 @@ function labFrames(reset){ const A=LAB.anim; if(!A) return; const w=T3.on? (T3_S
     A.frames[i]=f; labFrames(); if(!A.playing) labShow(true); };
   if(i===0){ setTimeout(()=>done('empty'),0); return; }
   const pts=PLACES.filter(P=>A.cum[i][P[0]]!=null).map(P=>({lat:P[3],lon:P[4],v:A.cum[i][P[0]]}));
-  heatAsk('anim',heatJob(pts,w,v,A.sc),r=>done(r? heatCanvas(r) : 'empty'));
+  heatAsk('anim',heatJob(pts,w,v),r=>done(r? heatCanvas(r) : 'empty'));
 }
 function labPlay(){ const A=LAB.anim; if(!A) return; A.playing=true; A.tPrev=0; labIcon(); cancelAnimationFrame(A.raf); A.raf=requestAnimationFrame(labTick); }
 function labPause(){ const A=LAB.anim; if(!A) return; A.playing=false; labIcon(); }
-function labStop(){ const A=LAB.anim; if(!A) return; cancelAnimationFrame(A.raf); LAB.anim=null; FX.parts=[]; const fx=$('fx'); fx.getContext('2d').clearRect(0,0,fx.width,fx.height);
+function labStop(){ const A=LAB.anim; if(!A) return; cancelAnimationFrame(A.raf); LAB.anim=null; FX.parts=[]; t3NoFx(); const fx=$('fx'); fx.getContext('2d').clearRect(0,0,fx.width,fx.height);
   $('mapbox').classList.remove('playing'); $('anim').classList.remove('on'); $('a-stamp').hidden=true; labIcon(); }
 function labIdle(){ if(LAB.anim) return; $('a-pos').value=0; $('a-pos').hidden=true; $('a-exit').hidden=true;
   $('a-time').textContent=L('Se snøen komme · 7 døgn','Watch the snow arrive · 7 days'); labIcon(); }
@@ -863,11 +848,12 @@ function labFx(dt){ const A=LAB.anim; if(!A) return; const i=Math.min(A_N-1,Math
 function labHeatHook(pts){ if(!LAB.anim) return false; labFrames(); labShow(true); return true; }
 
 /* ---- 3D: Alpene i perspektiv med snøfargene drapert over terrenget. three.js lastes først når 3D slås på. ---- */
-const T3={on:false, ok:null, busy:false, r:null, sc:null, cam:null, ctl:null, mesh:null, tex:null, cv:null, base:null, hm:null, hw:0, hh:0,
+const T3={on:false, ok:null, busy:false, r:null, sc:null, cam:null, ctl:null, mesh:null, mat:null, heat:new Map(), base:null, W:0, H:0, hm:null, hw:0, hh:0,
   snow:null, rain:null, raf:0, vis:true, tPrev:0, labs:new Map(), src:[], texT:0, fly:null, frameKey:''};
 const T3_EX=10, T3_M=1/650; // høydeforsterkning, kartenheter per meter
 const T3_N=()=>innerWidth<600? 520 : 1000, T3_NR=()=>innerWidth<600? 140 : 280, T3_SMALL=()=>innerWidth<600;
-// Piksler per CSS-piksel på tegneflaten: som skjermen, men høyst 2 og høyst ca. 2,4 millioner piksler i alt, så store, skarpe skjermer ikke blir trege
+// Piksler per CSS-piksel på tegneflaten: som skjermen, men høyst 2 og høyst ca. 2,4 millioner piksler i alt, så store, skarpe skjermer ikke blir trege.
+// Mens kartet beveger seg, ganges den med T3.prs (se t3Adapt)
 const t3PR=(w,h)=>Math.max(1,Math.min(2,devicePixelRatio||1,Math.sqrt(2.4e6/Math.max(1,w*h))));
 // three.js 0.128.0 (MIT-lisens) ligger på siden selv, så ingen andre servere er involvert; kontrollsummen sikrer at det er nøyaktig de filene
 function t3Script(src,sri){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.integrity=sri; s.crossOrigin='anonymous'; s.onload=ok; s.onerror=()=>no(new Error('kunne ikke laste '+src)); document.head.append(s); }); }
@@ -899,15 +885,23 @@ function t3Tint(){ const w=T3.hw, h=T3.hh, c=document.createElement('canvas'); c
     for(let k=0;k<3;k++) d[i*4+k]=lo[k]+(hi[k]-lo[k])*t; d[i*4+3]=Math.round(255*Math.min(1,m/60)); }
   g.putImageData(im,0,0); return c; }
 function t3Theme(){ return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); }
-// Teksturen: grunnkart + snøfargene for hele kartet (bildet fra avspillingen når den går)
-function t3Paint(heatA,heatB,t){ const key=[heatA,heatB,t>0?t.toFixed(2):0,T3.base]; if(T3.pk&&T3.pk.every((v,i)=>v===key[i])) return; T3.pk=key;
-  const c=T3.cv, g=c.getContext('2d'); g.globalAlpha=1; g.drawImage(T3.base,0,0,c.width,c.height);
-  g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
-  if(heatA&&heatA!=='empty') g.drawImage(heatA,0,0,c.width,c.height);
-  if(heatB&&heatB!=='empty'&&t>0){ g.globalAlpha=t; g.drawImage(heatB,0,0,c.width,c.height); g.globalAlpha=1; }
-  if(T3.tex) T3.tex.needsUpdate=true; }
+// Lys og skygge på terrenget regnes ut én gang fra høydekartet (sol fra sørvest og himmellys), så grafikkortet slipper det i hvert bilde
+const T3_LYS=1.3;
+function t3Shade(){ const w=T3.hw, h=T3.hh, a=T3.hm, dark=t3Theme()==='dark', sunI=dark? 1.3 : 1.1, skyI=dark? .42 : .48, gr=dark? .06 : .09, c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, kx=T3_M*T3_EX*(w-1)/1000/2, ky=T3_M*T3_EX*(h-1)/610/2, L=Math.hypot(640,300,200), lx=-640/L, ly=300/L, lz=200/L;
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const nx=-(a[j*w+Math.min(w-1,i+1)]-a[j*w+Math.max(0,i-1)])*kx, nz=-(a[Math.min(h-1,j+1)*w+i]-a[Math.max(0,j-1)*w+i])*ky, n=Math.hypot(nx,1,nz);
+    const irr=sunI*Math.max(0,(nx*lx+ly+nz*lz)/n)+skyI*(gr+(.89-gr)*(.5/n+.5)), v=Math.round(255*Math.min(1,irr**(1/2.2)/T3_LYS)), k=(j*w+i)*4; d[k]=d[k+1]=d[k+2]=v; d[k+3]=255; }
+  g.putImageData(im,0,0); return c; }
+function t3Tex(c,mip){ const t=new THREE.CanvasTexture(c); if(!mip){ t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; } return t; }
+function t3Skin(){ const u=T3.mat.uniforms; for(const k of ['base','lys']) u[k].value?.dispose?.();
+  u.base.value=t3Tex(T3.base,true); u.base.value.anisotropy=Math.min(8,T3.r.capabilities.getMaxAnisotropy()); u.lys.value=t3Tex(t3Shade()); }
+// Snøfargene legges oppå grunnkartet av grafikkortet: hvert varmekart lastes opp én gang, og avspillingen blander bare to av dem
+function t3Heat(c){ if(!c||c==='empty') return T3.blank||(T3.blank=t3Tex(Object.assign(document.createElement('canvas'),{width:1,height:1})));
+  let t=T3.heat.get(c); if(!t){ t=t3Tex(c); t.premultiplyAlpha=true; T3.heat.set(c,t); } return t; }
+function t3Paint(heatA,heatB,t){ const u=T3.mat.uniforms; u.a.value=t3Heat(heatA); u.b.value=t3Heat(heatB); u.t.value=heatB? t : 0;
+  if(T3.heat.size>(LAB.anim? 20 : 2)) for(const [c,x] of T3.heat) if(c!==heatA&&c!==heatB&&!LAB.anim?.frames.includes(c)){ x.dispose(); T3.heat.delete(c); } }
 // Snøfargene for hele kartet regnes i bakgrunnen (heatAsk). Til de er klare, står de forrige; så tegnes teksturen på nytt.
-function t3HeatStatic(){ if(!HEAT_PTS) return null; const w=T3_SMALL()?1050:1500, view={k:1,x:0,y:0}, key=heatKey(HEAT_PTS,w,view);
+function t3HeatStatic(){ if(!HEAT_PTS) return null; const w=T3_SMALL()?800:1100, view={k:1,x:0,y:0}, key=heatKey(HEAT_PTS,w,view);
   if(T3.hk===key){ T3.hwant=''; return T3.himg; }
   if(T3.hwant!==key){ T3.hwant=key; heatAsk('3d',heatJob(HEAT_PTS,w,view),r=>{ if(T3.hwant!==key) return; T3.hwant=''; T3.hk=key; T3.himg=r? heatCanvas(r) : null;
     if(T3.on&&T3.r&&!LAB.anim){ t3Paint(T3.himg,null,0); t3Go(); } }); }
@@ -915,16 +909,18 @@ function t3HeatStatic(){ if(!HEAT_PTS) return null; const w=T3_SMALL()?1050:1500
 async function t3Build(){ await Promise.all([t3Lib(),t3Heights()]); await t3Base();
   const box=$('t3'), w=box.clientWidth||600, h=box.clientHeight||366;
   // Kantutjevning bare der skjermen har få piksler (på skarpe skjermer synes den knapt, men koster mye)
-  const r=new THREE.WebGLRenderer({antialias:(devicePixelRatio||1)<2&&T3.gl>1,alpha:true}); r.setPixelRatio(t3PR(w,h)*(T3.prs||1)); r.setSize(w,h); box.prepend(r.domElement); T3.r=r;
+  const r=new THREE.WebGLRenderer({antialias:(devicePixelRatio||1)<2&&T3.gl>1,alpha:true,powerPreference:'high-performance'}); T3.W=w; T3.H=h; r.setPixelRatio(t3PR(w,h)*(T3.prs||1)); r.setSize(w,h); box.prepend(r.domElement); T3.r=r;
   r.domElement.setAttribute('role','img'); r.domElement.setAttribute('aria-label',L('Alpene i 3D med snøen som er varslet','The Alps in 3D with the forecast snow'));
   const sc=new THREE.Scene(); T3.sc=sc; const cam=new THREE.PerspectiveCamera(38,w/h,2,6000); T3.cam=cam;
   const ctl=new THREE.OrbitControls(cam,r.domElement); ctl.enableDamping=!labRM(); ctl.dampingFactor=.09; ctl.minPolarAngle=.12; ctl.maxPolarAngle=1.3;
   ctl.screenSpacePanning=false; ctl.rotateSpeed=.5; ctl.zoomSpeed=.9; ctl.panSpeed=.8; ctl.touches={ONE:-1, TWO:THREE.TOUCH.DOLLY_ROTATE}; T3.ctl=ctl;
   ctl.addEventListener('change',()=>{ const t=ctl.target; t.x=Math.max(-520,Math.min(520,t.x)); t.z=Math.max(-330,Math.min(330,t.z)); t.y=0; T3.lastChange=performance.now(); t3Go(); });
   ctl.addEventListener('start',()=>{ T3.moved=true; T3.fly=null; t3Hint(false); });
-  // Ett finger ruller siden som før; to fingre snur og zoomer kartet
-  box.addEventListener('touchstart',e=>{ T3.ctl.enableZoom=true; if(e.touches.length<2){ T3.one=true; e.stopPropagation(); } else T3.one=false; },{capture:true,passive:true});
-  box.addEventListener('touchmove',e=>{ if(e.touches.length<2&&T3.one){ e.stopPropagation(); t3Hint(true); } },{capture:true,passive:true});
+  // Én finger sidelengs snur kartet, én finger opp eller ned ruller siden som før (touch-action: pan-y), og to fingre snur og zoomer
+  box.addEventListener('touchstart',e=>{ T3.ctl.enableZoom=true; if(e.touches.length<2){ const q=e.touches[0]; T3.one={x:q.clientX,y:q.clientY,snu:null}; e.stopPropagation(); } else T3.one=null; },{capture:true,passive:true});
+  box.addEventListener('touchmove',e=>{ const o=T3.one; if(e.touches.length>1||!o) return; e.stopPropagation(); const q=e.touches[0], dx=q.clientX-o.x, dy=q.clientY-o.y;
+    if(o.snu==null){ if(Math.hypot(dx,dy)<8) return; o.snu=Math.abs(dx)>Math.abs(dy); o.x=q.clientX; if(!o.snu) t3Hint(true); return; }
+    if(o.snu){ o.x=q.clientX; t3Turn(-dx*Math.PI/T3.H*.8); } },{capture:true,passive:true});
   // Musehjulet: helt utzoomet ruller siden videre nedover, slik som i det flate kartet
   // Hjulet håndteres her og ikke av OrbitControls: zoomen følger hvor langt hjulet går (jevnt på styreflate), og helt utzoomet ruller siden videre
   box.addEventListener('wheel',e=>{ if(!T3.r) return; e.stopPropagation(); const c=T3.ctl, off=T3.cam.position.clone().sub(c.target), d=off.length();
@@ -933,14 +929,14 @@ async function t3Build(){ await Promise.all([t3Lib(),t3Heights()]); await t3Base
     e.preventDefault(); off.setLength(Math.max(c.minDistance,Math.min(c.maxDistance,d*Math.exp(dy*(e.ctrlKey?0.01:0.0022)))));
     T3.cam.position.copy(c.target).add(off); T3.fly=null; T3.moved=true; T3.lastChange=performance.now(); t3Hint(false); t3Go(); },{capture:true,passive:false});
   // Terrenget
-  const geo=new THREE.PlaneGeometry(1000,610,299,182); geo.rotateX(-Math.PI/2); const pa=geo.attributes.position;
-  for(let i=0;i<pa.count;i++){ const X=pa.getX(i), Z=pa.getZ(i); pa.setY(i,t3Y(X+500,Z+305)); } geo.computeVertexNormals();
-  const cv=document.createElement('canvas'); cv.width=T3_SMALL()?1400:2048; cv.height=Math.round(cv.width*.61); T3.cv=cv; const tex=new THREE.CanvasTexture(cv); tex.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy()); T3.tex=tex;
-  if(THREE.sRGBEncoding){ tex.encoding=THREE.sRGBEncoding; r.outputEncoding=THREE.sRGBEncoding; }
-  T3.mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex})); sc.add(T3.mesh);
-  // Lys fra sørvest, himmellys og tåke i det fjerne
-  T3.sun=new THREE.DirectionalLight(0xfff5e8,1.1); T3.sun.position.set(-640,300,200); sc.add(T3.sun);
-  T3.sky=new THREE.HemisphereLight(0xeef3fa,0x4a5563,.48); sc.add(T3.sky); t3Mood();
+  const geo=T3_SMALL()? new THREE.PlaneGeometry(1000,610,199,121) : new THREE.PlaneGeometry(1000,610,299,182); geo.rotateX(-Math.PI/2); const pa=geo.attributes.position;
+  for(let i=0;i<pa.count;i++){ const X=pa.getX(i), Z=pa.getZ(i); pa.setY(i,t3Y(X+500,Z+305)); } geo.deleteAttribute('normal');
+  T3.mat=new THREE.ShaderMaterial({uniforms:{base:{value:null},lys:{value:null},a:{value:t3Heat(null)},b:{value:t3Heat(null)},t:{value:0},fog:{value:new THREE.Color()},near:{value:1},far:{value:2}},
+    vertexShader:'varying vec2 u; varying float d; void main(){ u=uv; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m; }',
+    fragmentShader:`uniform sampler2D base,lys,a,b; uniform float t,near,far; uniform vec3 fog; varying vec2 u; varying float d;
+      void main(){ vec4 h=mix(texture2D(a,u),texture2D(b,u),t); vec3 c=texture2D(base,u).rgb*(1.-h.a)+h.rgb; c*=texture2D(lys,u).r*${T3_LYS.toFixed(1)};
+      gl_FragColor=vec4(mix(c,fog,smoothstep(near,far,d)),1.); }`});
+  T3.mesh=new THREE.Mesh(geo,T3.mat); sc.add(T3.mesh); t3Mood();
   // Snø og regn
   const sprite=document.createElement('canvas'); sprite.width=sprite.height=64; const sg=sprite.getContext('2d'), rg=sg.createRadialGradient(32,32,0,32,32,32);
   rg.addColorStop(0,'rgba(255,255,255,1)'); rg.addColorStop(.42,'rgba(255,255,255,1)'); rg.addColorStop(.6,'rgba(52,78,122,.78)'); rg.addColorStop(1,'rgba(52,78,122,0)'); sg.fillStyle=rg; sg.fillRect(0,0,64,64);
@@ -955,7 +951,7 @@ async function t3Build(){ await Promise.all([t3Lib(),t3Heights()]); await t3Base
   T3.rain.frustumCulled=false; T3.rain.userData={dead:new Uint8Array(NR).fill(1)}; sc.add(T3.rain);
   T3.fitPts=PLACES.map(P=>{ const X=px(P[4])-500, Z=py(P[3])-305; return [X,t3Y(X+500,Z+305),Z]; });
   t3Home(true);
-  new ResizeObserver(()=>{ if(!T3.r) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return; const pr=t3PR(W,H)*(T3.prs||1); if(r.getPixelRatio()!==pr) r.setPixelRatio(pr); r.setSize(W,H); cam.aspect=W/H; cam.updateProjectionMatrix();
+  new ResizeObserver(()=>{ if(!T3.r) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return; T3.W=W; T3.H=H; t3Size(false); cam.aspect=W/H; cam.updateProjectionMatrix();
     t3Home(!T3.moved); t3Frame(0); }).observe(box);
   try{ new IntersectionObserver(es=>{ T3.vis=es[0].isIntersecting; t3Go(); },{threshold:.05}).observe(box); }catch(e){}
   document.addEventListener('visibilitychange',t3Go);
@@ -970,16 +966,16 @@ function t3Home(apply){ const cam=T3.cam, box=$('t3'), W=box.clientWidth||600, H
     let bad=false; for(const p of P){ v.set(p[0],p[1]+4,p[2]).project(cam); if(v.z>1||Math.abs(v.x)>.9||v.y>.74||v.y<-.88){ bad=true; break; } } if(bad) lo=d; else hi=d; }
   cam.position.copy(save[0]); cam.quaternion.copy(save[1]);
   T3.home={tgt, pos:tgt.clone().addScaledVector(dir,hi), d:hi}; const ctl=T3.ctl; ctl.maxDistance=hi; ctl.minDistance=Math.max(40,hi*.12);
-  if(T3.sc){ const f=T3.sc.fog; if(f){ f.near=hi*.95; f.far=hi*3.2; } }
+  if(T3.mat){ T3.mat.uniforms.near.value=hi*.95; T3.mat.uniforms.far.value=hi*3.2; }
   // fnuggene skal være omtrent like store på skjermen uansett bildestørrelse
   const upx=2*hi*Math.tan(cam.fov*Math.PI/360)/H; if(T3.snow) T3.snow.material.size=(W<600? 5 : 6)*upx; if(T3.rain) T3.rain.material.size=(W<600? 10 : 12)*upx;
   if(apply){ ctl.target.copy(T3.home.tgt); cam.position.copy(T3.home.pos); cam.lookAt(T3.home.tgt); ctl.update(); } }
 function t3Hint(show){ const e=$('t3hint'); if(!e) return; clearTimeout(T3.hintT); if(!show){ e.classList.remove('on'); return; }
   if(T3.hinted>1) return; T3.hinted=(T3.hinted||0)+1;
-  e.textContent=matchMedia('(pointer: coarse)').matches? L('Bruk to fingre for å snu og zoome kartet','Use two fingers to turn and zoom the map') : L('Dra for å snu · rull for å zoome · høyreklikk og dra for å flytte','Drag to turn · scroll to zoom · right-drag to move');
+  e.textContent=matchMedia('(pointer: coarse)').matches? L('Dra sidelengs for å snu · to fingre for å zoome','Swipe sideways to turn · two fingers to zoom') : L('Dra for å snu · rull for å zoome · høyreklikk og dra for å flytte','Drag to turn · scroll to zoom · right-drag to move');
   e.classList.add('on'); T3.hintT=setTimeout(()=>e.classList.remove('on'),2600); }
-function t3Mood(){ const dark=t3Theme()==='dark'; const fog=dark? 0x0d141e : 0xdce5f0;
-  T3.sc.fog=new THREE.Fog(fog,(T3.home?.d||900)*.95,(T3.home?.d||900)*3.2); T3.sun.intensity=dark? 1.3 : 1.1; T3.sky.intensity=dark? .42 : .48; T3.sky.groundColor.set(dark? 0x3a4452 : 0x4a5563); $('t3').classList.toggle('dark',dark); }
+function t3Mood(){ const dark=t3Theme()==='dark'; T3.mat.uniforms.fog.value.set(dark? 0x0d141e : 0xdce5f0); t3Skin(); $('t3').classList.toggle('dark',dark); }
+function t3Turn(a){ const c=T3.ctl, off=T3.cam.position.clone().sub(c.target).applyAxisAngle(T3.cam.up,a); T3.cam.position.copy(c.target).add(off); T3.cam.lookAt(c.target); T3.fly=null; T3.moved=true; T3.lastChange=performance.now(); t3Hint(false); t3Go(); }
 // Slå 3D av og på
 // 0: ingen WebGL, 1: bare programvaretegning uten grafikkort (svært tregt), 2: grafikkort.
 // Nettleseren sier selv fra om store ytelsesproblemer (failIfMajorPerformanceCaveat); i tillegg sjekkes navnet på tegnemotoren.
@@ -1007,29 +1003,30 @@ async function t3Set(on,auto){ on=!!on;
 // Etter hver vanlig tegning: ny tekst for snøen, nye merker og nye kilder for fnuggene
 function t3Sync(){ if(!T3.on||!T3.r) return; if(t3Theme()!==T3.baseTheme){ t3Base().then(()=>{ t3Mood(); t3Sync(); }); return; }
   if(!LAB.anim) t3Paint(t3HeatStatic(),null,0); t3Sources(); t3Labels(); t3Go(); }
-function t3Sources(){ const A=LAB.anim; let blk={}, risk={};
+// Fnuggene faller bare mens avspillingen går. Ellers står kartet stille, og da tegnes det heller ikke.
+function t3Sources(){ const A=LAB.anim?.playing? LAB.anim : null; let blk={}, risk={};
   if(A){ const i=Math.min(A_N-1,Math.floor(A.f)); blk=A.blk[i]||{}; risk=A.risk[i]||{}; }
-  else if(state.mode==='fut'&&!state.spr){ const per=Math.max(1,(state.hf||24)/12); for(const k in LASTV) blk[k]=LASTV[k].v/per; risk=labRiskMap(); }
   const out=[]; let tot=0; for(const P of PLACES){ const v=blk[P[0]]; if(!(v>0.3)) continue; tot+=v; out.push({x:P[4],y:P[3],X:px(P[4])-500,Z:py(P[3])-305,v,c:tot,rl:risk[P[0]]?.lvl||0}); }
   T3.src=out; T3.tot=tot; }
 function t3Pick(rain){ const s=T3.src; if(!s.length) return null; if(rain){ const r=s.filter(q=>q.rl); if(!r.length) return null; return r[(Math.random()*r.length)|0]; }
   let u=Math.random()*T3.tot, lo=0, hi=s.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(s[m].c<u) lo=m+1; else hi=m; } return s[lo]; }
 function t3Go(){ if(T3.on&&T3.r&&T3.vis&&!document.hidden&&!T3.raf){ T3.tPrev=0; T3.raf=requestAnimationFrame(t3Tick); } }
-// Tegnes bare når noe beveger seg: fnugg i luften, kameraet som glir eller flyr. Mens kameraet beveger seg, tegnes hvert bilde;
-// når bare fnuggene faller, holder det med rundt 30 bilder i sekundet (skjermer med 120–144 Hz ville ellers tegnet 4–5 ganger så ofte).
-function t3Tick(ts){ T3.raf=0; if(!T3.on||!T3.r||!T3.vis||document.hidden) return;
-  const now=performance.now(), moving=!!T3.fly||now-(T3.lastChange||0)<300, more=moving||now-(T3.lastChange||0)<1200||(!labRM()&&(T3.src.length||T3.alive));
-  if(!moving&&T3.tPrev&&ts-T3.tPrev<30){ if(more) T3.raf=requestAnimationFrame(t3Tick); return; }
-  const gap=T3.tPrev? ts-T3.tPrev : 0, dt=T3.tPrev? Math.min(100,gap) : 16; T3.tPrev=ts; t3Frame(dt); if(moving&&gap) t3Adapt(gap);
-  if(more) T3.raf=requestAnimationFrame(t3Tick); }
-// Oppløsningen følger hvor fort bildene faktisk blir tegnet mens kameraet beveger seg: under ca. 22 bilder i sekundet tegnes
-// færre piksler (ned til halvparten i hver retning), og når det går lett igjen, flere. Ser bare på synlige sider og vanlige pauser.
-function t3Adapt(ms){ if(document.visibilityState!=='visible'||ms>400) return; const a=T3.ft||(T3.ft=[]); a.push(ms); if(a.length<20) return;
-  a.sort((x,y)=>x-y); const m=a[10], s0=T3.prs||1; a.length=0;
-  const s=m>45? Math.max(.5,s0*.8) : (m<24&&s0<1)? Math.min(1,s0/.8) : s0; if(s===s0) return; T3.prs=s;
-  const box=$('t3'), W=box.clientWidth, H=box.clientHeight; if(W&&H){ T3.r.setPixelRatio(t3PR(W,H)*s); T3.r.setSize(W,H); } }
+// Tegnes bare når noe beveger seg: kameraet, avspillingen eller fnugg i luften. Når alt står stille, tegnes ett siste, skarpt bilde, og så ingenting.
+// T3.raf står på -1 mens bildet tegnes: kameraet melder fra om endringer underveis (t3Go), og de skal ikke bestille et bilde til.
+// Uten sperren doblet antallet tegninger seg for hvert bilde (163 per skjermbilde ble målt), og kartet hakket.
+function t3Tick(ts){ if(!T3.on||!T3.r||!T3.vis||document.hidden){ T3.raf=0; return; } T3.raf=-1;
+  const busy=()=>!!T3.fly||!!LAB.anim?.playing||performance.now()-(T3.lastChange||0)<250||(!labRM()&&T3.alive>0), more=busy();
+  const gap=T3.tPrev? ts-T3.tPrev : 0, dt=T3.tPrev? Math.min(100,gap) : 16; T3.tPrev=ts;
+  if(more&&gap) t3Adapt(gap); t3Size(more); t3Frame(dt);
+  T3.raf=more||busy()? requestAnimationFrame(t3Tick) : 0; }
+// Oppløsningen mens noe beveger seg følger hvor fort bildene faktisk blir tegnet: under ca. 45 bilder i sekundet tegnes færre piksler
+// (ned til halvparten i hver retning). Når kartet står stille, tegnes det alltid i full oppløsning.
+function t3Adapt(ms){ if(document.visibilityState!=='visible'||ms>400) return; const a=T3.ft||(T3.ft=[]); a.push(ms); if(a.length<12) return;
+  a.sort((x,y)=>x-y); const m=a[6]; a.length=0; if(m>22) T3.prs=Math.max(.5,(T3.prs||1)*.8); }
+function t3Size(moving){ const {W,H}=T3, pr=t3PR(W,H)*(moving||T3.gl<2? T3.prs||1 : 1), k=W+' '+H+' '+pr.toFixed(3); if(k===T3.szKey) return; T3.szKey=k; T3.r.setPixelRatio(pr); T3.r.setSize(W,H); }
 function t3Frame(dt){ if(!T3.r) return; if(T3.fly) t3FlyStep(dt);
-  T3.ctl.update(); T3.cam.updateMatrixWorld(); if(dt&&!labRM()) t3Fx(dt); t3PlaceLabels(); T3.r.render(T3.sc,T3.cam); }
+  T3.ctl.update(); T3.cam.updateMatrixWorld(); const fx=!!LAB.anim||T3.alive>0; if(dt&&fx&&!labRM()) t3Fx(dt); T3.snow.visible=T3.rain.visible=T3.alive>0; t3PlaceLabels(); T3.r.render(T3.sc,T3.cam); }
+function t3NoFx(){ if(!T3.snow) return; for(const q of [T3.snow,T3.rain]){ q.userData.dead.fill(1); q.geometry.attributes.position.array.fill(-999); } T3.alive=0; T3.src=[]; t3Go(); }
 function t3Fx(dt){ const s=dt/1000, P=T3.snow.geometry.attributes.position, a=P.array, ud=T3.snow.userData, N=a.length/3;
   // Antall fnugg følger hvor mye snø som kommer: fullt ved ca. 120 cm per 12 timer til sammen over kartet
   const want=Math.min(N,Math.round(N*Math.min(1,T3.tot/120))); let alive=0;
@@ -1057,7 +1054,7 @@ function t3Labels(){ const box=$('t3labs'), vals=LASTV||{}, keep=new Set();
     const name=L(c[0],c[1]); if(e._t!==name){ e._t=name; e.textContent=name; e._w=0; } e.dataset.rank=String(100+i); e._P=[k,name,'',c[2],c[3]]; e._city=true; });
   for(const [k,e] of T3.labs) if(!keep.has(k)){ e.remove(); T3.labs.delete(k); }
   T3.labDirty=true; } // størrelsen måles når merkene plasseres, i neste bilde (da må siden uansett legges ut på nytt)
-function t3PlaceLabels(){ const box=$('t3'), W=box.clientWidth, H=box.clientHeight, v=new THREE.Vector3(), taken=[];
+function t3PlaceLabels(){ const {W,H}=T3, v=T3.v3||(T3.v3=new THREE.Vector3()), taken=[];
   const key=W+' '+H+' '+T3.cam.matrixWorld.elements.join(' ')+' '+T3.cam.projectionMatrix.elements[0]; if(key===T3.plKey&&!T3.labDirty) return; T3.plKey=key; T3.labDirty=false;
   for(const e of T3.labs.values()) if(!e._w){ e._w=e.offsetWidth||80; e._h=e.offsetHeight||20; }
   const list=[...T3.labs.values()].sort((a,b)=>(b.classList.contains('sel')-a.classList.contains('sel'))||(+a.dataset.rank- +b.dataset.rank));
@@ -1079,14 +1076,14 @@ function t3FlyStep(dt){ const f=T3.fly; f.t=Math.min(1,f.t+(labRM()?1:dt/f.ms));
 function t3Zoom(f){ if(!T3.r) return; const c=T3.ctl, s1=new THREE.Spherical().setFromVector3(T3.cam.position.clone().sub(c.target));
   s1.radius=Math.max(c.minDistance,Math.min(c.maxDistance,s1.radius*f)); T3.moved=true; t3FlyFrom(c.target.clone(),s1,450); }
 function t3Reset(){ if(!T3.r) return; t3Home(false); T3.moved=false; t3FlyFrom(T3.home.tgt.clone(),new THREE.Spherical().setFromVector3(T3.home.pos.clone().sub(T3.home.tgt)),1100); }
-// Første gang 3D vises: kameraet svinger inn over Alpene fra sørvest
-function t3Intro(){ if(T3.introDone||labRM()) return; T3.introDone=true; const H=T3.home, s1=new THREE.Spherical().setFromVector3(H.pos.clone().sub(H.tgt)), s0=s1.clone();
+// Første gang 3D vises på en stor skjerm: kameraet svinger inn over Alpene fra sørvest
+function t3Intro(){ if(T3.introDone||labRM()||T3_SMALL()) return; T3.introDone=true; const H=T3.home, s1=new THREE.Spherical().setFromVector3(H.pos.clone().sub(H.tgt)), s0=s1.clone();
   s0.theta+=.55; s0.phi=Math.min(1.25,s0.phi+.3); T3.ctl.target.copy(H.tgt); T3.cam.position.setFromSpherical(s0).add(H.tgt); T3.cam.lookAt(H.tgt);
   t3FlyFrom(H.tgt.clone(),s1,2600); }
-// Avspillingen i 3D: teksturen følger bildene, høyst ti ganger i sekundet
-function t3Anim(force){ if(!T3.on||!T3.r) return; const A=LAB.anim; if(!A) return; const now=performance.now();
-  if(!force&&now-T3.texT<(T3_SMALL()?140:100)) return; T3.texT=now; const i=Math.min(A_N,Math.floor(A.f)), t=labRM()?0:A.f-i;
-  if(A.frames[i]) t3Paint(A.frames[i],i<A_N?A.frames[i+1]:null,t); t3Sources(); t3Labels(); t3Go(); }
+// Avspillingen i 3D: fargene glir i hvert bilde, mens tallene og kildene for fnuggene følger etter noen ganger i sekundet
+function t3Anim(force){ if(!T3.on||!T3.r) return; const A=LAB.anim; if(!A) return; const i=Math.min(A_N,Math.floor(A.f)), t=labRM()?0:A.f-i;
+  if(A.frames[i]) t3Paint(A.frames[i],i<A_N?A.frames[i+1]:null,t); t3Go(); const now=performance.now();
+  if(!force&&now-T3.texT<(T3_SMALL()?160:100)) return; T3.texT=now; t3Sources(); t3Labels(); }
 
 </script>
 <script>
@@ -1094,17 +1091,11 @@ const PLACES = [["cham", "Chamonix", "FR", 45.8912, 6.888], ["vdi", "Val d’Is�
 const L0=5.3, B1=48.05, C=0.6946583704589974, K=146.8935244516047, W=1000, H=610;
 const px = lon => (lon-L0)*C*K, py = lat => (B1-lat)*K;
 const CITIES=[['Milano','Milan',45.4643,9.1895],['Torino','Turin',45.0705,7.6868],['Zürich','Zurich',47.3667,8.55],['Genève','Geneva',46.2022,6.1457],['Genova','Genoa',44.4048,8.9444],['Innsbruck','Innsbruck',47.2627,11.3945],['Salzburg','Salzburg',47.7994,13.044],['Bern','Bern',46.9481,7.4474],['Ljubljana','Ljubljana',46.0511,14.5051],['Grenoble','Grenoble',45.1787,5.7148],['Verona','Verona',45.4385,10.9938],['Venezia','Venice',45.4371,12.3326],['Basel','Basel',47.5584,7.5733],['Lausanne','Lausanne',46.516,6.6328],['Bolzano','Bolzano',46.4907,11.3398],['Trento','Trento',46.0679,11.1211],['Trieste','Trieste',45.6495,13.7768],['Klagenfurt','Klagenfurt',46.6247,14.3053],['Bologna','Bologna',44.4938,11.3387],['Brescia','Brescia',45.5356,10.2147],['Bergamo','Bergamo',45.696,9.6672]], FS_CITY=13.5, CITY_T1=4;
-const STOPS=[[0,[255,240,170,0]],[0.5,[254,232,140,.38]],[2,[252,205,80,.6]],[5,[251,146,60,.72]],[10,[239,90,40,.78]],[20,[214,40,40,.82]],[35,[160,20,60,.86]],[60,[96,16,96,.9]]];
-const VAL_FOR_RAMP=[0,5,15,30,60];
-let SCMAX=60; function rampColor(v){ if(!(v>0)) return STOPS[0][1]; v=v*60/SCMAX;
+const STOPS=Farger.punkter; // [cm, [r,g,b,a]], se assets/farger.js
+function rampColor(v){ if(!(v>0)) return STOPS[0][1];
   for(let i=1;i<STOPS.length;i++){ if(v<=STOPS[i][0]){ const [a,ca]=STOPS[i-1],[b,cb]=STOPS[i]; const t=(v-a)/(b-a); return ca.map((x,j)=>x+(cb[j]-x)*t);} }
   return STOPS.at(-1)[1]; }
-const SC_NICE=[5,10,15,20,30,40,60,80,100,120,150,200,300];
-function scaleTicks(){ const t=document.querySelectorAll('.ramp .ticks span'), f=SCMAX/60; VAL_FOR_RAMP.forEach((x,i)=>{ if(!t[i]) return; const v=Math.round(x*f*10)/10; t[i].textContent=String(v).replace('.',',')+(i===VAL_FOR_RAMP.length-1?'+':''); }); }
-function autoMax(pts){ const xs=pts.map(p=>p.v).filter(v=>v>0).sort((a,b)=>a-b); if(!xs.length) return 10; const q=xs[Math.min(xs.length-1,Math.floor(xs.length*0.95))]; return SC_NICE.find(n=>n>=q)||SC_NICE.at(-1); }
 const css = c => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${c[3]})`;
-(function(){ const g=[]; for(let i=0;i<=20;i++){const v=i/20*60; const p=Math.sqrt(v/60)*100; const c=rampColor(v); g.push(`${css([c[0],c[1],c[2],1])} ${p.toFixed(1)}%`);} document.getElementById('rampbar').style.background=`linear-gradient(90deg,${g.join(',')})`;
-  const t=document.querySelectorAll('.ramp .ticks span'); })();
 
 const MODELS=[['ecmwf','ECMWF IFS 9 km'],['aifs','ECMWF AIFS (KI)'],['gfs','GFS'],['icon','ICON global'],['iconeu','ICON-EU 7 km'],['icond2','ICON-D2 2 km'],['gdps','GDPS (Canada)'],['ch1','MeteoSwiss ICON-CH1 1 km'],['ch2','MeteoSwiss ICON-CH2 2 km'],['arpege','ARPEGE (Météo-France)'],['ukmo','UK Met Office 10 km']];
 const MSHORT={ecmwf:'ECMWF',aifs:'AIFS',gfs:'GFS',icon:'ICON',iconeu:'ICON-EU',icond2:'ICON-D2',gdps:'GDPS',ch1:'CH1',ch2:'CH2',arpege:'ARPEGE',ukmo:'UKMO'};
@@ -1114,11 +1105,10 @@ const SRC_MULTI=[['med','Modellmedian','Model median'],['eps','ECMWF ENS','ECMWF
 const SRC_PAST=[['best','Beste estimat','Best estimate'],['obs','Målt snødybde','Measured snow depth'],['mod','Modell','Model'],['rep','Rapportert','Reported']];
 const MSRC={ecmwf:'ECMWF IFS 9 km',aifs:'ECMWF AIFS (KI)',gfs:'GFS',icon:'ICON global',iconeu:'ICON-EU 7 km',icond2:'ICON-D2 2 km',gdps:'GDPS (Canada)',ch1:'ICON-CH1 1 km',ch2:'ICON-CH2 2 km',arpege:'ARPEGE',ukmo:'UK Met Office'};
 const HF=[12,24,48,72,120,168,240,336];
-const state = { mode:'fut', hf:24, sfut:'auto', spr:false, hp:12, spast:'best', sel:null, models:MODELS.map(m=>m[0]), agr:5, sc:60 };
+const state = { mode:'fut', hf:24, sfut:'auto', spr:false, hp:12, spast:'best', sel:null, models:MODELS.map(m=>m[0]), agr:5 };
 try{ const s=JSON.parse(localStorage.getItem('snokart-ui')||'null'); if(s) Object.assign(state,s,{sel:null}); }catch(e){}
 if(state.sfut==='spr'){ state.sfut='auto'; state.spr=true; } // spredning var tidligere en kilde
 if(!Array.isArray(state.models)) state.models=MODELS.map(m=>m[0]);
-if(!(state.sc==='auto'||[10,30,60,120].includes(+state.sc))) state.sc=60;
 if(!HF.includes(+state.hf)) state.hf=HF.find(x=>x>=+state.hf)||24; // 4 og 6 døgn er tatt bort
 let latest=null, runs=[], wx=null; // wx: vind og temperatur i fjellhøyde (vaer.json)
 
@@ -1161,7 +1151,7 @@ const EN_PREFIX=[
  ['Avspillingen («Se snøen komme»)','The playback (“Watch the snow arrive”) shows how the snow adds up over the next 7 days, twelve hours at a time, as the median of the selected Open-Meteo models (or one model when you have picked one). In 3D, falling flakes show where it snows in each twelve-hour period. Blue streaks mean the precipitation may fall as rain on lower ground.'],
  ['Regnfaren bygger','The rain risk is based on the mid-mountain freezing level from snow-forecast.com. The snow line is set 300 m below the freezing level. If it is at least 200 m above the bottom of the resort in a period with precipitation (at least 1 cm of snow or 0.5 mm of rain), the place gets a blue drop: light when it concerns the lowest third of the vertical range, darker when it concerns more. Snow-forecast.com reaches 6 days ahead.'],
  ['Vind og temperatur: klikk','Wind and temperature: click a place to see what the wind and temperature mean for the snow. The wind is the strongest hourly wind in the period, computed in the free air halfway between the middle and the top of the resort, and the temperature is for mid-mountain. The numbers are the mean of the ECMWF and GFS ensembles (Open-Meteo). In sheltered places, in the forest and down in the valley there is less wind, and exposed summits can be windier. The note is generated automatically from the numbers, covers at most 3 days and says what they usually mean for the snow. It does not replace the avalanche forecast.'],
- ['3D-visningen legger','The 3D view drapes the snow colours over a coarse elevation model made from the map’s contour lines (ETOPO5, about 9 km resolution), with the height exaggerated 10 times. It shows the mountain ranges and the large valleys, not individual peaks. On a computer, drag to turn the map and scroll to zoom; on a phone, use two fingers. The 2D/3D button at the top of the map switches view.'],
+ ['3D-visningen legger','The 3D view drapes the snow colours over a coarse elevation model made from the map’s contour lines (ETOPO5, about 9 km resolution), with the height exaggerated 10 times. It shows the mountain ranges and the large valleys, not individual peaks. On a computer, drag to turn the map and scroll to zoom; on a phone, swipe sideways with one finger to turn it and use two fingers to zoom. The 2D/3D button at the top of the map switches view.'],
  ['Modellhistorikken bygges','The model history builds up with each update, so longer intervals get model data over time.'],
  ['Modeller (Open-Meteo)','Models (Open-Meteo): ECMWF IFS and AIFS, GFS, ICON, ICON-EU, ICON-D2, GDPS, MeteoSwiss ICON-CH1 and CH2, ARPEGE and UK Met Office, fetched for the same elevation as snow-forecast.com. Model median and spread use only the models you have selected, and only those that cover the whole period. Tick “Show spread” to see the difference between the highest and the lowest model: a large spread means an uncertain forecast. ECMWF ENS is 51 runs of ECMWF with slightly different starting conditions; the map shows the median, the table shows 10–90 % and the chance of at least 10 and 20 cm. Click a place to see the models side by side and how the forecast has changed from run to run.'],
  ['Rapportert: snøtall','Reported: snow figures from the resorts’ own snow reports. Switzerland: MySwitzerland (new snow in the last 24 h in the ski area; “village” is down in the resort). France, Austria, Italy, Germany and Slovenia: OnTheSnow (last 24 hours and 3 days). Reports older than 40 hours, from closed resorts with only zeros, or without figures are not used on the map; the table shows why. Many resorts do not report before the season starts.'],
@@ -1223,9 +1213,8 @@ function paintHeadline(){ const rn=$('runnotes');
       rn.replaceChildren(lead,el('b','hl-name',t.name),el('b','hl-amt',`${fmtCm(t.v)} cm`)); }
     else rn.replaceChildren(el('span','hl-lead',L('Ingen snø av betydning ventes neste døgn','No significant snow expected in the next 24 h'))); }
   if(latest.notes) rn.title=L('Siste kjøring: ','Latest run: ')+notesT([].concat(latest.notes).join(' ')); else rn.removeAttribute('title'); }
-function save(){ try{ localStorage.setItem('snokart-ui',JSON.stringify({mode:state.mode,hf:state.hf,sfut:state.sfut,spr:state.spr,hp:state.hp,spast:state.spast,models:state.models,agr:state.agr,sc:state.sc})); }catch(e){} }
+function save(){ try{ localStorage.setItem('snokart-ui',JSON.stringify({mode:state.mode,hf:state.hf,sfut:state.sfut,spr:state.spr,hp:state.hp,spast:state.spast,models:state.models,agr:state.agr})); }catch(e){} }
 function pressGroup(rowId, attr, val){ document.querySelectorAll(`#${rowId} button`).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset[attr]==String(val)))); }
-$('sc-row').onclick=e=>{ const b=e.target.closest('button[data-sc]'); if(!b) return; state.sc=b.dataset.sc==='auto'?'auto':+b.dataset.sc; save(); render(); };
 
 $('m-fut').onclick=()=>{state.mode='fut';save();render();};
 $('m-past').onclick=()=>{state.mode='past';save();render();};
@@ -1384,7 +1373,7 @@ function avaFor(key){ if(EUREGIO.has(key)) return AVA.EU; return AVA[(PLACES.fin
 /* ---- modellene side om side og utvikling fra kjøring til kjøring ---- */
 const HS=[12,24,48,72,96,120,144,168,240,336];
 function hLab(h){ return h<24? `${h} ${L('t','h')}` : `${h/24} d`; }
-function shade(td,v){ if(v==null||!(v>=0.5)) return; const c=rampColor(v); td.style.background=css([c[0],c[1],c[2],Math.min(.75,c[3])]); }
+function shade(td,v){ if(v>=0.5) Farger.rute(td,v); }
 function mkTable(head){ const tbl=document.createElement('table'); tbl.className='dt'; const hd=document.createElement('thead'), hr=document.createElement('tr');
   head.forEach(([t,cls])=>{ const th=document.createElement('th'); th.textContent=t; if(cls) th.className=cls; hr.append(th); }); hd.append(hr); tbl.append(hd); const tb=document.createElement('tbody'); tbl.append(tb); return [tbl,tb]; }
 function wrap(tbl){ const w=document.createElement('div'); w.className='dtw'; w.append(tbl); return w; }
@@ -1500,13 +1489,13 @@ function drawHeat(pts){
 function heat2dPaint(img,view){ HV=view; positionHeat(); const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.round(cv.offsetWidth*dpr); cv.height=Math.round(cv.offsetHeight*dpr); ctx.clearRect(0,0,cv.width,cv.height);
   if(img){ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(img,0,0,cv.width,cv.height); } HEAT2D.shown=true; }
-// Hva et varmekart avhenger av: punktene og verdiene, bildebredden, utsnittet, fargeskalaen og fargene
-function heatKey(pts,width,view){ return [width,view.k,view.x,view.y,SCMAX,LAB.pal,pts.map(p=>p.lat+' '+p.lon+' '+p.v).join(',')].join('|'); }
-function heatJob(pts,width,view,sc){ return {pts:pts.map(p=>({lat:p.lat,lon:p.lon,v:p.v})), width, zx:view.x, zy:view.y, zk:view.k, sc:sc??SCMAX, stops:STOPS.map(([v,c])=>[v,c.slice()])}; }
+// Hva et varmekart avhenger av: punktene og verdiene, bildebredden og utsnittet
+function heatKey(pts,width,view){ return [width,view.k,view.x,view.y,pts.map(p=>p.lat+' '+p.lon+' '+p.v).join(',')].join('|'); }
+function heatJob(pts,width,view){ return {pts:pts.map(p=>({lat:p.lat,lon:p.lon,v:p.v})), width, zx:view.x, zy:view.y, zk:view.k, stops:STOPS.map(([v,c])=>[v,c.slice()])}; }
 function heatCanvas(r){ const c=document.createElement('canvas'); c.width=r.gw; c.height=r.gh; c.getContext('2d').putImageData(new ImageData(r.data,r.gw,r.gh),0,0); return c; }
-// Varmekartet for utsnittet (zx, zy, zk) som RGBA-piksler, med fargeskalaen sc og fargene stops (som i rampColor).
+// Varmekartet for utsnittet (zx, zy, zk) som RGBA-piksler, med fargene stops (som i rampColor).
 // Bruker verken siden eller globale innstillinger, så det kan regnes ut i en egen tråd.
-function heatCore(pts,width,zx,zy,zk,sc,stops){
+function heatCore(pts,width,zx,zy,zk,stops){
   const P=mergeClose(pts.map(p=>({x:px(p.lon)*KM_PER_U,y:py(p.lat)*KM_PER_U,v:p.v})),2); if(!P.length) return null;
   // Flaten regnes i log-rom, log(1+cm), slik man gjør med skjeve data som nedbør. I vanlige cm svinger minimum curvature
   // under null ved siden av en kraftig topp (det ga et gjennomsiktig hull øst for Kanin); i log-rom skjer ikke det,
@@ -1521,7 +1510,7 @@ function heatCore(pts,width,zx,zy,zk,sc,stops){
   for(const [a,b,c] of T) for(const [u,v] of [[a,b],[b,c],[c,a]]) E.get(u<v?u+','+v:v+','+u).n++;
   const rim=[...E.values()].filter(e=>e.n<2), linked=new Set([...E.values()].flatMap(e=>[e.u,e.v])), lone=P.filter((p,i)=>!linked.has(i));
   // Rutenettet dekker bare utsnittet som vises (hele kartet når det ikke er zoomet)
-  const ox=zx*KM_PER_U, oy=zy*KM_PER_U, gw=Math.max(200,Math.round(width/3)), gh=Math.round(gw*H/W), kx=W/zk*KM_PER_U/gw, ky=H/zk*KM_PER_U/gh;
+  const ox=zx*KM_PER_U, oy=zy*KM_PER_U, gw=Math.max(260,Math.round(width/2)), gh=Math.round(gw*H/W), kx=W/zk*KM_PER_U/gw, ky=H/zk*KM_PER_U/gh;
   // Ruter med midtpunktet inne i en av trekantene
   const inside=new Uint8Array(gw*gh);
   for(const [a,b,c] of T){ const x0=(P[a].x-ox)/kx, y0=(P[a].y-oy)/ky, x1=(P[b].x-ox)/kx, y1=(P[b].y-oy)/ky, x2=(P[c].x-ox)/kx, y2=(P[c].y-oy)/ky;
@@ -1544,7 +1533,7 @@ function heatCore(pts,width,zx,zy,zk,sc,stops){
       const fi=i/S, fj=j/S, i0=fi|0, j0=fj|0, tx=fi-i0, ty=fj-j0;
       let v=(vAt(i0,j0)*(1-tx)+vAt(i0+1,j0)*tx)*(1-ty)+(vAt(i0,j0+1)*(1-tx)+vAt(i0+1,j0+1)*tx)*ty;
       // fargen regnes som i rampColor
-      let z=null, k=1, t=0; if(v>0){ v=v*60/sc; while(k<=last&&!(v<=stops[k][0])) k++; if(k<=last) t=(v-stops[k-1][0])/(stops[k][0]-stops[k-1][0]); else z=stops[last][1]; } else z=stops[0][1];
+      let z=null, k=1, t=0; if(v>0){ while(k<=last&&!(v<=stops[k][0])) k++; if(k<=last) t=(v-stops[k-1][0])/(stops[k][0]-stops[k-1][0]); else z=stops[last][1]; } else z=stops[0][1];
       const idx=(j*gw+i)*4;
       if(z){ img[idx]=z[0]; img[idx+1]=z[1]; img[idx+2]=z[2]; img[idx+3]=Math.round(255*z[3]*f); }
       else { const ca=stops[k-1][1], cb=stops[k][1]; img[idx]=ca[0]+(cb[0]-ca[0])*t; img[idx+1]=ca[1]+(cb[1]-ca[1])*t; img[idx+2]=ca[2]+(cb[2]-ca[2])*t; img[idx+3]=Math.round(255*(ca[3]+(cb[3]-ca[3])*t)*f); } } }
@@ -1556,14 +1545,14 @@ const HW={w:null, dead:false, n:0, job:new Map(), busy:{}, next:{}};
 function heatWorker(){ if(HW.w||HW.dead) return HW.w;
   try{ const src=[`const L0=${L0},B1=${B1},C=${C},K=${K},W=${W},H=${H},EDGE_KM=${EDGE_KM},LINK_KM=${LINK_KM},KM_PER_U=${KM_PER_U},TENSION_KM=${TENSION_KM};`,
       'const px=lon=>(lon-L0)*C*K, py=lat=>(B1-lat)*K;', besselK0, mcKernel, mcFit, delaunay, mergeClose, segDist, heatCore,
-      'onmessage=e=>{ const q=e.data; let r=null; try{ r=heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.sc,q.stops); }catch(err){ postMessage({id:q.id,err:1}); return; } postMessage({id:q.id,r},r?[r.data.buffer]:[]); };'].join('\n');
+      'onmessage=e=>{ const q=e.data; let r=null; try{ r=heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.stops); }catch(err){ postMessage({id:q.id,err:1}); return; } postMessage({id:q.id,r},r?[r.data.buffer]:[]); };'].join('\n');
     const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})), w=new Worker(url);
     w.onmessage=e=>{ const m=e.data, j=HW.job.get(m.id); if(!j) return; HW.job.delete(m.id); heatDone(j, m.err? heatNow(j.q) : m.r); };
     w.onerror=e=>{ try{ e.preventDefault(); }catch(_){} HW.dead=true; HW.w=null; try{ w.terminate(); }catch(_){} const js=[...HW.job.values()]; HW.job.clear(); js.forEach(j=>heatDone(j,heatNow(j.q))); };
     HW.w=w; setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(e){ HW.dead=true; HW.w=null; }
   return HW.w; }
-function heatNow(q){ try{ return heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.sc,q.stops); }catch(e){ return null; } }
+function heatNow(q){ try{ return heatCore(q.pts,q.width,q.zx,q.zy,q.zk,q.stops); }catch(e){ return null; } }
 function heatAsk(ch,q,cb){ HW.next[ch]={ch,q,cb}; heatPump(ch); }
 function heatPump(ch){ if(HW.busy[ch]||!HW.next[ch]) return; const j=HW.next[ch]; HW.next[ch]=null; HW.busy[ch]=true; j.q.id=++HW.n;
   const w=heatWorker(); if(w){ HW.job.set(j.q.id,j); try{ w.postMessage(j.q); return; }catch(e){ HW.job.delete(j.q.id); } }
@@ -1742,8 +1731,7 @@ function render(keepHeat){
   const kinds=new Set(Object.values(vals).map(v=>v.kind)); $('key-obs').hidden=!kinds.has('obs'); $('key-mod').hidden=!kinds.has('mod');
   $('key-obs-t').textContent=L('målt / rapportert','measured / reported'); $('key-mod-t').textContent=fut? L('varsel','forecast') : L('modellert','modelled');
   $('legendnote').textContent = (!fut&&state.spast==='rep'&&h!==24&&h!==72)? L('Rapportert finnes bare for 24 og 72 timer.','Reported figures exist only for 24 and 72 hours.') : partial? L('Noen verdier dekker bare deler av perioden.','Some values cover only part of the period.') : '';
-  const scNew = state.sc==='auto'? autoMax(pts) : (+state.sc||60); if(scNew!==SCMAX){ SCMAX=scNew; keepHeat=false; }
-  scaleTicks(); pressGroup('sc-row','sc',state.sc);
+  Farger.legende($('skala'),LANG==='en');
   if(!keepHeat) drawHeat(pts.concat(spts));
   drawMarks(vals,spts); applyZoom(false);
   // tabell
