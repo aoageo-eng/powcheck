@@ -1,0 +1,59 @@
+name: Fyll
+# Fyller inn nyere modellkjøringer ca. kl. 11 og 23 norsk tid (november–mars), mellom de faste oppdateringene kl. 07:30 og
+# 19:05. Da er 00- og 12-kjøringen til ECMWF 9 km, UK Met Office og ECMWF-ensemblet klare. Bare modelltallene byttes: målinger,
+# arkivet bak «Meldt mot kom» og e-postvarslene følger fortsatt de faste oppdateringene (se tools/fyll_modeller.py).
+# GitHubs timeplaner kan bli forsinket, og ensemblet kan komme sent. Derfor er det tre forsøk, og de som ikke trengs, stopper
+# etter noen sekunder. Etterpå startes Norge-jobben, som også henter vind og temperatur, og så følger MET-jobben.
+# Feiler hentingen, blir tallene som ligger der stående, og kjøringen regnes ikke som feilet.
+on:
+  schedule:
+    - cron: '2,22,42 10,22 * 11,12,1,2,3 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: fyll
+  cancel-in-progress: false
+jobs:
+  fyll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Hent repoet
+        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+      - name: Se om det trengs
+        id: sjekk
+        run: |
+          svar=$(python3 repo/tools/fyll_modeller.py --trengs repo/data)
+          echo "$svar"
+          echo "svar=${svar%%:*}" >> "$GITHUB_OUTPUT"
+      - name: Hent modellene og ensemblet fra Open-Meteo
+        if: steps.sjekk.outputs.svar == 'ja'
+        id: hent
+        continue-on-error: true
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+        run: python3 repo/tools/fetch_openmeteo.py repo/data reserve/openmeteo.json
+      - name: Bytt modelltallene for Alpene og start Norge-jobben
+        if: steps.sjekk.outputs.svar == 'ja' && steps.hent.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          git config user.name "PowCheck"
+          git config user.email "noreply@anolageo.com"
+          python3 tools/fyll_modeller.py ../reserve data
+          git add data/latest.json data/version.json
+          git commit -q -m "Modeller fylt inn $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "ingenting nytt"; exit 0; }
+          for i in 1 2 3 4 5; do
+            if git pull -q --rebase "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
+               && git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then
+              gh workflow run norge.yml --repo "$GITHUB_REPOSITORY" --ref main
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 15))
+          done
+          exit 1

@@ -499,7 +499,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
   </section>
   <footer class="sitefoot">
     <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
-    <span>Oppdateres kl. 07:30 og 19:05 fra november til mars</span>
+    <span>Oppdateres kl. 07:30 og 19:05 fra november til mars. Modellene oppdateres også ca. kl. 11 og 23</span>
     <span>Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet</span>
   </footer>
 </div>
@@ -525,7 +525,7 @@ const PowData = (() => {
   };
   const check = async () => {
     let v;
-    try { const d = await get('data/version.json'); v = d ? String(d.published || d.updated) : 'ingen'; }
+    try { const d = await get('data/version.json'); v = d ? String(d.published || d.updated) + (d.fylt || '') : 'ingen'; }
     catch (e) { v = version || 'feil-' + Date.now(); }
     if (v !== version) { version = v; for (const k of subs.keys()) refresh(k); }
   };
@@ -1138,7 +1138,7 @@ const NOTES_EN=[['Ingen snø av betydning ventes neste døgn: under 1 mm vann ho
 const notesT=s=>{ if(LANG!=='en') return s; let t=String(s); for(const [a,b] of NOTES_EN) t=typeof a==='string'? t.split(a).join(b) : t.replace(a,b); return t; };
 const CKEY='<svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true" style="vertical-align:-1px"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg>';
 const EN_EXACT={
- 'Alpene':'Alps','Norge':'Norway','Oppdateres kl. 07:30 og 19:05 fra november til mars':'Updated at 07:30 and 19:05 (Oslo time) from November to March',
+ 'Alpene':'Alps','Norge':'Norway','Oppdateres kl. 07:30 og 19:05 fra november til mars. Modellene oppdateres også ca. kl. 11 og 23':'Updated at 07:30 and 19:05 (Oslo time) from November to March. The models are also updated at about 11:00 and 23:00',
  'Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet':'Snow amounts say little about avalanche danger: always check the avalanche forecast','Snøskredvarsel':'Avalanche forecast','Farger':'Colours','Snø':'Snow','Klassisk':'Classic','Sjekk alltid før turen':'Check before you go',
  'Snømengden sier lite om skredfaren alene. Sjekk alltid den lokale snøskredvarslingen før du går utenfor preparerte løyper.':'Snow amounts say little about avalanche danger on their own. Always check the local avalanche forecast before leaving groomed runs.',
  '– Sveits':'– Switzerland','– Tirol, Sydtirol og Trentino':'– Tyrol, South Tyrol and Trentino','– Frankrike':'– France','– Italia':'– Italy','– Tyskland':'– Germany',
@@ -1787,7 +1787,7 @@ document.fonts?.load('700 15px "Alegreya Sans"').then(f=>{ if(!f.length||!latest
   if(!db){ setStatus(()=>L('Fant ikke snødataene.','Could not find the snow data.')); $('empty').hidden=false; return; }
   const timer=setTimeout(()=>{ if(!latest) setStatus(()=>L('Får ikke kontakt med datalageret ennå.','Cannot reach the data store yet.')); },10000);
   db.doc('snow/latest').onSnapshot(s=>{ if(!s.metadata?.fromCache) clearTimeout(timer);
-    if(s.exists){ latest=s.data(); setStatus(()=>L(`Oppdatert <b>${fmtT(latest.updated)}</b> · neste kl. ${latest.run==='kveld'?'07:30':'19:05'}`,`Updated <b>${fmtT(latest.updated)}</b> CET · next at ${latest.run==='kveld'?'07:30':'19:05'} CET`),true); }
+    if(s.exists){ latest=s.data(); const sist=latest.modeller||latest.updated, kv=latest.run==='kveld', neste=latest.modeller? (kv?'07:30':'19:05') : (kv?'23':'11'); setStatus(()=>L(`Oppdatert <b>${fmtT(sist)}</b> · neste kl. ${neste}`,`Updated <b>${fmtT(sist)}</b> CET · next at ${neste.includes(':')?neste:neste+':00'} CET`),true); }
     else { latest=null; setStatus(()=>L('Ingen data ennå. Første oppdatering kommer kl. 19:05 eller 07:30.','No data yet. The first update comes at 19:05 or 07:30 CET.')); }
     render(); }, e=>{ clearTimeout(timer); setStatus(()=>L('Kunne ikke lese data: ','Could not read data: ')+(e?.message||e?.code||L('ukjent feil','unknown error'))); });
   db.doc('vaer').onSnapshot(s=>{ wx=s.exists&&typeof Vaer!=='undefined'? s.data() : null; if(latest) render(true); }, ()=>{});

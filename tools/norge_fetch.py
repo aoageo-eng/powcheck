@@ -335,6 +335,13 @@ def main(argv):
         places[s[0]] = {'b': {m: v[0] for m, v in per.items()}, 'pb': {m: v[1] for m, v in per.items()}}
         if s[0] in E:
             places[s[0]]['eps'] = E[s[0]]
+    # Fylling: samme kjøretidspunkt er alt publisert, og det er mer enn tre timer siden (jobben «Fyll», ca. kl. 11 og 23). Da
+    # står arkivet og `published` urørt, så etterprøvingen og e-postvarslene følger de faste oppdateringene kl. 07:30 og 19:05.
+    forrige = load(os.path.join(out, 'version.json'), {})
+    fyll = forrige.get('run') == run and now - t0 > timedelta(hours=3)
+    if fyll and res['errors']:
+        print(json.dumps({'status': 'ikke fylt: hentingen var ufullstendig, og tallene som ligger der blir stående', 'errors': res['errors'][:8]}, ensure_ascii=False))
+        return 0
     latest = {'updated': iso(now), 'run': run, 't0': iso(t0), 'api': 'kunde' if KEY else 'gratis',
               'fh': FH, 'ph': PH, 'models': [[k, lab] for k, _, lab, _ in MODELS], 'init': init,
               'places': places, 'errors': res['errors'],
@@ -363,12 +370,13 @@ def main(argv):
             r[m] = days + [past]
         if r:
             rec[s[0]] = r
-    arch['runs'][run] = {'t0': iso(t0), 'm': rec, 'e': {k: (v['p50'][1] if v.get('p50') else None) for k, v in E.items()}}
+    if not (fyll and run in arch['runs']):
+        arch['runs'][run] = {'t0': iso(t0), 'm': rec, 'e': {k: (v['p50'][1] if v.get('p50') else None) for k, v in E.items()}}
 
     dump(os.path.join(out, 'latest.json'), latest)
     dump(os.path.join(out, 'grid.json'), grid)
     dump(apath, arch)
-    dump(os.path.join(out, 'version.json'), {'published': iso(now), 'run': run})
+    dump(os.path.join(out, 'version.json'), {**forrige, 'fylt': iso(now)} if fyll else {'published': iso(now), 'run': run})
     status = 'ok' if not res['errors'] else 'delvis'
     print(json.dumps({'status': status, 'run': run, 'api': latest['api'], **latest['counts'], 'errors': res['errors'][:8]}, ensure_ascii=False))
     return 0

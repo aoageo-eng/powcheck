@@ -43,6 +43,12 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   når det mangler, er eldre enn 6 timer eller gjelder et annet kjøretidspunkt. Jobben bruker Open-Meteos betalte
   kundeserver med nøkkelen i hemmeligheten `OPEN_METEO_API_KEY` (Settings → Secrets and variables → Actions).
   Nøkkelen skal aldri ligge i repoet, som er offentlig.
+- Jobben `Fyll` (`.github/workflows/fyll.yml` og `tools/fyll_modeller.py`) fyller inn nyere modellkjøringer ca. kl. 11 og 23
+  norsk tid. ECMWF 9 km, UK Met Office og ECMWF-ensemblet er ikke klare til de faste oppdateringene. Den bytter bare
+  modelltallene i `data/latest.json` (feltet `modeller` sier når) og starter så Norge-jobben. `runs.json`, `mruns.json`,
+  arkivene og `published` i `version.json` står urørt, så etterprøvingen og e-postvarslene gjelder tallene fra kl. 07:30 og
+  19:05. Sidene laster tallene på nytt når `fylt` i `version.json` endres. Jobben bruker ikke `om-cache`. Timeplanen er i UTC og
+  gjelder vintertid; GitHub kan starte den forsinket, så den har tre forsøk.
 - `norge/index.html` er Norge-kartet: 58 skisentre og toppturområder (to av skisentrene ligger i Sverige) og et rutenett på 25 km over fastlands-Norge.
   Dataene lages av `tools/norge_fetch.py`, som jobben `.github/workflows/norge.yml` kjører rett etter Open-Meteo-jobben (altså ved hver oppdatering).
   Jobben legger resultatet rett i `data/norge/` på main:
