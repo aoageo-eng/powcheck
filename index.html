@@ -124,6 +124,9 @@ td.agr b{color:var(--ink);font-weight:600}
 .dsub{font-family:var(--f-display);font-size:17px;font-weight:600;margin:6px 0 0}
 table.dt td.lab{white-space:nowrap}
 table.dt tr.off td{opacity:.45}
+@media (max-width:560px){table.rt thead th{letter-spacing:0;font-size:10px}table.rt td,table.rt th{padding-left:3px;padding-right:3px}}
+@media (max-width:380px){table.rt tbody td{font-size:12px}table.rt td,table.rt th{padding-left:2px;padding-right:2px}}
+table.dt tr.dag th{text-align:left;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);padding-top:12px}
 table.dt tr.sum td{border-top:1px solid var(--border)}
 table.dt td.cell{text-align:center;min-width:34px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12px}
 table.dt td.run{font-family:var(--f-mono);font-size:12px;color:var(--quiet);white-space:nowrap}
@@ -278,7 +281,7 @@ svg.pbars .bdrop{fill:var(--rain)}
 svg.pbars .bdrop.l1{fill-opacity:.62}
 h4.dsub{font-family:var(--f-display);font-size:17px;font-weight:600;margin:4px 0 -4px}
 table.rt tr.wet td{background:color-mix(in srgb,var(--rain) 11%,transparent)}
-table.rt td svg.drop{margin:0 6px 0 0}
+table.rt td svg.drop{margin:0 0 0 5px}
 #pal-row{gap:6px}
 /* 3D-visning */
 .mapbox .t3{position:absolute;inset:0;display:none;z-index:1;overflow:hidden;background:linear-gradient(180deg,#c9d8ea 0%,#e4ecf5 38%,#eef3f8 100%);touch-action:pan-y}
@@ -708,11 +711,13 @@ function labDetail(body,key,pl){ const ps=labPeriods(pl).filter(q=>q.fl!=null).s
   const tbl=document.createElement('table'); tbl.className='dt rt'; const hd=document.createElement('tr');
   [L('Periode','Period'),L('Snø','Snow'),L('Regn','Rain'),L('Frysenivå','Freezing level'),L('Snøgrense','Snow line')].forEach((t,i)=>{ const th=document.createElement('th'); th.textContent=t; if(i) th.className='r'; hd.append(th); });
   const th=document.createElement('thead'); th.append(hd); tbl.append(th); const tb=document.createElement('tbody');
-  const f=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'short'}), PN={AM:L('fm','AM'),PM:L('em','PM'),night:L('natt','night')};
-  for(const q of ps){ const tr=document.createElement('tr'), sl=q.fl-SL_OFF, wet=q.cm>=1||q.rain>=0.5, risk=wet&&(q.rain>=0.5||sl>=bot+RAIN_BAND);
+  const f=new Intl.DateTimeFormat(LOC(),{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}), PN={AM:L('Formiddag','Morning'),PM:L('Ettermiddag','Afternoon'),night:L('Natt','Night')};
+  let dag=''; // én linje med datoen per dag, så kolonnene får plass på mobil
+  for(const q of ps){ if(q.d!==dag){ dag=q.d; const dr=document.createElement('tr'), dh=document.createElement('th'), t=f.format(new Date(q.d+'T12:00:00Z')); dr.className='dag'; dh.colSpan=5; dh.scope='rowgroup'; dh.textContent=t[0].toUpperCase()+t.slice(1); dr.append(dh); tb.append(dr); }
+    const tr=document.createElement('tr'), sl=q.fl-SL_OFF, wet=q.cm>=1||q.rain>=0.5, risk=wet&&(q.rain>=0.5||sl>=bot+RAIN_BAND);
     if(risk) tr.className='wet';
-    const c0=document.createElement('td'); c0.textContent=`${f.format(new Date(q.d+'T12:00:00Z'))} ${PN[q.p]||q.p}`; if(risk) c0.prepend(labDropSvg(q.rain>=0.5?3:1));
-    const cells=[q.cm>=0.5?fmtCm(q.cm)+' cm':'·', q.rain>=0.5?dec(q.rain)+' mm':'·', labM(q.fl)+' m', labM(Math.max(0,sl))+' m'];
+    const c0=document.createElement('td'); c0.textContent=`${PN[q.p]||q.p}`; c0.style.whiteSpace='nowrap'; if(risk) c0.append(labDropSvg(q.rain>=0.5?3:1));
+    const cells=[q.cm>=0.5?fmtCm(q.cm)+'\u202fcm':'·', q.rain>=0.5?dec(q.rain)+'\u202fmm':'·', labM(q.fl)+'\u202fm', labM(Math.max(0,sl))+'\u202fm'];
     tr.append(c0,...cells.map(t=>{ const td=document.createElement('td'); td.className='num'; td.textContent=t; return td; })); tb.append(tr); }
   tbl.append(tb); const w=document.createElement('div'); w.className='dtw'; w.append(tbl); body.append(w);
   const n=document.createElement('p'); n.className='dnote';

@@ -4,6 +4,13 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 27. desember 2026
+
+- **Alpene, «Snøgrense og regn»:** Periodene er nå samlet under en linje med ukedag og dato, og skrives helt ut: formiddag,
+  ettermiddag og natt.
+- **Norge, «Snøgrense og nedbør»:** Ny tabell i detaljene for hvert sted, med snø, nedbør, frysenivå og snøgrense for dag og
+  natt de neste sju døgnene, samlet per dato.
+
 ## 25. desember 2026
 
 - **Norge, ni nye steder:** Skisentrene Kjemsåsen (Mosjøen), Grong, Levanger (Torsbustaden), Meråker og Åre, og toppturområdene

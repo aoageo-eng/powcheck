@@ -118,7 +118,8 @@ maskin. Skriptet er ikke med i kontrollsummene til de planlagte oppdateringene.
 - For Norge har blokkene med nedbør også frysenivået (`fl`), vektet etter når nedbøren kommer. Stedskortet setter
   regngrensen 100 m under det. Avstanden er satt ut fra åtte varsler hos Varsom 23. desember 2026, der regngrensen i snitt
   lå 105 m under dette frysenivået, og er ikke kontrollert mot andre varsler ennå. På Alpe-siden kommer frysenivået fra
-  snow-forecast.com, og grensen ligger 300 m under.
+  snow-forecast.com, og grensen ligger 300 m under. Tabellen «Snøgrense og nedbør» i detaljene på Norge-siden viser de samme
+  tallene for hver 12-timersblokk (dag og natt). Snø og nedbør er fra MET når kilden er Auto eller MET Norge.
 - `assets/vaer.js` er felles for begge sidene. Den tegner vindpilene på Norge-kartet (bryteren «Vind») og lager notisen på
   hvert sted om hva vinden og temperaturen betyr for snøen. Grensene og kildene for dem står øverst i filen.
 

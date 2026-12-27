@@ -175,6 +175,14 @@ h1 .tagline{font-family:var(--f-body);font-size:15px;font-weight:500;letter-spac
 .pick .wx{margin-top:5px;padding:8px 0 2px;border-radius:0;background:transparent;border-top:1px solid var(--line);font-size:13px}
 svg.drop{width:9px;height:12px;flex:none;overflow:visible}
 svg.drop path{fill:var(--rain)}
+@media (max-width:560px){table.rt thead th{letter-spacing:0;font-size:10px}table.rt td,table.rt th{padding-left:3px;padding-right:3px}}
+@media (max-width:380px){table.rt tbody td{font-size:12px}table.rt td,table.rt th{padding-left:2px;padding-right:2px}}
+table.dt tr.dag th{text-align:left;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);padding-top:12px}
+table.rt tr.wet td{background:color-mix(in srgb,var(--rain) 11%,transparent)}
+table.rt td svg.drop{margin:0 0 0 5px}
+table.rt td.per{white-space:nowrap}
+table.rt .kl{color:var(--quiet);font-size:12px}
+@media (max-width:560px){table.rt .kl{display:none}}
 .pchart{margin-top:6px}
 .pcap{font-size:11.5px;color:var(--quiet);margin-bottom:2px}
 svg.pbars{display:block;width:100%;max-width:340px;height:auto;overflow:visible}
@@ -941,6 +949,23 @@ function renderLists(vals){
     tb.appendChild(tr); }
   $('listsub').textContent=`${list.length} ${L('steder','places')}`;
 }
+/* ---- «Snøgrense og nedbør» i detaljene: 12-timersblokkene de neste 7 døgnene, samlet per dag ---- */
+function rainTable(body,key,p){ const t0=Date.parse(latest.t0), N=WMAX/12; if(!wx||isNaN(t0)) return; const bs=Vaer.blocks(wx,key,t0,t0+N*H12); if(!bs.length) return;
+  const cm=snowBlocks(p,N,false,0,key), m=metAt(key), met=(state.src==='auto'||state.src==='om:met')&&m&&bsum(m.b,WMAX)!=null&&bsum(m.mm,WMAX)!=null; // nedbøren følger samme kilde som snøen når den er fra MET
+  const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
+  const o=x=>({timeZone:'Europe/Oslo',...x}), df=new Intl.DateTimeFormat(LOC(),o({weekday:'long',day:'numeric',month:'long'})), hf=new Intl.DateTimeFormat('en-GB',o({hour:'2-digit',hourCycle:'h23'})), hh=t=>hf.format(new Date(t)).slice(0,2);
+  const m_=v=>`${LANG==='en'? v.toLocaleString('en-GB') : String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')}\u202fm`;
+  const tbl=mk('table','dt rt'), hd=mk('tr'), th=mk('thead'), tb=mk('tbody'); let dag='';
+  [L('Periode','Period'),L('Snø','Snow'),L('Nedbør','Precip.'),L('Frysenivå','Freezing level'),L('Snøgrense','Snow line')].forEach((t,i)=>hd.append(mk('th',i? 'r' : '',t))); th.append(hd);
+  for(const x of bs){ const i=Math.round((x.s-t0)/H12), v=cm[i], mm=met? m.mm[i] : x.p, d=df.format(new Date(x.s)), k=rainRisk(key,x.s,x.s+H12,[v]), tr=mk('tr',k?.lvl? 'wet' : ''), c0=mk('td','per',+hh(x.s)<12? L('Dag','Day') : L('Natt','Night')); c0.append(mk('span','kl',` ${hh(x.s)}–${hh(x.s+H12)}`));
+    if(d!==dag){ dag=d; const dr=mk('tr','dag'), dh=mk('th','',d[0].toUpperCase()+d.slice(1)); dh.colSpan=5; dh.scope='rowgroup'; dr.append(dh); tb.append(dr); }
+    if(k?.lvl){ const s=el('svg',{viewBox:'-5 -8 10 13',class:'drop','aria-hidden':'true'}); s.append(el('path',{d:DROP})); c0.append(s); }
+    tr.append(c0);
+    for(const t of [v==null? '–' : v>=.5? fmtCm(v)+'\u202fcm' : '·', mm==null? '–' : mm>=.05? fmtMm(mm)+'\u202fmm' : '·', x.fl==null? '–' : m_(x.fl), x.fl==null? '–' : m_(Math.max(0,x.fl-RAIN_OFF))]) tr.append(mk('td','num',t));
+    tb.append(tr); }
+  tbl.append(th,tb); const w=mk('div','dtw'); w.append(tbl); const [a,b]=[hh(t0),hh(t0+H12)].sort(), tid=L(`Dag er kl. ${a}–${b}, natt kl. ${b}–${a}. `,`Day is ${a}–${b}, night ${b}–${a}, Norwegian time. `), src=met? L('Snø og nedbør er fra MET Norge.','Snow and precipitation are from MET Norway.') : L('Snøen følger kilden du har valgt. Nedbøren er snittet av ECMWF- og GFS-ensemblet.','Snow follows the source you have selected. Precipitation is the mean of the ECMWF and GFS ensembles.');
+  body.append(mk('div','dsub',L('Snøgrense og nedbør','Snow line and precipitation')),w,mk('p','dnote',tid+src+L(' Frysenivået er modellert (snittet av ECMWF- og GFS-ensemblet) og vises bare når de gir nedbør. 0 m betyr kuldegrader helt ned til havnivå. Snøgrensen er satt 100 m under frysenivået. Dråpen betyr at det kan regne i skiterrenget.',' The freezing level is modelled (mean of the ECMWF and GFS ensembles) and shown only when they give precipitation. 0 m means freezing all the way down to sea level. The snow line is set 100 m below the freezing level. The drop means it can rain in the ski terrain.'))); }
+
 function renderDetail(){
   const box=$('detail'), key=state.sel, P=key&&PL[key]; if(!P){ box.hidden=true; box.replaceChildren(); return; }
   box.hidden=false; box.replaceChildren(); const p=latest?.places?.[key];
@@ -959,6 +984,7 @@ function renderDetail(){
       const bd=document.createElement('tbody'); for(const [lab,vals,cls] of rows){ const tr=document.createElement('tr'); if(cls) tr.className=cls; const a=document.createElement('td'); a.className='lab'; a.textContent=lab; tr.appendChild(a);
         for(const v of vals){ const c=document.createElement('td'); c.className='num'+(cls==='sum'?' med':''); c.textContent=v==null? '–' : typeof v==='string'? v : fmtCm(v); tr.appendChild(c); } bd.appendChild(tr); }
       tb.appendChild(bd); w.appendChild(tb); body.appendChild(w); if(note){ const n=document.createElement('p'); n.className='dnote'; n.textContent=note; body.appendChild(n); } };
+    rainTable(body,key,p);
     const FC=[12,24,48,72,120,168,240,336], PC=[12,24,48,72,168];
     const frows=MODELS.filter(([m])=>p.b?.[m]).map(([m,lab])=>[lab,FC.map(h=>bsum(p.b[m],h)),state.models.includes(m)?'':'off']);
     const mp=metAt(key); if(mp) frows.unshift([L('MET Norge, nedbør i mm','MET Norge, precipitation in mm'),FC.map(h=>{ const v=bsum(mp.mm,h); return v==null? null : fmtMm(v); })],[L('MET Norge, snø','MET Norge, snow'),FC.map(h=>bsum(mp.b,h))]);
