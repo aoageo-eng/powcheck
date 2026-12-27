@@ -7,9 +7,9 @@ her når de gjøres (se `CLAUDE.md`).
 ## 27. desember 2026
 
 - **Alpene, «Snøgrense og regn»:** Periodene er nå samlet under en linje med ukedag og dato, og skrives helt ut: formiddag,
-  ettermiddag og natt.
+  ettermiddag og natt. (afef484)
 - **Norge, «Snøgrense og nedbør»:** Ny tabell i detaljene for hvert sted, med snø, nedbør, frysenivå og snøgrense for dag og
-  natt de neste sju døgnene, samlet per dato.
+  natt de neste sju døgnene, samlet per dato. (afef484)
 
 ## 25. desember 2026
 
