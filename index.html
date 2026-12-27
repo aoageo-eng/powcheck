@@ -1736,7 +1736,7 @@ function render(keepHeat){
   $('empty').hidden = !!latest;
   const srcs=new Set(Object.values(vals).map(v=>v.src));
   const omLab = state.sfut.startsWith('om:')? (latest?.omMeta?.[state.sfut.slice(3)]?.label||'') : '';
-  $('mapsub').textContent = latest? `${[...srcs].map(s=>s==='om'? `${mlab(omLab)}${latest.omMeta?.[state.sfut.slice(3)]?.init?` (${initLabel(latest.omMeta[state.sfut.slice(3)].init)})`:''}` : SRCT()[s]).join(' + ')||L('ingen data for valget','no data for this selection')}${spts.length?` + ${spts.length} ${L('målestasjoner','weather stations')} (SLF, GeoSphere, Valle d’Aosta)`:''} · ${L('data fra','data from')} ${fmtT(latest.updated)}` : '';
+  $('mapsub').textContent = latest? `${[...srcs].map(s=>s==='om'? `${mlab(omLab)}${latest.omMeta?.[state.sfut.slice(3)]?.init?` (${initLabel(latest.omMeta[state.sfut.slice(3)].init)})`:''}` : SRCT()[s]).join(' + ')||L('ingen data for valget','no data for this selection')}${spts.length?` + ${spts.length} ${L('målestasjoner','weather stations')} (SLF, GeoSphere, Valle d’Aosta)`:''} · ${L('data fra','data from')} ${fmtT(latest.modeller&&srcs.size&&[...srcs].every(x=>['om','med','eps','spr'].includes(x))? latest.modeller : latest.updated)}` : '';
   const partial=Object.values(vals).some(v=>v.partial);
   // Tegnforklaringen viser bare symbolene som faktisk er på kartet: ring for varsel/modell, fylt prikk for målt/rapportert
   const kinds=new Set(Object.values(vals).map(v=>v.kind)); $('key-obs').hidden=!kinds.has('obs'); $('key-mod').hidden=!kinds.has('mod');
