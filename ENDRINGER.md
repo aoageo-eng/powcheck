@@ -7,9 +7,9 @@ her når de gjøres (se `CLAUDE.md`).
 ## 28. desember 2026
 
 - **«Meldt mot kom» får data igjen:** Databasen hadde stått stille siden 17. desember. De 22 kjøringene som manglet, er fylt inn, og nye
-  kjøringer lagres ved hver oppdatering. Døgn der målestasjonen har hoppet mer enn 120 cm (målefeil), er ikke med i fasiten.
+  kjøringer lagres ved hver oppdatering. Døgn der målestasjonen har hoppet mer enn 120 cm (målefeil), er ikke med i fasiten. (961788b)
 - **Alpene, snø rapportert av skistedene:** OnTheSnow hadde endret formatet på sidene sine, så ingen av de 80 stedene ble lest. Det er
-  rettet, og tallene kommer tilbake fra neste oppdatering. Kontrollsummene i morgen- og kveldsoppdateringen er byttet samtidig.
+  rettet, og tallene kommer tilbake fra neste oppdatering. Kontrollsummene i morgen- og kveldsoppdateringen er byttet samtidig. (961788b)
 - **«Om PowCheck»:** Ny side, powcheck.no/om, på norsk og engelsk: hva kartet kan, at alt er gratis og uten betalingsmur, og hvordan
   varslene har truffet. Lenke nederst på Alpene, Norge og «Meldt mot kom». `hosting/hent.php` tar med siden.
 - **Flytting til Gigahost, klargjøring:** `hosting/hent.php` legger bare filene nettsiden trenger, ut på webhotellet. Prøves på en skjult
