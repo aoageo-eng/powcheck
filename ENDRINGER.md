@@ -6,7 +6,7 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
-- **Rettet etter full test av nettstedet:** (KODE)
+- **Rettet etter full test av nettstedet:** (3b66e76)
   - Norge-kartet vises også når `version.json` eller rutenettet mangler, og sier fra når snødataene ikke kan hentes. Det prøver igjen av seg selv.
   - «Meldt mot kom» for Norge sa at målingene kom fra samme stasjon som kartet viser. Det stemte ikke for 14 av 42 steder, og teksten er rettet.
   - Listen for Norge viser snømengden uten å dra sidelengs på mobil. Der er typen bare et symbol, og området er skjult.
