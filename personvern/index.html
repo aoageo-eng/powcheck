@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Personvern – PowCheck</title>
+<meta name="description" content="Hvilke opplysninger PowCheck lagrer, hva de brukes til, og hvordan du sletter dem.">
+<link rel="canonical" href="https://powcheck.no/personvern/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--bg:#f3f5f8;--panel:#ffffff;--ink:#18212c;--quiet:#5b6776;--line:#d5dbe3;--accent:#1f5fa8;--chip:#e9eef4;--chip-on:#18212c;--chip-on-ink:#ffffff;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--panel:#161d26;--ink:#e7ecf2;--quiet:#9aa6b5;--line:#2a3441;--accent:#7fb2ee;--chip:#202a36;--chip-on:#e7ecf2;--chip-on-ink:#0f141b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141b;--panel:#161d26;--ink:#e7ecf2;--quiet:#9aa6b5;--line:#2a3441;--accent:#7fb2ee;--chip:#202a36;--chip-on:#e7ecf2;--chip-on-ink:#0f141b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:8px;font:600 12.5px var(--f-body);letter-spacing:.04em;padding:6px 11px}
+.seg button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[lang="nb"] [lang="en"].t,html[lang="en"] [lang="nb"].t{display:none}
+.t{display:grid;gap:18px}
+h1{font:700 38px/1.1 var(--f-display);margin:0}
+h2{font:600 25px/1.2 var(--f-display);margin:0 0 6px}
+p,ul{margin:0 0 10px}ul{padding-left:20px}li{margin-bottom:5px}section>:last-child{margin-bottom:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+section.om{background:transparent}
+a{color:var(--accent)}
+.dato{color:var(--quiet);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="sitenav" aria-label="PowCheck">
+    <span class="sitetabs"><a href="../">Alpene</a><a href="../norge/">Norge</a></span>
+    <span class="seg" role="group" aria-label="Språk / Language"><button type="button" id="no">NO</button><button type="button" id="en">EN</button></span>
+  </nav>
+  <main>
+  <div class="t" lang="nb">
+    <h1>Personvern</h1>
+    <section>
+      <h2>Kort fortalt</h2>
+      <ul>
+        <li>Du kan bruke hele kartet uten å oppgi noe om deg selv.</li>
+        <li>Vi lagrer e-postadressen din bare hvis du lager et PowCheck-varsel. Den brukes bare til varslene.</li>
+        <li>Du kan slette alt med lenken nederst i hvert snøvarsel.</li>
+        <li>Vi bruker ingen informasjonskapsler, og vi selger ikke opplysninger eller deler dem med annonsører.</li>
+      </ul>
+      <p>ANOLA GEO AS (org.nr. 926 998 579) er ansvarlig for opplysningene. Spørsmål sender du til <a href="mailto:contact@powcheck.no">contact@powcheck.no</a>.</p>
+    </section>
+    <section>
+      <h2>Når du lager et varsel</h2>
+      <p>Vi lagrer e-postadressen, stedet, snømengden, antall døgn og språket du valgte. Vi lagrer også når du laget og bekreftet varselet, og når du sist fikk et. Alt brukes bare til å sende deg varslene. Grunnlaget er samtykket ditt, som du gir når du bekrefter varselet.</p>
+      <ul>
+        <li>Bekrefter du ikke, slettes varselet etter to døgn.</li>
+        <li>Alle varsler slettes 1. juni.</li>
+        <li>Du kan trekke samtykket når som helst: Trykk på lenken i e-posten og velg «Slett alle varsler og e-posten min».</li>
+      </ul>
+      <p>E-postene har ingen sporing. Vi ser ikke om du åpner dem.</p>
+      <p>For å hindre misbruk teller vi hvor mange varsler som lages fra samme nettadresse (IP) og e-post. Vi lagrer da et kodet avtrykk, ikke selve adressen, og sletter det etter ett døgn. Grunnlaget er vår berettigede interesse i å beskytte tjenesten.</p>
+      <p>Varslene ligger på webhotellet hos Gigahost i Norge. Webserveren deres fører teknisk logg med IP-adresse, og de tar sikkerhetskopier. Opplysninger du har slettet, kan derfor ligge i en sikkerhetskopi til den blir overskrevet.</p>
+    </section>
+    <section>
+      <h2>Når du besøker siden</h2>
+      <p><b>Besøkstall:</b> Vi bruker Cloudflare Web Analytics til å se hvor mye siden brukes. Vi ser hvilke sider som åpnes, hvilken side du kom fra, land, nettleser og type enhet. Målingen bruker ikke informasjonskapsler og følger deg ikke over tid. Vi kan ikke se hvem du er. Grunnlaget er vår berettigede interesse i å vite hvordan siden brukes. En annonseblokkerer stopper målingen.</p>
+      <p><b>Drift:</b> Siden ligger hos GitHub, som logger IP-adressen til besøkende av sikkerhetshensyn. Vi har ikke tilgang til den loggen. Les <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubs personvernerklæring</a>.</p>
+      <p>Cloudflare og GitHub er amerikanske selskaper og kan behandle opplysninger utenfor EØS.</p>
+      <p><b>I nettleseren din:</b> Språkvalget lagres på enheten din, så siden husker det. Spillet på siden lagrer også spillernavnet du skriver der. Dette sendes ikke til oss, og du kan slette det i nettleseren.</p>
+    </section>
+    <section>
+      <h2>Når du sender oss e-post</h2>
+      <p>Vi bruker adressen og innholdet til å svare deg. E-posten ligger hos Gigahost i Norge, og vi sletter den når vi ikke lenger trenger den. Grunnlaget er vår berettigede interesse i å svare på henvendelser.</p>
+    </section>
+    <section>
+      <h2>Rettighetene dine</h2>
+      <p>Du kan be om å få se, rette, slette eller få utlevert opplysningene vi har om deg. Du kan også be oss begrense bruken, eller protestere mot den. Skriv til <a href="mailto:contact@powcheck.no">contact@powcheck.no</a>, så svarer vi innen én måned.</p>
+      <p>Mener du at vi gjør noe feil, kan du klage til <a href="https://www.datatilsynet.no/">Datatilsynet</a>.</p>
+    </section>
+    <section class="om">
+      <h2>Om PowCheck</h2>
+      <p>PowCheck er et gratis snøkart for Alpene og Norge. Det viser snø som er varslet og snø som har kommet, fra flere værmodeller og målinger. Kildene står under hvert kart.</p>
+      <p>Kartet viser snømengde, ikke skredfare. Sjekk alltid snøskredvarselet før du går utenfor preparerte løyper.</p>
+    </section>
+    <p class="dato">Sist endret 28. desember 2026.</p>
+  </div>
+  <div class="t" lang="en">
+    <h1>Privacy</h1>
+    <section>
+      <h2>In short</h2>
+      <ul>
+        <li>You can use the whole map without telling us anything about yourself.</li>
+        <li>We store your email address only if you create a PowCheck alert. It is used only for the alerts.</li>
+        <li>You can delete everything with the link at the bottom of every snow alert.</li>
+        <li>We use no cookies, and we do not sell your data or share it with advertisers.</li>
+      </ul>
+      <p>ANOLA GEO AS (Norwegian org. no. 926 998 579) is responsible for the data. Send questions to <a href="mailto:contact@powcheck.no">contact@powcheck.no</a>.</p>
+    </section>
+    <section>
+      <h2>When you create an alert</h2>
+      <p>We store your email address, the place, the amount of snow, the number of days and the language you chose. We also store when you created and confirmed the alert, and when you last received one. All of it is used only to send you the alerts. The legal basis is your consent, which you give when you confirm the alert.</p>
+      <ul>
+        <li>If you do not confirm, the alert is deleted after two days.</li>
+        <li>All alerts are deleted on 1 June.</li>
+        <li>You can withdraw your consent at any time: click the link in the email and choose “Delete all alerts and my email”.</li>
+      </ul>
+      <p>The emails contain no tracking. We cannot see whether you open them.</p>
+      <p>To prevent abuse, we count how many alerts are created from the same network address (IP) and email. We store a coded fingerprint, not the address itself, and delete it after one day. The legal basis is our legitimate interest in protecting the service.</p>
+      <p>The alerts are stored on web hosting at Gigahost in Norway. Their web server keeps a technical log that includes IP addresses, and they make backups. Data you have deleted can therefore remain in a backup until it is overwritten.</p>
+    </section>
+    <section>
+      <h2>When you visit the site</h2>
+      <p><b>Visitor numbers:</b> We use Cloudflare Web Analytics to see how much the site is used. We see which pages are opened, which site you came from, country, browser and type of device. The measurement uses no cookies and does not follow you over time. We cannot see who you are. The legal basis is our legitimate interest in knowing how the site is used. An ad blocker stops the measurement.</p>
+      <p><b>Hosting:</b> The site is hosted by GitHub, which logs visitors’ IP addresses for security purposes. We have no access to that log. Read <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
+      <p>Cloudflare and GitHub are American companies and may process data outside the EEA.</p>
+      <p><b>In your browser:</b> Your language choice is stored on your device so the site remembers it. The game on the site also stores the player name you enter there. This is not sent to us, and you can delete it in your browser.</p>
+    </section>
+    <section>
+      <h2>When you email us</h2>
+      <p>We use your address and the content to answer you. The email is stored at Gigahost in Norway, and we delete it when we no longer need it. The legal basis is our legitimate interest in answering enquiries.</p>
+    </section>
+    <section>
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct, delete or receive a copy of the data we hold about you. You can also ask us to restrict its use, or object to it. Write to <a href="mailto:contact@powcheck.no">contact@powcheck.no</a> and we will answer within one month.</p>
+      <p>If you think we are doing something wrong, you can complain to the <a href="https://www.datatilsynet.no/en/">Norwegian Data Protection Authority</a>.</p>
+    </section>
+    <section class="om">
+      <h2>About PowCheck</h2>
+      <p>PowCheck is a free snow map for the Alps and Norway. It shows forecast snow and snow that has fallen, from several weather models and measurements. The sources are listed under each map.</p>
+      <p>The map shows snow amounts, not avalanche danger. Always check the avalanche forecast before leaving groomed runs.</p>
+    </section>
+    <p class="dato">Last changed 28 December 2026.</p>
+  </div>
+  </main>
+  <footer class="sitefoot"><span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span></footer>
+</div>
+<script>
+(()=>{ let l='no'; try{ const q=new URLSearchParams(location.search).get('lang'), s=localStorage.getItem('snokart-lang'); l=q==='en'||q==='no'? q : s==='en'? 'en' : 'no'; }catch(e){}
+  const vis=()=>{ const en=l==='en'; document.documentElement.lang=en? 'en' : 'nb'; document.title=en? 'Privacy – PowCheck' : 'Personvern – PowCheck';
+    for(const k of ['no','en']) document.getElementById(k).setAttribute('aria-pressed',String(k===l)); const a=document.querySelectorAll('.sitetabs a'); a[0].textContent=en? 'The Alps' : 'Alpene'; a[1].textContent=en? 'Norway' : 'Norge'; };
+  for(const k of ['no','en']) document.getElementById(k).onclick=()=>{ l=k; try{ localStorage.setItem('snokart-lang',k); }catch(e){} vis(); }; vis(); })();
+</script>
+</body>
+</html>
