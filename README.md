@@ -96,6 +96,12 @@ kjøring som mangler, fylles inn neste gang. Siden henter filen på nytt når de
 - Mangler GeoSphere-modellen for en periode, brukes modellmedianen fra Open-Meteo-kjøringen som startet da perioden begynte
   (`om` i filen), og kilden sier det.
 
+## Webhotellet hos Gigahost (prøves)
+
+`hosting/hent.php` kjøres av cron på webhotellet. Det ser etter ny commit på main, laster den ned og legger ut det som er endret.
+Verktøy, jobber, arkiv og dokumentasjon legges aldri ut. Nye filer som nettsiden trenger, må tillates i `skalUt()`. Innstillingene
+ligger i `config.php` på webhotellet, aldri i repoet.
+
 ## Personvernsiden
 
 `personvern/index.html` (https://powcheck.no/personvern/) forklarer på norsk og engelsk hva som lagres og hvor lenge. Endres det hva

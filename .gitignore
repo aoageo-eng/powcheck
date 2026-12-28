@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 varsel/server/varsel-privat/config.php
 .hemmelig
+hosting/config.php

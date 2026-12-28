@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Flytting til Gigahost, klargjøring:** `hosting/hent.php` legger bare filene nettsiden trenger, ut på webhotellet. Prøves på en skjult
+  testadresse. powcheck.no ligger fortsatt på GitHub Pages.
 - **Personvernside:** Ny side, powcheck.no/personvern, på norsk og engelsk: hva som lagres, hva det brukes til, og hvordan det slettes.
   Lenke nederst på Alpene, Norge og «Meldt mot kom», og i skjemaet for PowCheck-varsel.
 - **Alpene og Norge, stedskortet følger perioden:** Kortet viser nå alltid perioden som er valgt over kartet, både for snø som
