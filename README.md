@@ -57,7 +57,9 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   modelltallene i `data/latest.json` (feltet `modeller` sier når) og starter så Norge-jobben. `runs.json`, `mruns.json`,
   arkivene og `published` i `version.json` står urørt, så etterprøvingen og e-postvarslene gjelder tallene fra kl. 07:30 og
   19:05. Sidene laster tallene på nytt når `fylt` i `version.json` endres. Jobben bruker ikke `om-cache`. Timeplanen er i UTC og
-  gjelder vintertid; GitHub kan starte den forsinket, så den har tre forsøk.
+  gjelder vintertid. GitHub starter den ofte flere timer for sent eller ikke i det hele tatt, så to planlagte oppgaver i Claude
+  («Snøkart – ferskere modeller kl. 11» og «kl. 23») starter den kl. 11:02 og 23:02 norsk tid, november–mars. GitHubs egen
+  timeplan står som reserve: er tallene alt ferske, stopper jobben etter noen sekunder.
 - `norge/index.html` er Norge-kartet: 58 skisentre og toppturområder (to av skisentrene ligger i Sverige) og et rutenett på 25 km over fastlands-Norge.
   Dataene lages av `tools/norge_fetch.py`, som jobben `.github/workflows/norge.yml` kjører rett etter Open-Meteo-jobben (altså ved hver oppdatering).
   Jobben legger resultatet rett i `data/norge/` på main:

@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Ferskere modeller til fast tid:** Jobben `Fyll` startes nå kl. 11:02 og 23:02 av to planlagte oppgaver, fordi GitHub startet den flere
+  timer for sent eller ikke i det hele tatt.
 - **«Meldt mot kom» får data igjen:** Databasen hadde stått stille siden 17. desember. De 22 kjøringene som manglet, er fylt inn, og nye
   kjøringer lagres ved hver oppdatering. Døgn der målestasjonen har hoppet mer enn 120 cm (målefeil), er ikke med i fasiten. (961788b)
 - **Alpene, snø rapportert av skistedene:** OnTheSnow hadde endret formatet på sidene sine, så ingen av de 80 stedene ble lest. Det er
