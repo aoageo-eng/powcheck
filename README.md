@@ -194,8 +194,8 @@ netto økning. Mangler netto endring i en post, men snødybden finnes ved samme 
 Kjøringene fra før databasen fantes (fra 22. november 2026), er fylt inn av `tools/fasit_backfill.py` fra det eldre
 arkivet, git-historikken til `data/` og stasjonenes egen historikk. Postene er merket `etterfylt`, og alle tall som
 fantes i flere kilder, ble sammenlignet uten avvik. Kjøringene 18.–28. desember 2026 ble fylt inn på samme måte 28. desember,
-fordi databasen sto stille disse dagene. Ensemblets spenn (`e10`/`e90`) finnes for 17. desember og for kjøringene etter
-28. desember 2026, ikke for de etterfylte. Må kjøringer fylles inn igjen, bruk `--etter ÅÅÅÅ-MM-DDTHH`, så de eldre postene blir
+fordi databasen sto stille disse dagene. Ensemblets spenn (`e10`/`e90`) finnes for kvelden 17. desember og fra kvelden
+28. desember 2026. Nysnøanslaget mangler for de sveitsiske stasjonene 18.–22. desember, og finnes ikke for Valle d’Aosta og Sydtirol. Må kjøringer fylles inn igjen, bruk `--etter ÅÅÅÅ-MM-DDTHH`, så de eldre postene blir
 stående urørt: SLF gir bare de siste 7 døgnene.
 
 Døgn der snødybden ved stasjonen har endret seg mer enn 120 cm, regnes som målefeil og er ikke med i fasiten (`MAX_CM` i
