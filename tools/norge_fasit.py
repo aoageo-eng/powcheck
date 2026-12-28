@@ -237,7 +237,9 @@ def legg_inn_obs(rec, S):
     for k, (sid, navn, eier, moh, km) in STASJONER.items():
         if k not in rec['pl'] or sid not in S:
             continue
-        o = maaling(S[sid], ps.ts(rec['t0']))
+        o, old = maaling(S[sid], ps.ts(rec['t0'])), rec['obs'].get(k) or {}
+        if o and old.get('sid') == sid and any(o[a] is None and old.get(a) is not None for a in ('d24', 'n24')):
+            continue  # et lagret tall byttes aldri ut med et tomt
         if o:
             rec['obs'][k] = {'sid': sid, 'src': eier, 'st': navn + ('' if eier == 'MET' else f' ({eier})'), 'elev': moh, 'km': km, **o}
 
@@ -336,7 +338,9 @@ def main(argv, now=None):
             with open(fil, encoding='utf-8') as f:
                 rows = [(k.split(':')[0], x[0], x[1], x[2], x[3], x[4]) for k, v in json.load(f)['obs'].items() for x in v]
         elif cid and nye:
-            rows = fra_frost({v[0] for v in STASJONER.values()}, min(ps.ts(r['t0']) for r in nye) - timedelta(hours=26), now, cid)
+            # fra midnatt døgnet før: døgnverdiene har kl. 00 UTC som tidspunkt i Frost, selv om de gjelder kl. 06
+            fra = (min(ps.ts(r['t0']) for r in nye) - timedelta(hours=26)).replace(hour=0)
+            rows = fra_frost({v[0] for v in STASJONER.values()}, fra, now, cid)
         else:
             rows = []
             merknad.append('ingen målinger: FROST_CLIENT_ID er ikke satt')
