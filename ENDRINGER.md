@@ -6,6 +6,10 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **«Meldt mot kom» får data igjen:** Databasen hadde stått stille siden 17. desember. De 22 kjøringene som manglet, er fylt inn, og nye
+  kjøringer lagres ved hver oppdatering. Døgn der målestasjonen har hoppet mer enn 120 cm (målefeil), er ikke med i fasiten.
+- **Alpene, snø rapportert av skistedene:** OnTheSnow hadde endret formatet på sidene sine, så ingen av de 80 stedene ble lest. Det er
+  rettet, og tallene kommer tilbake fra neste oppdatering. Kontrollsummene i morgen- og kveldsoppdateringen er byttet samtidig.
 - **Flytting til Gigahost, klargjøring:** `hosting/hent.php` legger bare filene nettsiden trenger, ut på webhotellet. Prøves på en skjult
   testadresse. powcheck.no ligger fortsatt på GitHub Pages.
 - **Personvernside:** Ny side, powcheck.no/personvern, på norsk og engelsk: hva som lagres, hva det brukes til, og hvordan det slettes.

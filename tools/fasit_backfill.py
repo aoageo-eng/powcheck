@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """PowCheck: fyller databasen for «Meldt mot kom» (data/arkiv/kjoringer/) med kjøringene fra før databasen fantes.
 
-Bruk (fra roten av en full klon av repoet, ikke --depth 1):  python3 tools/fasit_backfill.py [--ingen-nett]
+Bruk (fra roten av en full klon av repoet, ikke --depth 1):  python3 tools/fasit_backfill.py [--ingen-nett] [--etter ÅÅÅÅ-MM-DDTHH]
+Med --etter skrives bare kjøringene etter det tidspunktet. Postene fra før blir stående urørt: SLF gir bare de siste 7 døgnene, så
+nysnøanslaget i eldre poster ville ellers gått tapt.
 
 Kildene, i denne rekkefølgen:
   1. data/arkiv/ÅÅÅÅ-MM.json og data/arkiv/modeller/ÅÅÅÅ-MM.json: varslene (døgn 1–5 og 10) og fasiten (netto endring)
@@ -34,6 +36,7 @@ DAYS = ps.DAYS
 LEADS = (1, 2, 3, 4, 5, 10)
 NOW = datetime.now(UTC).replace(microsecond=0)
 OFFLINE = '--ingen-nett' in sys.argv
+ETTER = sys.argv[sys.argv.index('--etter') + 1] if '--etter' in sys.argv else ''
 HDR = {'User-Agent': 'Mozilla/5.0 (compatible; PowCheck/1.0; backfill of snow verification archive)'}
 
 
@@ -324,6 +327,7 @@ print('nysnøanslag fylt inn:', filled)
 for t0 in sorted(LATEST): ps.save_stations(DATA, LATEST[t0])  # arkiv/stasjoner.json: alle stasjonene som har vært med
 written = kept = 0
 for t0, rec in sorted(recs.items()):
+    if t0[:13] <= ETTER: continue
     path = ps.rec_path(DATA, t0)
     old = ps.load(path)
     if isinstance(old, dict) and not old.get('etterfylt'):
