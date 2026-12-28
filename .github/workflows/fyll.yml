@@ -45,7 +45,9 @@ jobs:
           git config user.name "PowCheck"
           git config user.email "noreply@anolageo.com"
           python3 tools/fyll_modeller.py ../reserve data
-          git add data/latest.json data/version.json
+          python3 tools/ens12.py ../reserve/ensemble.json data || true
+          git add data/latest.json data/version.json data/ens.json
+          git diff --cached --quiet -- data/latest.json && { echo "ingenting nytt"; exit 0; }
           git commit -q -m "Modeller fylt inn $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "ingenting nytt"; exit 0; }
           for i in 1 2 3 4 5; do
             if git pull -q --rebase "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \

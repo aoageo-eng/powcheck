@@ -53,6 +53,9 @@ const Vaer = (() => {
   const period = (h, fut, lang) => lang === 'en' ? `${fut ? 'next' : 'last'} ${h <= 24 ? h + ' hours' : h / 24 + ' days'}`
     : `${fut ? 'neste' : 'siste'} ${h < 24 ? h + ' timer' : h === 24 ? 'døgn' : h / 24 + ' døgn'}`;
 
+  // perioden er lengre enn vinden er hentet for
+  const first = (h, all, fut, lang) => lang === 'en' ? `${fut ? 'first' : 'last'} ${h / 24} of ${all / 24} days` : `${fut ? 'de første' : 'de siste'} ${h / 24} av ${all / 24} døgn`;
+
   const TXT = {
     no: {
       fresh: { // nysnø i perioden, etter vindstyrken fra snøen kommer
@@ -129,7 +132,7 @@ const Vaer = (() => {
       cold: {fut: 'The cold keeps the snow dry.', past: 'The cold has kept the snow dry.'},
       title: 'Wind and temperature', wind: (c, d, v) => `${c ? 'Wind' : 'Light wind'} from the ${d}, up to ${v} m/s`, at: 'at about', on: 'at', to: 'to', most: 'strongest'}};
 
-  const MAXH = 72, FRESH = 3, LOOSE = 5; // notisen dekker høyst 3 døgn; cm som regnes som nysnø, og som løs snø fra før
+  const MAXH = 168, FRESH = 3, LOOSE = 5; // notisen følger perioden som er valgt, høyst 7 døgn (så langt vinden er hentet); cm som regnes som nysnø, og som løs snø fra før
   /* o: {data, key, t0 (ms), h (timer), fut, snow (cm per 12-timersblokk i perioden, eldste først), total (cm, som vist på siden),
          before (cm per 12-timersblokk de to døgnene før perioden, eldste først), rain (false: siden viser regnfaren selv), tour (toppturområde uten heiser), gap (tusenskille), lang} */
   function note(o) {
@@ -153,7 +156,7 @@ const Vaer = (() => {
     // temperaturen mens det snør, og om den endrer seg underveis
     const wsum = sum(cm.map((v, i) => bs[i].tp != null ? v : 0));
     const ts = wsum > 0 ? sum(cm.map((v, i) => bs[i].tp != null ? v * bs[i].tp : 0)) / wsum : sum(since.map(mean)) / since.length;
-    const sn = bs.filter((b, i) => cm[i] >= 1), dt = sn.length > 1 && total >= 5 ? mean(sn.at(-1)) - mean(sn[0]) : 0, r = Math.round(ts);
+    const sn = bs.filter((b, i) => cm[i] >= 1), dt = h <= 72 && sn.length > 1 && total >= 5 ? mean(sn.at(-1)) - mean(sn[0]) : 0, r = Math.round(ts);
     const still = fresh && c > 0 && k === 0; // det blåser, men snøen er for fuktig til å flytte seg
 
     // vinden
@@ -175,7 +178,7 @@ const Vaer = (() => {
 
     const lo = Math.round(Math.min(...bs.map(b => b.lo))), hi = Math.round(Math.max(...bs.map(b => b.hi))), rest = bs.filter(b => b !== all);
     const peak = rest.length && cAll > 0 && all.w >= sum(rest.map(b => b.w)) / rest.length + 2; // nevn når det blåser mest bare når det skiller seg ut
-    return {title: `${T.title} · ${period(h, o.fut, lang)}`, head: T.wind(cAll, from(all.d, lang), Math.round(all.w)),
+    return {title: `${T.title} · ${h < o.h ? first(h, o.h, o.fut, lang) : period(h, o.fut, lang)}`, head: T.wind(cAll, from(all.d, lang), Math.round(all.w)),
       sub: `${T.at} ${metres(P.zw, lang, o.gap)}${peak ? `, ${T.most} ${when(all.s, lang)}` : ''}`,
       temp: `${lo === hi ? deg(lo) : `${deg(lo)} ${T.to} ${deg(hi)}`} °C ${T.on} ${metres(P.zt, lang, o.gap)}`, text: out.join(' '), d: all.d, c: cAll, v: all.w};
   }
@@ -198,6 +201,6 @@ const Vaer = (() => {
     const b = el('div', 'wx'), t = el('div', 'wxt'), f = el('div', 'wxf'); f.append(el('b', null, n.head), ` ${n.sub} · ${n.temp}`);
     t.append(el('div', 'wxh', n.title), f, el('p', null, n.text)); b.append(icon(n.d, n.c), t); return b; }
 
-  return {ok, blocks, wind, note, box, arrow, arrowBoxes, icon, from, when, cls, metres};
+  return {MAXH, ok, blocks, wind, note, box, arrow, arrowBoxes, icon, from, when, cls, metres};
 })();
 if (typeof module !== 'undefined') module.exports = Vaer;

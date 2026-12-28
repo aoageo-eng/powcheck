@@ -17,6 +17,10 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   velges. Kartet tegnes på nytt når bredden endres, ikke når bare høyden gjør det (adresselinjen på mobil).
 - `assets/farger.js` er fargeskalaen for snømengde på begge kartene: ti faste trinn fra 1 til 100+ cm, og båndet med tall under
   kartet. Samme farge betyr samme antall cm uansett periode og kilde. Endres filen, må `?v=` økes på begge sidene.
+- `assets/soyler.js` er søylene i stedskortet på begge sidene. Kortet følger alltid perioden som er valgt over kartet, forover og
+  bakover. Søylene kommer fra samme kilde som tallet i kortet, og summen av dem er tallet på kartet. For modellmedianen og
+  ECMWF-ensemblet er hver søyle økningen i medianen av samlet snø (summen av medianene per 12 timer er et annet tall).
+  Oppgir kilden bare en sum for et lengre tidsrom, er søylen like bred som tidsrommet. Avspillingen bruker de samme tallene.
 - `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Rett etter at
   skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit.
   (Appen «Snøkart Alpene» på claude.ai var forløperen til PowCheck og oppdateres ikke lenger.)
@@ -25,6 +29,9 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   - `mruns.json` – de siste 10 modellkjøringene
   - `version.json` – tidspunkt for siste publisering; siden henter de store filene bare når denne endres
   - `vaer.json` – vind og temperatur i fjellhøyde for stedene i Alpene (se «Vind og temperatur» under)
+  - `historikk.json` – målt nysnø per 12 timer ved målestasjonene de siste 15 døgnene (se «Snøhistorikken» under)
+  - `ens.json` – medianen i ECMWF-ensemblet etter hver 12. time i 14 døgn. Lages av `tools/ens12.py` i Norge-jobben (fra `om-cache`)
+    og i `Fyll`. Siden bruker et sted bare når tallene stemmer med `eps` i `latest.json`, ellers vises bredere søyler
   - `debug.json` – status for hver kilde i siste kjøring, også når oppdateringen feiler (til feilsøking)
   - `arkiv/kjoringer/ÅÅÅÅ-MM/ÅÅÅÅ-MM-DDTHH.json` – **databasen bak «Meldt mot kom»**: én post per kjøring
     (`arkiv.json` fra skriptet), lagret for alltid. Se «Databasen» under.
@@ -66,12 +73,28 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   brede skjermer (fra 900 px). Det viser varselet, bunn og topp, hvor høyt det kan regne, vind og temperatur og snøen per
   12 timer. Bunn og topp (`HTS` i siden) er hentet fra skiresort.com 23. desember 2026.
   Grunnkartet (Natural Earth, UTM sone 33) og høydekurvene (Copernicus DEM via Open-Meteo) er lagt inn i siden.
+  Ensemblets median etter hver 12. time ligger i `eps.c` for hvert sted.
   «Har kommet» er modellert, ikke målt. Målt snødybde ligger under «Målt». Målinger fra NVE (seNorge, Varsom) er ikke med.
 - Domenet powcheck.no står i `CNAME`. Ikke slett filen: uten den mister siden domenet.
   DNS-postene ligger hos Gigahost.
 - Skriftene ligger i `assets/fonts`, så siden henter ingenting fra andre nettsteder.
 
 Endrer du `tools/publish_snow.py`, må kontrollsummen i de planlagte oppdateringene endres også.
+
+## Snøhistorikken (det som har kommet i Alpene)
+
+Jobben `Historikk` (`.github/workflows/historikk.yml` og `tools/historikk.py`) starter når en fast oppdatering legger inn nye målinger, og
+skriver `data/historikk.json`. Den henter ingenting utenfra: tallene er fra `latest.json`, `mruns.json` og git-historikken, så en
+kjøring som mangler, fylles inn neste gang. Siden henter filen på nytt når den er eldre enn `latest.json`.
+
+- Målt nysnø er summen av økningene i snødybden, 12 timer for 12 timer. Før 28. desember 2026 viste siden netto endring over hele
+  perioden, som ofte er 0 etter noen døgn fordi snøen setter seg. Reglene for støy og målefeil står øverst i skriptet.
+- Kontrollert mot nysnøanslaget time for time i databasen (6.–17. desember 2026): 633 døgn ved GeoSphere-stasjonene ga 790 cm
+  mot 862, og 99 % av døgnene lå innen 2 cm. 104 døgn ved SLF-stasjonene, nesten uten snø, ga 63 cm mot 101 (85 % innen 2 cm). Tallet er altså heller for lavt enn for
+  høyt.
+- Minst tre firedeler av perioden må ha målinger. Mangler noe, står det i kortet hvor mye som er dekket.
+- Mangler GeoSphere-modellen for en periode, brukes modellmedianen fra Open-Meteo-kjøringen som startet da perioden begynte
+  (`om` i filen), og kilden sier det.
 
 ## PowCheck-varsel (e-post om nysnø)
 

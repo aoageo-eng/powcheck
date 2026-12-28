@@ -59,8 +59,11 @@ jobs:
           cd repo
           git config user.name "PowCheck"  # settes i klonen, for rebase lager committen på nytt og trenger dem også
           git config user.email "noreply@anolageo.com"
-          python3 tools/vaer_fetch.py data
-          git add data/norge/vaer.json data/vaer.json
+          # ensemblets median per 12 timer for Alpene, fra det Open-Meteo-jobben nettopp la i om-cache (se tools/ens12.py)
+          curl -sf --max-time 60 -o ../ensemble.json "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/om-cache/ensemble.json?t=$(date +%s)" \
+            && python3 tools/ens12.py ../ensemble.json data || true
+          python3 tools/vaer_fetch.py data || true
+          git add data/norge/vaer.json data/vaer.json data/ens.json
           git commit -q -m "Vind og temperatur $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3 4 5; do
             if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \

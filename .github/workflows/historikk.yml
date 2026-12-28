@@ -1,0 +1,40 @@
+name: Historikk
+# Lager snøhistorikken for Alpene (data/historikk.json: målt nysnø per 12 timer ved målestasjonene) med tools/historikk.py.
+# Starter når morgen- og kveldsoppdateringen legger inn nye målinger (runs.json endres bare av dem). Timeplanen er en reserve
+# som fanger opp en kjøring som ble hoppet over; er alt på plass, gjør den ingenting. Henter ingenting utenfra.
+on:
+  push:
+    branches: [main]
+    paths: ['data/runs.json', 'tools/historikk.py', '.github/workflows/historikk.yml']
+  schedule:
+    - cron: '50 6,18 * 11,12,1,2,3 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: historikk
+  cancel-in-progress: false
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Hent repoet med de siste dagenes utgaver
+        run: git clone -q --depth 80 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+      - name: Bygg historikken og legg den på main
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          git config user.name "PowCheck"
+          git config user.email "noreply@anolageo.com"
+          python3 tools/historikk.py data
+          git add data/historikk.json
+          git commit -q -m "Snøhistorikk $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "ingenting nytt"; exit 0; }
+          for i in 1 2 3 4 5; do
+            if git pull -q --rebase "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main \
+               && git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 15))
+          done
+          exit 1

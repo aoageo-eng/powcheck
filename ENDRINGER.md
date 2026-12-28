@@ -4,6 +4,17 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 28. desember 2026
+
+- **Alpene og Norge, stedskortet følger perioden:** Kortet viser nå alltid perioden som er valgt over kartet, både for snø som
+  kommer og snø som har kommet. Søylene er fra samme kilde som tallet og summeres til det. Før viste de alltid modellmedianen
+  for 7 døgn, og vinden høyst 3. Vind og temperatur følger perioden i inntil 7 døgn. Detaljene under viser det samme valget, med den
+  valgte perioden uthevet, og «Se snøen komme» spiller av den samme perioden og ender på tallene på kartet.
+- **Alpene, målt nysnø:** «Har kommet» viser nå summen av økningene i snødybden i stedet for netto endring, som ofte ble 0 over
+  flere døgn fordi snøen setter seg. Målt snø for 48 timer, 72 timer og 7 døgn finnes nå for 47–48 steder, mot 14 før, og målestasjonene er
+  med på kartet også for disse periodene. Åpenbare målefeil tas ut.
+- **Alpene, modellert snø som har kommet:** Svikter GeoSphere, brukes Open-Meteo-medianen for de timene som mangler.
+
 ## 27. desember 2026
 
 - **Ny fargeskala for snø:** Ti tydelige trinn fra 1 til 100+ cm, med tallene i et bånd rett under kartet, på Alpene og Norge.

@@ -278,6 +278,9 @@ def fetch_ensemble(pts, t0, res):
                     e['p90'].append(pctl(xs, .9) if ok else None)
                     e['pr10'].append(round(100 * sum(x >= 10 for x in xs) / len(xs)) if ok else None)
                     e['pr20'].append(round(100 * sum(x >= 20 for x in xs) / len(xs)) if ok else None)
+                # c: medianen av samlet snø etter hver 12. time, så stedskortet kan vise når snøen kommer
+                tot = [[s[0] for s in (sums(b, [12 * (j + 1)]) for b in mem) if s[0] is not None] for j in range(FB)]
+                e['c'] = [pctl(xs, .5) if xs and len(xs) >= 0.8 * len(mem) else None for xs in tot]
                 if e['p50'][0] is not None:
                     out[p[0]] = e
         except Exception as e:
