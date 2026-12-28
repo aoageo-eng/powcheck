@@ -430,7 +430,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
       <svg viewBox="0 0 1000 610" id="marks" role="img" aria-label="Snøkart"></svg>
       <div class="astamp" id="a-stamp" aria-live="off" hidden></div>
       <div class="t3" id="t3"><div class="t3labs" id="t3labs"></div><div class="t3hint" id="t3hint" aria-hidden="true"></div><div class="t3z"><button id="t3in" type="button" aria-label="Zoom inn" title="Zoom inn">+</button><button id="t3out" type="button" aria-label="Zoom ut" title="Zoom ut">−</button><button class="t3home" id="t3home" type="button" aria-label="Tilbake til utgangspunktet" title="Tilbake til utgangspunktet"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 9.2A5 5 0 1 0 4.6 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.2v3.4H6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-      <div class="v3d" id="v3d" role="group" aria-label="Visning"><button type="button" data-v="2d" aria-pressed="false">2D</button><button type="button" data-v="3d" aria-pressed="true">3D</button></div>
+      <div class="v3d" id="v3d" role="group" aria-label="Visning"><button type="button" data-v="2d" aria-pressed="true">2D</button><button type="button" data-v="3d" aria-pressed="false">3D</button></div>
       <div class="zoomctl"><button id="z-in" aria-label="Zoom inn" title="Zoom inn">+</button><button id="z-out" aria-label="Zoom ut" title="Zoom ut" disabled>−</button><button id="z-reset" aria-label="Hele kartet" title="Hele kartet" hidden>⤢</button></div>
       <div class="empty" id="empty" hidden><div><b>Venter på første oppdatering</b>Kartet fylles kl. 19:05 og 07:30 hver dag.</div></div>
     </div>
@@ -591,7 +591,7 @@ function labInit(){
   addEventListener('resize',()=>{ if(LAB.anim&&!T3.on) labFrames(); }); // nye bilder bare hvis kartet har fått ny bredde
   $('v3d').onclick=e=>{ const b=e.target.closest('button[data-v]'); if(b) t3Set(b.dataset.v==='3d'); };
   $('t3home').onclick=()=>t3Reset(); $('t3in').onclick=()=>t3Zoom(.6); $('t3out').onclick=()=>t3Zoom(1.65);
-  let want3=true; try{ want3=localStorage.getItem('snokart-lab-3d')!=='0'; }catch(e){}
+  let want3=false; try{ want3=localStorage.getItem('snokart-lab-3d')==='1'; }catch(e){} // 2D er standard; 3D bare for dem som har valgt det selv
   pressGroup('v3d','v',want3?'3d':'2d'); if(want3) setTimeout(()=>t3Set(true,true),0);
 
 }

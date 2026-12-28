@@ -13,8 +13,8 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   Snøfargene (varmekartet) regnes ut i en egen tråd i nettleseren (Web Worker) med de samme funksjonene og det samme
   resultatet som før, så siden ikke fryser mens flaten regnes. 3D-kartet (three.js i `assets/three/`) tegnes bare
   når kameraet beveger seg eller avspillingen går, én gang per skjermbilde, og senker oppløsningen selv når bildene kommer
-  for sjelden. Når det står stille, tegnes ett skarpt bilde og så ingenting. Snøfargene legges oppå terrenget av grafikkortet. Uten grafikkort (bare programvaretegning) starter siden med det flate kartet, men 3D kan
-  velges. Kartet tegnes på nytt når bredden endres, ikke når bare høyden gjør det (adresselinjen på mobil).
+  for sjelden. Når det står stille, tegnes ett skarpt bilde og så ingenting. Snøfargene legges oppå terrenget av grafikkortet. Siden starter med det flate kartet, og 3D hentes først når man
+  velger det. Nettleseren husker valget. Uten grafikkort (bare programvaretegning) starter siden flatt også for dem som har valgt 3D. Kartet tegnes på nytt når bredden endres, ikke når bare høyden gjør det (adresselinjen på mobil).
 - `assets/farger.js` er fargeskalaen for snømengde på begge kartene: ti faste trinn fra 1 til 100+ cm, og båndet med tall under
   kartet. Samme farge betyr samme antall cm uansett periode og kilde. Endres filen, må `?v=` økes på begge sidene.
 - `assets/soyler.js` er søylene i stedskortet på begge sidene. Kortet følger alltid perioden som er valgt over kartet, forover og
