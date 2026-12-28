@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PowCheck – snøkartet uten betalingsmur</title>
+<meta name="description" content="Snøkart for Alpene og Norge med 11 værmodeller, 3D-kart og snøvarsel på e-post. Gratis for alle, uten betalingsmur og uten brukerkonto.">
+<meta property="og:title" content="PowCheck – snøkartet uten betalingsmur">
+<meta property="og:description" content="Snøkart for Alpene og Norge med 11 værmodeller, 3D-kart og snøvarsel på e-post. Gratis for alle, uten betalingsmur og uten brukerkonto.">
+<meta property="og:url" content="https://powcheck.no/om/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://powcheck.no/om/kart-3d-no.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3f5f9">
+<link rel="canonical" href="https://powcheck.no/om/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--fd:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--fb:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--ink:#17202c;--txt:#3c4858;--quiet:#56637a;--line:#d3dbe6;--accent:#1f5fa8}
+body{margin:0;background:#f3f5f9;color:var(--ink);font:17px/1.6 var(--fb)}
+html[lang="nb"] [lang="en"].t,html[lang="en"] [lang="nb"].t{display:none}
+a{color:var(--accent)}a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid #269eee;outline-offset:3px}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}
+h1{font-size:clamp(54px,9vw,104px);font-weight:700;line-height:.95;letter-spacing:-.01em}
+h2{font-size:clamp(40px,5vw,52px);font-weight:600;line-height:1.04}
+img{display:block;width:100%;height:auto}
+.w{max-width:1160px;margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.topp{padding-top:20px;padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 28px}
+.merke{font:700 32px/44px var(--fd);color:var(--ink);text-decoration:none}
+.topp nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;font-size:16px;font-weight:500}
+.topp nav a{line-height:44px;text-decoration:none}
+.seg{display:inline-flex;background:#e6ebf2;border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:9px;font:600 13px var(--fb);letter-spacing:.04em;min-width:44px;min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.to{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px}
+.st{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+.txt,.stor{color:var(--txt)}.stor{font-size:20px;line-height:1.55}
+.sma{font-size:14px;line-height:1.55;color:var(--quiet)}
+.knapp{display:inline-block;background:var(--accent);color:#fff;font-size:18px;font-weight:600;line-height:24px;padding:16px 28px;border-radius:12px;text-decoration:none}
+.knapp:hover{background:var(--ink);color:#fff}
+.lenke{font-size:18px;font-weight:600;line-height:44px}
+.hero{padding-top:44px;padding-bottom:88px;display:grid;gap:48px}
+figure{margin:0;display:grid;gap:12px}figure img{border-radius:16px;border:1px solid var(--line)}
+.fri{background:var(--ink);color:#fff}.fri .txt{color:#c9d3e0;max-width:500px}
+.null{font:700 clamp(120px,20vw,232px)/.82 var(--fd);color:#68cbf6}
+.fri ul{margin:0;padding:0;list-style:none;border-bottom:1px solid #3a4759}
+.fri li{padding:16px 0;border-top:1px solid #3a4759;color:#c9d3e0}.fri li b{display:block;font-size:19px;font-weight:600;color:#fff}
+.luft{padding-top:92px;padding-bottom:92px}.midt{align-items:center}.bunn{align-items:end}
+.kort{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;gap:20px}
+.kort h3{font-size:26px;font-weight:600;line-height:1.15}
+.kh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.gr{display:flex;gap:6px}.gr button{min-height:44px;padding:0 13px;border:0;border-radius:10px;font:600 15px var(--fb);cursor:pointer;background:#e6ebf2;color:var(--ink)}
+.gr button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.enig{font-size:18px}.rader{display:grid;gap:10px}
+.rad{display:grid;grid-template-columns:112px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:15px;line-height:20px}
+.rad i{display:block;height:16px;border-radius:4px;background:#edf1f6;overflow:hidden}.rad i u{display:block;height:16px;border-radius:4px;background:#a9b6c6}
+.rad.ja i u{background:var(--accent)}.rad b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.hvit{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.hvit .w{display:grid;gap:48px}
+.norge{border-radius:16px}.sk{border-radius:14px;border:1px solid var(--line)}
+.tall{font:700 clamp(80px,12vw,136px)/.9 var(--fd);color:var(--accent)}
+.blaa{background:#dcebf8}.blaa .txt{color:#33445a}
+.sitat{font:500 clamp(34px,5vw,48px)/1.25 var(--fd)}.sitat b{font-weight:700;color:var(--accent);white-space:nowrap}
+.slutt h2{font-size:clamp(48px,7vw,80px);font-weight:700;line-height:.98}
+footer{border-top:1px solid var(--line)}footer .w{padding-top:32px;padding-bottom:48px;display:grid;gap:12px}footer p{max-width:860px}
+@media(max-width:560px){.topp{position:relative}.topp .seg{position:absolute;top:20px;right:24px}}
+@media(max-width:860px){.to{grid-template-columns:minmax(0,1fr)}.luft{padding-top:64px;padding-bottom:64px}.hero{padding-top:28px;padding-bottom:64px;gap:36px}.kort{padding:22px 18px}}
+</style>
+</head>
+<body>
+<div class="t" lang="nb">
+<header class="w topp">
+<a class="merke" href="../">PowCheck</a>
+<nav aria-label="Hovedmeny"><a href="../">Alpene</a><a href="../norge/">Norge</a><a href="../meldt-mot-kom/">Meldt mot kom</a>
+<span class="seg" role="group" aria-label="Språk / Language"><button type="button" data-l="no">NO</button><button type="button" data-l="en">EN</button></span></nav>
+</header>
+<main>
+<section class="w hero">
+<div class="to bunn"><h1>Finn snøen før du drar</h1>
+<div class="st"><p class="stor">PowCheck samler 11 værmodeller i ett snøkart for Alpene og ett for Norge. Alt er åpent for alle, uten betalingsmur og uten brukerkonto.</p><a class="knapp" href="../">Åpne snøkartet</a></div></div>
+<figure><img src="kart-3d-no.jpg" width="1720" height="1080" loading="lazy" alt="Snøkartet over Alpene i 3D. Fargene viser varslet snøfall de neste sju døgnene, med mest rundt Les Contamines, 62 cm."><figcaption class="sma">Varslet snøfall de neste sju døgnene, slik 3D-kartet viste det 28. desember 2026.</figcaption></figure>
+</section>
+<section class="fri"><div class="w luft to">
+<div class="st"><p class="null">0 kr</p><h2>Ingen betalingsmur. Ingen låste døgn.</h2><p class="txt">Hos enkelte andre snøtjenester er snøvarsler og sammenligning av modeller noe du betaler ekstra for. Her får alle det samme, fra første besøk. Vi bruker heller ingen informasjonskapsler.</p></div>
+<ul>
+<li><b>Alle modellene</b>Velg én, noen eller alle 11, og se hvor mye de spriker.</li>
+<li><b>Hele perioden</b>Fra de neste 12 timene til 14 døgn frem.</li>
+<li><b>Snøen som har kommet</b>Målt nysnø i Alpene, fra de siste 12 timene til de siste 7 døgnene.</li>
+<li><b>Kartet i 3D</b>Snu Alpene rundt og spill av snøfallet i perioden du har valgt.</li>
+<li><b>Snøvarsel på e-post</b>Du bestemmer stedet, mengden og antall døgn.</li>
+<li><b>Tallene bak</b>Last ned sammenligningen av varsel og måling som CSV.</li>
+</ul>
+</div></section>
+<section class="w luft to midt">
+<div class="st"><h2>Ett tall skjuler tvilen. Vi viser den.</h2><p class="txt">En vanlig værtjeneste gir deg ett tall. For Chamonix meldte modellene alt fra 14 til 34 cm for de samme tre døgnene.</p><p class="txt">I PowCheck velger du hvor mye snø som skal til, og ser hvor mange av modellene som er enige. Da er det lettere å avgjøre om du skal bestille nå eller vente et døgn.</p></div>
+<div class="kort enighet"><div class="kh"><h3>Chamonix, neste 3 døgn</h3><div class="gr" role="group" aria-label="Minste snømengde"></div></div>
+<p class="enig" aria-live="polite"></p><div class="rader"></div><p class="sma">Tall fra PowCheck 28. desember 2026 om kvelden, for 2440 moh. Bare modellene som dekker alle tre døgnene er med.</p></div>
+</section>
+<section class="hvit"><div class="w luft">
+<div class="to bunn"><h2>Centimeter er bare halve svaret</h2><p class="txt">Trykk på et sted og se om snøen blir verdt turen: hvor snøgrensen ligger, hva vinden gjør med nysnøen, og hvor tung snøen blir. Kortet følger perioden du har valgt over kartet.</p></div>
+<div class="to midt"><img class="norge" src="norge-no.jpg" width="1012" height="1262" loading="lazy" alt="Snøkartet for Norge med varslet snøfall de neste tre døgnene, blant annet 36 cm i Sauda, Sirdal og Eikedalen.">
+<div class="st"><img class="sk" src="stedskort-no.png" width="675" height="690" loading="lazy" alt="Stedskortet for Strandafjellet: 13 cm snø på tre døgn, snø helt ned til bunnen og vind fra sørvest opptil 13 m/s."><p class="txt">Norgeskartet dekker 58 skisentre og toppturområder, fra Sirdal til Seiland, med varselet fra Meteorologisk institutt i bunnen. Alpekartet dekker 106 skisteder i seks land.</p><a class="lenke" href="../norge/">Se snøkartet for Norge</a></div></div>
+</div></section>
+<section class="w luft to">
+<div class="st"><h2>Vi sjekker om varselet traff</h2><p class="txt">På siden «Meldt mot kom» legger vi varselet ved siden av snøen som faktisk ble målt. Du ser hvilken modell som har truffet best, også når vi bommet.</p><a class="lenke" href="../meldt-mot-kom/">Se treffene og bommene</a></div>
+<div class="st"><p class="tall"><span data-treff>93</span> av <span data-snodogn>134</span></p><p class="stor" style="color:inherit">snødøgn ble fanget opp døgnet før, med <span data-falsk>24</span> falske alarmer.</p><p class="sma">Medianen av modellene mot målt økning i snødybde på skisteder i Alpene med målestasjon, 23. november 2026 til <span data-siste>28. desember 2026</span>, for døgn som slutter kl. 07. Tallene oppdateres av seg selv. Et snødøgn har minst 5 cm målt. En falsk alarm er minst 5 cm meldt og under 2 cm målt.</p></div>
+</section>
+<section class="blaa"><div class="w luft to midt">
+<div class="st"><h2>Slipp å sjekke. Få beskjed.</h2><p class="txt">Trykk «Varsle meg» ved et sted og velg hvor mye nysnø som skal til. Du får en e&#8209;post når det er meldt. Ingen konto, ingen app, og ingen sporing i e&#8209;postene.</p></div><p class="sitat">Si fra når det er meldt <b>30 cm</b> i <b>Lofoten</b> innen <b>3 døgn</b>.</p>
+</div></section>
+<section class="w luft st slutt"><h2>Hvor snør det neste gang?</h2><p class="stor" style="max-width:580px">Kartene får nye tall morgen og kveld fra november til mars, med ferskere modellkjøringer rundt kl. 11 og 23.</p><a class="knapp" href="../">Åpne snøkartet</a></section>
+</main>
+<footer><div class="w sma"><p>Varsler er usikre, og snømengden sier lite om skredfaren. Sjekk alltid snøskredvarselet før turen.</p><p>Værdata fra <a href="https://open-meteo.com/">Open-Meteo.com</a> og Meteorologisk institutt (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Målinger fra SLF, GeoSphere Austria, Provincia di Bolzano og Regione Valle d’Aosta. Alle kildene står under kartene.</p><p><a href="../personvern/?lang=no">Personvern</a></p></div></footer>
+</div>
+<div class="t" lang="en">
+<header class="w topp">
+<a class="merke" href="../">PowCheck</a>
+<nav aria-label="Main menu"><a href="../">The Alps</a><a href="../norge/">Norway</a><a href="../meldt-mot-kom/">Forecast vs. observed</a>
+<span class="seg" role="group" aria-label="Språk / Language"><button type="button" data-l="no">NO</button><button type="button" data-l="en">EN</button></span></nav>
+</header>
+<main>
+<section class="w hero">
+<div class="to bunn"><h1>Find the snow before you go</h1>
+<div class="st"><p class="stor">PowCheck brings 11 weather models together in one snow map for the Alps and one for Norway. Everything is open to everyone, with no paywall and no account.</p><a class="knapp" href="../">Open the snow map</a></div></div>
+<figure><img src="kart-3d-en.jpg" width="1720" height="1080" loading="lazy" alt="The snow map of the Alps in 3D. Colours show forecast snowfall for the next seven days, with the most around Les Contamines, 62 cm."><figcaption class="sma">Forecast snowfall for the next seven days, as the 3D map showed it on 28 December 2026.</figcaption></figure>
+</section>
+<section class="fri"><div class="w luft to">
+<div class="st"><p class="null">Free</p><h2>No paywall. No locked days.</h2><p class="txt">Some other snow services charge extra for snow alerts and model comparison. Here everyone gets the same, from the first visit. We use no cookies either.</p></div>
+<ul>
+<li><b>Every model</b>Pick one, a few or all 11, and see how far apart they are.</li>
+<li><b>The full period</b>From the next 12 hours to 14 days ahead.</li>
+<li><b>The snow that has fallen</b>Measured new snow in the Alps, from the last 12 hours to the last 7 days.</li>
+<li><b>The map in 3D</b>Turn the Alps around and play the snowfall for the period you picked.</li>
+<li><b>Snow alerts by email</b>You choose the place, the amount and the number of days.</li>
+<li><b>The numbers behind it</b>Download the comparison of forecast and measurement as CSV.</li>
+</ul>
+</div></section>
+<section class="w luft to midt">
+<div class="st"><h2>One number hides the doubt. We show it.</h2><p class="txt">An ordinary weather service gives you one number. For Chamonix, the models forecast anything from 14 to 34 cm for the same three days.</p><p class="txt">In PowCheck you choose how much snow it takes, and see how many of the models agree. That makes it easier to decide whether to book now or wait a day.</p></div>
+<div class="kort enighet"><div class="kh"><h3>Chamonix, next 3 days</h3><div class="gr" role="group" aria-label="Minimum snowfall"></div></div>
+<p class="enig" aria-live="polite"></p><div class="rader"></div><p class="sma">Figures from PowCheck on the evening of 28 December 2026, for 2,440 m. Only the models that cover all three days are included.</p></div>
+</section>
+<section class="hvit"><div class="w luft">
+<div class="to bunn"><h2>Centimetres are only half the answer</h2><p class="txt">Click a place and see whether the snow will be worth the trip: where the snow line is, what the wind does to the new snow, and how heavy it will be. The card follows the period you picked above the map.</p></div>
+<div class="to midt"><img class="norge" src="norge-en.jpg" width="1012" height="1262" loading="lazy" alt="The snow map of Norway with forecast snowfall for the next three days, including 36 cm in Sauda, Sirdal and Eikedalen.">
+<div class="st"><img class="sk" src="stedskort-en.png" width="675" height="720" loading="lazy" alt="The place card for Strandafjellet: 13 cm of snow in three days, snow down to the base and wind from the southwest up to 13 m/s."><p class="txt">The Norway map covers 58 ski resorts and touring areas, from Sirdal to Seiland, built on the forecast from MET Norway. The Alps map covers 106 resorts in six countries.</p><a class="lenke" href="../norge/">See the snow map of Norway</a></div></div>
+</div></section>
+<section class="w luft to">
+<div class="st"><h2>We check whether the forecast was right</h2><p class="txt">The page “Forecast vs. observed” puts the forecast next to the snow that was actually measured. You see which model has done best, including when we missed.</p><a class="lenke" href="../meldt-mot-kom/">See the hits and misses</a></div>
+<div class="st"><p class="tall"><span data-treff>93</span> of <span data-snodogn>134</span></p><p class="stor" style="color:inherit">snow days were caught the day before, with <span data-falsk>24</span> false alarms.</p><p class="sma">The median of the models against the measured increase in snow depth at Alpine resorts with a station, 23 November 2026 to <span data-siste>28 December 2026</span>, for days ending at 07:00. The figures update automatically. A snow day has at least 5 cm measured. A false alarm is at least 5 cm forecast and less than 2 cm measured.</p></div>
+</section>
+<section class="blaa"><div class="w luft to midt">
+<div class="st"><h2>Stop checking. Get told.</h2><p class="txt">Click “Alert me” next to a place and choose how much new snow it takes. You get an email when it is in the forecast. No account, no app, and no tracking in the emails.</p></div><p class="sitat">Tell me when <b>30 cm</b> is forecast in <b>Lofoten</b> within <b>3 days</b>.</p>
+</div></section>
+<section class="w luft st slutt"><h2>Where will it snow next?</h2><p class="stor" style="max-width:580px">The maps get new figures every morning and evening from November to March, with fresher model runs around 11:00 and 23:00 Oslo time.</p><a class="knapp" href="../">Open the snow map</a></section>
+</main>
+<footer><div class="w sma"><p>Forecasts are uncertain, and snowfall says little about avalanche danger. Always check the avalanche forecast before you go.</p><p>Weather data from <a href="https://open-meteo.com/">Open-Meteo.com</a> and MET Norway (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Measurements from SLF, GeoSphere Austria, Provincia di Bolzano and Regione Valle d’Aosta. All sources are listed under the maps.</p><p><a href="../personvern/?lang=en">Privacy</a></p></div></footer>
+</div>
+<script>
+(()=>{ const LAG='snokart-lang'; let l='no'; try{ const q=new URLSearchParams(location.search).get('lang'), s=localStorage.getItem(LAG); l=q==='en'||q==='no'? q : s==='en'? 'en' : 'no'; }catch(e){}
+  const TITTEL={no:'PowCheck – snøkartet uten betalingsmur',en:'PowCheck – the snow map without a paywall'};
+  const vis=()=>{ document.documentElement.lang=l==='en'? 'en' : 'nb'; document.title=TITTEL[l]; document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l))); };
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ l=b.dataset.l; try{ localStorage.setItem(LAG,l); }catch(e){} vis(); document.querySelector(`.t[lang="${l==='en'?'en':'nb'}"] [data-l="${l}"]`).focus(); }); vis();
+  // Eksempelet «Enige om»: varslet snø i Chamonix, 3 døgn, kveldsoppdateringen 28. desember 2026
+  const TALL=[['ICON-CH2',34],['ARPEGE',28],['UK Met Office',25],['ECMWF IFS',23],['ICON-EU',23],['GFS',18],['ICON',18],['GDPS',18],['ECMWF AIFS',14]];
+  document.querySelectorAll('.enighet').forEach(k=>{ const en=k.closest('.t').lang==='en', gr=k.querySelector('.gr'), rader=k.querySelector('.rader');
+    rader.innerHTML=TALL.map(([n,v])=>`<div class="rad"><span>${n}</span><i aria-hidden="true"><u style="width:${v/40*100}%"></u></i><b>${v} cm</b></div>`).join('');
+    const sett=g=>{ [...gr.children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.g===g))); [...rader.children].forEach((r,i)=>r.classList.toggle('ja',TALL[i][1]>=g));
+      const n=TALL.filter(t=>t[1]>=g).length; k.querySelector('.enig').innerHTML=en? `<b>${n} of 9 models</b> forecast at least ${g} cm` : `<b>${n} av 9 modeller</b> melder minst ${g} cm`; };
+    gr.innerHTML=[10,20,30].map(g=>`<button type="button" data-g="${g}">≥ ${g} cm</button>`).join(''); gr.onclick=e=>{ const b=e.target.closest('button'); if(b) sett(+b.dataset.g); }; sett(20); });
+  // «Vi sjekker om varselet traff»: modellmedianen 1 døgn før, alle steder, hele perioden, døgn til kl. 07. Uten svar står tallene fra 28. desember 2026
+  fetch('../data/fasit/statistikk.json').then(r=>r.ok? r.json() : Promise.reject()).then(s=>{ const r=s.s.d24['07'].alle.alt.m[0], f=s.felt, v=k=>r[f.indexOf(k)], t=new Date(s.last);
+    const T={treff:v('treff'),snodogn:v('snodogn'),falsk:v('falskAlarm')}; if(!Object.values(T).every(Number.isInteger)||isNaN(t)) return;
+    for(const k in T) document.querySelectorAll(`[data-${k}]`).forEach(e=>e.textContent=T[k]);
+    document.querySelectorAll('[data-siste]').forEach(e=>e.textContent=t.toLocaleDateString(e.closest('.t').lang==='en'? 'en-GB' : 'nb-NO',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Oslo'})); }).catch(()=>{});
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3fef1b72e6a545a8958e0e3c4b705226"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

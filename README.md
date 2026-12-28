@@ -102,6 +102,13 @@ kjøring som mangler, fylles inn neste gang. Siden henter filen på nytt når de
 Verktøy, jobber, arkiv og dokumentasjon legges aldri ut. Nye filer som nettsiden trenger, må tillates i `skalUt()`. Innstillingene
 ligger i `config.php` på webhotellet, aldri i repoet.
 
+## Om-siden
+
+`om/index.html` (https://powcheck.no/om/) presenterer PowCheck på norsk og engelsk. Skjermbildene og Chamonix-eksempelet (`TALL` i
+skriptet) er fra 28. desember 2026 og oppdateres ikke av seg selv; datoene står på siden. Treff, snødøgn og falske alarmer leses fra
+`data/fasit/statistikk.json`. Endres antall steder,
+modeller eller perioder, må teksten endres samtidig.
+
 ## Personvernsiden
 
 `personvern/index.html` (https://powcheck.no/personvern/) forklarer på norsk og engelsk hva som lagres og hvor lenge. Endres det hva

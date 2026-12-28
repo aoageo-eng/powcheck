@@ -10,6 +10,8 @@ her når de gjøres (se `CLAUDE.md`).
   kjøringer lagres ved hver oppdatering. Døgn der målestasjonen har hoppet mer enn 120 cm (målefeil), er ikke med i fasiten.
 - **Alpene, snø rapportert av skistedene:** OnTheSnow hadde endret formatet på sidene sine, så ingen av de 80 stedene ble lest. Det er
   rettet, og tallene kommer tilbake fra neste oppdatering. Kontrollsummene i morgen- og kveldsoppdateringen er byttet samtidig.
+- **«Om PowCheck»:** Ny side, powcheck.no/om, på norsk og engelsk: hva kartet kan, at alt er gratis og uten betalingsmur, og hvordan
+  varslene har truffet. Lenke nederst på Alpene, Norge og «Meldt mot kom». `hosting/hent.php` tar med siden.
 - **Flytting til Gigahost, klargjøring:** `hosting/hent.php` legger bare filene nettsiden trenger, ut på webhotellet. Prøves på en skjult
   testadresse. powcheck.no ligger fortsatt på GitHub Pages.
 - **Personvernside:** Ny side, powcheck.no/personvern, på norsk og engelsk: hva som lagres, hva det brukes til, og hvordan det slettes.

@@ -502,6 +502,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
   </section>
   <footer class="sitefoot">
     <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
+    <a id="oml" href="om/" onclick="this.search='?lang='+(document.documentElement.lang==='en'?'en':'no')">Om PowCheck</a>
     <a id="pvl" href="personvern/" onclick="this.search='?lang='+(document.documentElement.lang==='en'?'en':'no')">Personvern</a>
     <span>Oppdateres kl. 07:30 og 19:05 fra november til mars. Modellene oppdateres også ca. kl. 11 og 23</span>
     <span>Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet</span>
@@ -1182,7 +1183,7 @@ let statusFn=null, statusHtml=false;
 function paintStatus(){ if(!statusFn) return; const s=$('status'); if(statusHtml) s.innerHTML=statusFn(); else s.textContent=statusFn(); }
 function setStatus(fn,html){ statusFn=fn; statusHtml=!!html; paintStatus(); }
 function applyLang(){
-  const en=LANG==='en'; document.documentElement.lang=en?'en':'nb'; { const p=document.getElementById('pvl'); if(p) p.textContent=en?'Privacy':'Personvern'; }
+  const en=LANG==='en'; document.documentElement.lang=en?'en':'nb'; { const p=document.getElementById('pvl'); if(p) p.textContent=en?'Privacy':'Personvern'; const o=document.getElementById('oml'); if(o) o.textContent=en?'About PowCheck':'Om PowCheck'; }
   for(const [e,v] of I18N_ELS) e.innerHTML= en? v : e.dataset.no;
   document.title= en? (/^PowCheck/.test(TITLE_NO)? 'PowCheck – snow map of the Alps' : 'Alps Snow Map') : TITLE_NO;
   paintAgrHead(); paintChips(); buildSelects(); buildModels();

@@ -16,7 +16,7 @@ function feil(string $m): never { fwrite(STDERR, gmdate('c') . " FEIL: $m\n"); e
 function skalUt(string $f): bool {
     if (str_contains($f, '..')) return false;
     if (in_array($f, ['index.html', 'favicon.svg', 'varsel/steder.json'], true)) return true;
-    if (preg_match('~^(assets|norge|meldt-mot-kom|personvern)/~', $f)) return true;
+    if (preg_match('~^(assets|norge|meldt-mot-kom|om|personvern)/~', $f)) return true;
     if (preg_match('~^game/[^/]+\.(html|js|css)$~', $f)) return true;
     return str_starts_with($f, 'data/') && !preg_match('~^data/(arkiv/|norge/arkiv/|debug\.json$)~', $f);
 }
