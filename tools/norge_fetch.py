@@ -281,6 +281,9 @@ def fetch_ensemble(pts, t0, res):
                 # c: medianen av samlet snø etter hver 12. time, så stedskortet kan vise når snøen kommer
                 tot = [[s[0] for s in (sums(b, [12 * (j + 1)]) for b in mem) if s[0] is not None] for j in range(FB)]
                 e['c'] = [pctl(xs, .5) if xs and len(xs) >= 0.8 * len(mem) else None for xs in tot]
+                # d: 10-, 50- og 90-persentilen for hvert døgn 1–14 for seg (til ensdogn.json og «Meldt mot kom»)
+                dg = [[b[2 * j] + b[2 * j + 1] for b in mem if len(b) > 2 * j + 1 and None not in b[2 * j:2 * j + 2]] for j in range(FB // 2)]
+                e['d'] = [[pctl(xs, f) if xs and len(xs) >= 0.8 * len(mem) else None for xs in dg] for f in (.1, .5, .9)]
                 if e['p50'][0] is not None:
                     out[p[0]] = e
         except Exception as e:
@@ -320,6 +323,7 @@ def main(argv):
     P = fetch_points(place_pts, t0, res)
     G = fetch_points(grid_pts, t0, res)
     E = fetch_ensemble(place_pts, t0, res)
+    ens_dogn = {k: v.pop('d') for k, v in E.items()}
     if not P and not G:
         print(json.dumps({'status': 'FEIL: ingen data', 'errors': res['errors']}, ensure_ascii=False))
         return 1
@@ -376,6 +380,8 @@ def main(argv):
     if not (fyll and run in arch['runs']):
         arch['runs'][run] = {'t0': iso(t0), 'm': rec, 'e': {k: (v['p50'][1] if v.get('p50') else None) for k, v in E.items()}}
 
+    if not fyll:  # ensemblet per døgn fra den faste kjøringen, til databasen bak «Meldt mot kom» (tools/norge_fasit.py)
+        dump(os.path.join(out, 'ensdogn.json'), {'t0': iso(t0), 'd': ens_dogn})
     dump(os.path.join(out, 'latest.json'), latest)
     dump(os.path.join(out, 'grid.json'), grid)
     dump(apath, arch)

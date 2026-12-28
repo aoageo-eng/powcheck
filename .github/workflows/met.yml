@@ -1,9 +1,9 @@
 name: MET
-# TESTGREN claude/norge-fasit: henter bare Frost-historikken til en fil. Skriver ingenting til main.
+# TESTGREN claude/norge-fasit: prøver skriptene med nøklene. Skriver ingenting til main.
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   hent:
     runs-on: ubuntu-latest
@@ -12,11 +12,23 @@ jobs:
       - run: git clone -q --depth 1 --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" repo
       - env:
           FROST_CLIENT_ID: ${{ secrets.FROST_CLIENT_ID }}
-        run: python3 repo/tools/prov_frost.py frost.json
-      - env:
-          TOKEN: ${{ github.token }}
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
         run: |
-          gzip -9n frost.json && cp frost.json.gz repo/frost.json.gz && cd repo
-          git add frost.json.gz
-          git -c user.name=PowCheck -c user.email=noreply@anolageo.com commit -q -m "Testgren: Frost-historikk"
-          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+          cd repo && cp -r data/norge ../for
+          python3 tools/frost_fetch.py data/norge
+          python3 tools/norge_fasit.py data/norge
+          mkdir ../tom && python3 tools/norge_fetch.py ../tom
+          python3 - <<'P'
+          import json,glob,os
+          a=n=0; eks=[]
+          for f in glob.glob('data/norge/arkiv/kjoringer/*/*.json'):
+              x=json.load(open(f)); y=json.load(open('../for'+f[10:])); assert x['fc']==y['fc'], f
+              for k in set(x['obs'])|set(y['obs']):
+                  n+=1
+                  if x['obs'].get(k)!=y['obs'].get(k): a+=1; eks.append((f[-18:],k,y['obs'].get(k),x['obs'].get(k)))
+          print('OBS sammenlignet',n,'ulike',a,eks[:6])
+          s=json.load(open('data/norge/stasjoner.json'))['st']; print('TID', [q for q in s if q[0]=='SN13760'])
+          e=json.load(open('../tom/ensdogn.json')); l=json.load(open('../tom/latest.json'))
+          av=sum(1 for k,d in e['d'].items() if d[1][0]!=l['places'][k]['eps']['p50'][1] or d[0][0]!=l['places'][k]['eps']['p10'][1])
+          print('ENS',e['t0'],len(e['d']),'avvik dag 1',av,'geilo',e['d']['geilo'],'d i latest','d' in l['places']['geilo']['eps'],os.path.getsize('../tom/ensdogn.json'))
+          P

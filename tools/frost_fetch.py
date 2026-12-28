@@ -13,6 +13,7 @@ delvis bar mark (blir 0) og −3 når dybden ikke kunne måles (blir utelatt). M
 import base64
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -47,6 +48,12 @@ def get(path, params, cid):
 
 def parse(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')).astimezone(UTC)
+
+
+def tid(ref, offset):
+    """Tidspunktet målingen gjelder. Døgnverdiene har kl. 00 UTC som tidspunkt, og forskyvningen til kl. 06 UTC står for seg."""
+    m = re.match(r'PT(\d+)H', offset or '')
+    return parse(ref) + timedelta(hours=int(m.group(1)) if m else 0)
 
 
 def depth(o):
@@ -90,7 +97,7 @@ def main(argv, now=None):
                 for o in x.get('observations') or []:
                     v = depth(o)
                     if v is not None:
-                        obs.setdefault(x['sourceId'].split(':')[0], {})[parse(x['referenceTime'])] = v
+                        obs.setdefault(x['sourceId'].split(':')[0], {})[tid(x['referenceTime'], o.get('timeOffset'))] = v
         except Exception as e:
             errors.append(f'stasjon {i + 1}–{i + CHUNK}: {e}')
         time.sleep(1.1)
