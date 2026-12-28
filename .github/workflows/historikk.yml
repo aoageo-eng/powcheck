@@ -20,7 +20,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Hent repoet med de siste dagenes utgaver
-        run: git clone -q --depth 80 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+        env:
+          TOKEN: ${{ github.token }}  # virker både med åpent og privat repo
+        run: git clone -q --depth 80 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
       - name: Bygg historikken og legg den på main
         env:
           TOKEN: ${{ github.token }}

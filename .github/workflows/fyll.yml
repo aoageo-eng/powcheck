@@ -21,7 +21,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Hent repoet
-        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+        env:
+          TOKEN: ${{ github.token }}  # virker både med åpent og privat repo
+        run: git clone -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
       - name: Se om det trengs
         id: sjekk
         run: |

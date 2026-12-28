@@ -26,7 +26,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Hent repoet
-        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+        env:
+          TOKEN: ${{ github.token }}  # virker både med åpent og privat repo
+        run: git clone -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
       - name: Hent fra Open-Meteo og legg dataene i data/norge på main
         continue-on-error: true
         env:
@@ -50,7 +52,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Hent repoet
-        run: git clone -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" repo
+        env:
+          TOKEN: ${{ github.token }}  # virker både med åpent og privat repo
+        run: git clone -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
       - name: Hent vind og temperatur og legg dem i data/norge/vaer.json og data/vaer.json på main
         continue-on-error: true
         env:
@@ -60,7 +64,7 @@ jobs:
           git config user.name "PowCheck"  # settes i klonen, for rebase lager committen på nytt og trenger dem også
           git config user.email "noreply@anolageo.com"
           # ensemblets median per 12 timer for Alpene, fra det Open-Meteo-jobben nettopp la i om-cache (se tools/ens12.py)
-          curl -sf --max-time 60 -o ../ensemble.json "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/om-cache/ensemble.json?t=$(date +%s)" \
+          git fetch -q --depth 1 origin om-cache && git show FETCH_HEAD:ensemble.json > ../ensemble.json \
             && python3 tools/ens12.py ../ensemble.json data || true
           python3 tools/vaer_fetch.py data || true
           git add data/norge/vaer.json data/vaer.json data/ens.json
