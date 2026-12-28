@@ -502,6 +502,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
   </section>
   <footer class="sitefoot">
     <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
+    <a id="pvl" href="personvern/" onclick="this.search='?lang='+(document.documentElement.lang==='en'?'en':'no')">Personvern</a>
     <span>Oppdateres kl. 07:30 og 19:05 fra november til mars. Modellene oppdateres også ca. kl. 11 og 23</span>
     <span>Snømengden sier lite om skredfaren: sjekk alltid snøskredvarselet</span>
   </footer>
@@ -563,7 +564,7 @@ const PowData = (() => {
 <script src="assets/farger.js?v=1"></script>
 <script src="assets/vaer.js?v=4"></script>
 <script src="assets/soyler.js?v=1"></script>
-<script src="assets/varsel.js?v=2"></script>
+<script src="assets/varsel.js?v=3"></script>
 <script>
 /* ---- Kart-lab (desember 2026): stedssøk under kartet, avspilling av snøen som kommer, regnrisiko i lavere
    terreng og en kaldere fargeskala. Bare funksjoner her; hovedskriptet kaller labInit() før første tegning. ---- */
@@ -1181,7 +1182,7 @@ let statusFn=null, statusHtml=false;
 function paintStatus(){ if(!statusFn) return; const s=$('status'); if(statusHtml) s.innerHTML=statusFn(); else s.textContent=statusFn(); }
 function setStatus(fn,html){ statusFn=fn; statusHtml=!!html; paintStatus(); }
 function applyLang(){
-  const en=LANG==='en'; document.documentElement.lang=en?'en':'nb';
+  const en=LANG==='en'; document.documentElement.lang=en?'en':'nb'; { const p=document.getElementById('pvl'); if(p) p.textContent=en?'Privacy':'Personvern'; }
   for(const [e,v] of I18N_ELS) e.innerHTML= en? v : e.dataset.no;
   document.title= en? (/^PowCheck/.test(TITLE_NO)? 'PowCheck – snow map of the Alps' : 'Alps Snow Map') : TITLE_NO;
   paintAgrHead(); paintChips(); buildSelects(); buildModels();

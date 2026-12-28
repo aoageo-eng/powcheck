@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Personvernside:** Ny side, powcheck.no/personvern, på norsk og engelsk: hva som lagres, hva det brukes til, og hvordan det slettes.
+  Lenke nederst på Alpene, Norge og «Meldt mot kom», og i skjemaet for PowCheck-varsel.
 - **Alpene og Norge, stedskortet følger perioden:** Kortet viser nå alltid perioden som er valgt over kartet, både for snø som
   kommer og snø som har kommet. Søylene er fra samme kilde som tallet og summeres til det. Før viste de alltid modellmedianen
   for 7 døgn, og vinden høyst 3. Vind og temperatur følger perioden i inntil 7 døgn. Detaljene under viser det samme valget, med den

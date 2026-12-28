@@ -96,6 +96,11 @@ kjøring som mangler, fylles inn neste gang. Siden henter filen på nytt når de
 - Mangler GeoSphere-modellen for en periode, brukes modellmedianen fra Open-Meteo-kjøringen som startet da perioden begynte
   (`om` i filen), og kilden sier det.
 
+## Personvernsiden
+
+`personvern/index.html` (https://powcheck.no/personvern/) forklarer på norsk og engelsk hva som lagres og hvor lenge. Endres det hva
+siden, varseltjenesten eller målingen lagrer, må teksten og datoen nederst endres samtidig.
+
 ## PowCheck-varsel (e-post om nysnø)
 
 Slått på 25. desember 2026. Tjenesten kjører på webhotellet hos Gigahost (varsel.powcheck.no), og cron ser etter nye varsler hvert
