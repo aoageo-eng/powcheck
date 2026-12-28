@@ -641,12 +641,22 @@ OM, OM_META, OM_ENS = {p['key']: {} for p in PL}, {}, {}
 # når punkt og høyde stemmer, vinduet dekkes og dataene er
 # høyst 6 timer gamle; modellkjøringstidspunktene (omMeta) kommer da også derfra.
 OM_REQ = {'models': [[m[1], m[2]] for m in OM_MODELS], 'pts': [[p['key'], p['lat'], p['lon'], OM_ELEV[p['key']]] for p in OM_PTS]}
-OM_CACHE_URL = 'https://raw.githubusercontent.com/aoageo-eng/powcheck/om-cache/openmeteo.json'
+OM_CACHE_URL = 'https://raw.githubusercontent.com/aoageo-eng/powcheck/om-cache/'
+ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def fra_om_cache(navn):
+    """Leser en fil i grenen om-cache med git, med tilgangen klonen skriptet ligger i har. Det virker også når repoet er
+    privat. Går det ikke, prøves den åpne adressen, som bare finnes så lenge repoet er offentlig."""
+    try:
+        subprocess.run(['git', '-C', ROT, 'fetch', '-q', '--depth', '1', 'origin', '+om-cache:refs/powcheck/om-cache'],
+                       check=True, capture_output=True, timeout=90, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
+        return subprocess.run(['git', '-C', ROT, 'show', 'refs/powcheck/om-cache:' + navn], check=True, capture_output=True, timeout=30).stdout
+    except Exception:
+        return get(f'{OM_CACHE_URL}{navn}?t={int(NOW.timestamp())}', timeout=60)  # spørrestrengen omgår mellomlagringen
 OM_CACHE, OM_CACHE_PTS = {}, set()
 def om_cache():
     if not OM_CACHE:
         try:
-            c = json.loads(get(f'{OM_CACHE_URL}?t={int(NOW.timestamp())}', timeout=60))  # spørrestrengen omgår mellomlagringen
+            c = json.loads(fra_om_cache('openmeteo.json'))
             f, times = pt(c['fetched']), [pt(t + ':00Z') for t in c['time']]
             if not NOW - timedelta(hours=6) <= f <= NOW + timedelta(minutes=10): raise RuntimeError(f'ikke fersk (hentet {iso(f)})')
             if times[0] > T0 or times[-1] < T0 + timedelta(hours=12 * OM_BLOCKS): raise RuntimeError(f'dekker ikke vinduet ({c["start"]}–{c["end"]})')
@@ -726,10 +736,9 @@ def ens_set(key, members):
     ENS_D14[key] = {a: [pctl(xs, f) if xs and len(xs) >= 0.8 * len(members) else None for xs in d14] for a, f in (('e10', .1), ('e', .5), ('e90', .9))}
 # Først reserven: GitHub-jobben henter ensemblet med den betalte nøkkelen og lagrer medlemmenes 12-timersblokker regnet
 # fra samme T0 i grenen om-cache (ensemble.json). Den brukes når den er fersk, gjelder samme T0 og punkt og høyde stemmer.
-ENS_CACHE_URL = 'https://raw.githubusercontent.com/aoageo-eng/powcheck/om-cache/ensemble.json'
 ENS_CACHE, ENS_CACHE_PTS = {}, set()
 try:
-    ec = json.loads(get(f'{ENS_CACHE_URL}?t={int(NOW.timestamp())}', timeout=60))  # spørrestrengen omgår mellomlagringen
+    ec = json.loads(fra_om_cache('ensemble.json'))
     ef = pt(ec['fetched'])
     if not NOW - timedelta(hours=6) <= ef <= NOW + timedelta(minutes=10): raise RuntimeError(f'ikke fersk (hentet {iso(ef)})')
     if pt(ec['start'] + ':00Z') != T0 or ec.get('blocks') != OM_BLOCKS: raise RuntimeError(f'gjelder ikke denne kjøringen (start {ec["start"]})')
