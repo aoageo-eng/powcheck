@@ -156,8 +156,9 @@ print(f'kilder: arkivet {len(RUN)} kjøringer, modellarkivet {len(MOD)}, git: {l
 ENS = {}
 if not OFFLINE:
     try:
-        req = urllib.request.Request(f'https://raw.githubusercontent.com/aoageo-eng/powcheck/om-cache/ensemble.json?t={int(time.time())}', headers=HDR)
-        ec = json.loads(urllib.request.urlopen(req, timeout=120).read())
+        rot = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # leses med git, så det virker også med privat repo
+        subprocess.run(['git', '-C', rot, 'fetch', '-q', '--depth', '1', 'origin', '+om-cache:refs/powcheck/om-cache'], check=True, capture_output=True, timeout=120)
+        ec = json.loads(subprocess.run(['git', '-C', rot, 'show', 'refs/powcheck/om-cache:ensemble.json'], check=True, capture_output=True, timeout=30).stdout)
         t0 = iso(pt(ec['start'] + ':00Z'))
         e14 = {}
         for key, ep in (ec.get('points') or {}).items():
