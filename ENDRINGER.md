@@ -6,6 +6,10 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Søk på Norge-kartet:** Feltet «Søk sted» står nå under kartet, som i Alpene. Det finner stedene på navn og område, også uten æ, ø og å,
+  zoomer inn og åpner stedskortet. Når kartet viser «Målt», søker det i målestasjonene. (KODE)
+- **Søk i Alpene:** Kortet kuttet trefflisten, så bare det første treffet var synlig. Rettet. Begge kartene åpner listen oppover når det er
+  lite plass under, for eksempel når tastaturet er oppe på mobil. (KODE)
 - **Rettet etter full test av nettstedet:** (3b66e76)
   - Norge-kartet vises også når `version.json` eller rutenettet mangler, og sier fra når snødataene ikke kan hentes. Det prøver igjen av seg selv.
   - «Meldt mot kom» for Norge sa at målingene kom fra samme stasjon som kartet viser. Det stemte ikke for 14 av 42 steder, og teksten er rettet.

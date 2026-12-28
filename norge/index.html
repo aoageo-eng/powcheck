@@ -303,6 +303,25 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
 .sprnote{margin:6px 16px 10px;padding:7px 11px;border-left:4px solid var(--accent);border-radius:6px;background:var(--chip);font-size:13px;line-height:1.4}
 @media (max-width:560px){.sprchk{padding:4px 7px;gap:5px;font-size:12px}.sprnote{margin:6px 12px 8px;font-size:12.5px}}
 @media (max-width:340px){.controls .chips button.chip{padding:4px 3.5px}.controls .row .lbl{min-width:44px;font-size:10px}.controls:has(#m-obs:not([hidden])) .seg button{padding:5px 3px;font-size:13.5px;white-space:nowrap}}
+/* Stedssøk under kartet, som for Alpene. På PC står det på samme linje som tegnforklaringen */
+.mapbar{padding:10px 16px 0}
+.psearch{position:relative;max-width:300px;margin:0;display:flex;align-items:center}
+.psearch .pico{position:absolute;left:11px;width:15px;height:15px;color:var(--quiet);pointer-events:none}
+#q{width:100%;font:500 16px/1.2 var(--f-body);padding:8px 12px 8px 33px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--quiet);opacity:1}
+#q:focus{outline:2px solid var(--accent);outline-offset:1px;background:var(--panel)}
+.qlist{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(15,20,27,.22);max-height:330px;overflow:auto}
+.qlist li{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;cursor:pointer;font-size:14px}
+.qlist li[aria-selected="true"],.qlist li:hover{background:var(--chip)}
+.qlist .qn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist .qc{color:var(--quiet);font-size:12px;white-space:nowrap;min-width:0;flex-shrink:99;overflow:hidden;text-overflow:ellipsis}
+.qlist .qv{margin-left:auto;font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}
+.qlist .qnone{color:var(--quiet);cursor:default}
+.mapcard:has(.qlist:not([hidden])){overflow:visible}
+.qlist{box-sizing:border-box}
+.qlist.opp{top:auto;bottom:calc(100% + 6px)}
+@media (max-width:560px){.mapbar{padding:10px 12px 0}.psearch{max-width:none}}
+@media (min-width:900px){.under{display:flex;align-items:flex-start;justify-content:space-between}.under .mapbar{order:2;flex:0 0 276px;padding:10px 16px 12px 0}.under .legend{padding-top:18px}}
 </style>
 
 <div class="wrap">
@@ -404,6 +423,12 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
         <div class="empty" id="empty" hidden><div><b data-i="Fant ikke snødataene|Could not find the snow data">Fant ikke snødataene</b><span data-i="Siden prøver igjen av seg selv hvert 5. minutt.|The page tries again by itself every 5 minutes.">Siden prøver igjen av seg selv hvert 5. minutt.</span></div></div>
       </div>
       <div class="skala" id="skala"></div>
+      <div class="under">
+      <div class="mapbar"><form class="psearch" id="psearch" role="search" autocomplete="off">
+        <svg class="pico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input type="search" id="q" placeholder="Søk sted" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qlist" aria-label="Søk sted">
+        <ul class="qlist" id="qlist" role="listbox" aria-label="Treff" hidden></ul>
+      </form></div>
       <div id="pick-map"><div class="pick" id="pick" hidden></div></div>
       <div class="legend">
         <span class="key"><svg class="sym" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/></svg><span data-i="skisenter|ski resort">skisenter</span></span>
@@ -411,6 +436,7 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
         <span class="key"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><path d="M1 8C6 1 13 1 19 6" fill="none" stroke="var(--relief)" stroke-width="1.3" opacity=".75"/></svg><span data-i="høydekurver per 500 m|contours every 500 m">høydekurver per 500 m</span></span>
         <span class="windkey" id="w-key" hidden></span>
         <span id="legendnote"></span>
+      </div>
       </div>
     </section>
 
@@ -1035,7 +1061,7 @@ function render(scrollSel){
   applyLang();
   $('m-obs').hidden=!stations().length; if(obs()&&$('m-obs').hidden) state.mode='fut';
   $('m-fut').setAttribute('aria-pressed',fut()); $('m-past').setAttribute('aria-pressed',state.mode==='past'); $('m-obs').setAttribute('aria-pressed',obs());
-  $('s-row').hidden=$('typ-seg').hidden=obs(); renderStations(); document.querySelector('.mapcard').classList.toggle('obs',obs());
+  $('s-row').hidden=$('typ-seg').hidden=obs(); renderStations(); sokUi(); document.querySelector('.mapcard').classList.toggle('obs',obs());
   if(obs()){ renderObs(); return; }
   $('r-fut').hidden=!fut(); $('r-past').hidden=fut(); $('a-row').hidden=!fut()||srcNow()==='eps';
   pressGroup('#r-fut [data-h]','h',state.hf); pressGroup('#r-past [data-h]','h',state.hp);
@@ -1054,6 +1080,44 @@ function render(scrollSel){
   $('empty').hidden=!!latest||!feil; windLegend();
   drawHeat(gv); drawMarks(vals); renderPick(vals); renderLists(vals); renderDetail(); highlights(vals); statusLine(); notesText();
 }
+
+/* ---- stedssøk (som for Alpene): stedene, eller målestasjonene når kartet viser «Målt» ---- */
+const sokNorm=s=>String(s??'').toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+// Hvert treff: id, navn, område og cm. Rekkefølge: navnet begynner med søket, et ord i navnet gjør det, søket står inni navnet, området passer
+function sokAlle(){ return obs()? stations().map(s=>({id:s[0],navn:stnCap(s),omr:stedNavn(s[9]),cm:`${dec(s[5])} cm`}))
+  : PLACES.map(P=>({id:P[0],navn:P[1],omr:P[6],kort:P[0],cm:LASTV[P[0]]? `${fmtCm(LASTV[P[0]].v)} cm` : ''})); }
+function sok(q){ q=sokNorm(q); if(!q) return []; const ut=[];
+  for(const x of sokAlle()){ const n=sokNorm(x.navn), s=n.startsWith(q)? 0 : n.split(' ').some(o=>o.startsWith(q))||(' '+n).includes(' '+q)||x.kort?.startsWith(q)? 1 : n.includes(q)? 2 : sokNorm(x.omr).startsWith(q)? 3 : -1; if(s>=0) ut.push([s,x]); }
+  return ut.sort((a,b)=>a[0]-b[0]||a[1].navn.localeCompare(b[1].navn,'nb')).slice(0,20).map(x=>x[1]); }
+function gaTil(id){ let x,y; if(obs()){ const s=stations().find(a=>a[0]===id); if(!s) return; stnSel=id; [x,y]=stnXY(s); }
+  else { const P=PL[id]; if(!P) return; if(!shown(P)){ state.typ='alle'; save(); } state.sel=id; x=P[7]; y=P[8]; } // et sted som er valgt bort med «Skisentre» eller «Topptur», vises likevel
+  ZK=Math.max(ZK,3); ZX=x-ZW/ZK/2; ZY=y-ZH/ZK/2; applyZoom(false); render(true);
+  const r=$('mapbox').getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) $('mapbox').scrollIntoView({block:'center',behavior:calm()? 'auto' : 'smooth'}); }
+// Trefflisten åpnes der det er best plass på den synlige delen av skjermen, så den ikke havner bak tastaturet på mobil
+function plasserTreff(q,ul){ if(ul.hidden) return; const v=window.visualViewport, topp=v? v.offsetTop : 0, r=q.getBoundingClientRect(), under=topp+(v? v.height : innerHeight)-r.bottom-14, over=r.top-topp-14, opp=under<260&&over>under;
+  ul.classList.toggle('opp',opp); ul.style.maxHeight=`${Math.round(Math.max(96,Math.min(330,opp? over : under)))}px`; }
+let sokModus=null;
+function sokUi(){ const q=$('q'), m=obs()? 'obs' : 'sted'; if(sokModus!==null&&sokModus!==m) q.value=''; sokModus=m;
+  q.placeholder=obs()? L('Søk målestasjon','Search station') : L('Søk sted','Search place'); q.setAttribute('aria-label',q.placeholder); $('qlist').setAttribute('aria-label',L('Treff','Matches')); }
+(function(){ const q=$('q'), ul=$('qlist'); let treff=[], valgt=-1;
+  const lukk=()=>{ ul.hidden=true; q.setAttribute('aria-expanded','false'); q.removeAttribute('aria-activedescendant'); };
+  const velg=x=>{ lukk(); q.value=x.navn; q.blur(); gaTil(x.id); };
+  const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); e.className=cls; e.textContent=txt; return e; };
+  const tegn=()=>{ ul.replaceChildren(...treff.map((x,i)=>{ const li=document.createElement('li'); li.id='qo-'+i; li.setAttribute('role','option'); li.setAttribute('aria-selected',String(i===valgt));
+      li.append(mk('span','qn',x.navn),mk('span','qc',x.omr),mk('span','qv',x.cm)); li.addEventListener('pointerdown',e=>e.preventDefault()); li.onclick=()=>velg(x); return li; }));
+    if(!treff.length) ul.append(mk('li','qnone',obs()? L('Fant ingen målestasjoner','No stations found') : L('Fant ingen steder','No places found')));
+    ul.hidden=!q.value.trim(); q.setAttribute('aria-expanded',String(!ul.hidden)); plasserTreff(q,ul);
+    if(!ul.hidden&&treff[valgt]){ q.setAttribute('aria-activedescendant','qo-'+valgt); const o=ul.children[valgt], a=o.offsetTop-6, b=o.offsetTop+o.offsetHeight+6; if(a<ul.scrollTop) ul.scrollTop=a; else if(b>ul.scrollTop+ul.clientHeight) ul.scrollTop=b-ul.clientHeight; } else q.removeAttribute('aria-activedescendant'); };
+  const nytt=()=>{ treff=sok(q.value); valgt=treff.length? 0 : -1; tegn(); };
+  q.addEventListener('input',nytt); q.addEventListener('focus',()=>{ if(q.value.trim()){ q.select(); nytt(); } });
+  q.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ if(!treff.length||ul.hidden) return; e.preventDefault(); valgt=(valgt+(e.key==='ArrowDown'? 1 : -1)+treff.length)%treff.length; tegn(); }
+    else if(e.key==='Enter'){ const x=!ul.hidden&&treff[valgt]; if(x){ e.preventDefault(); velg(x); } }
+    else if(e.key==='Escape'&&!ul.hidden){ e.preventDefault(); lukk(); } });
+  q.addEventListener('blur',()=>setTimeout(lukk,120)); $('psearch').addEventListener('submit',e=>e.preventDefault());
+  for(const h of ['resize','scroll']) window.visualViewport?.addEventListener(h,()=>plasserTreff(q,ul));
+  document.addEventListener('keydown',e=>{ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')){ e.preventDefault(); q.focus(); q.select(); } });
+})();
 
 /* ---- data ---- */
 const DATA='../data/norge/';
