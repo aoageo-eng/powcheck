@@ -6,6 +6,10 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **«Meldt mot kom» for Norge:** Ny utgave av siden for 42 norske steder, med snødybden fra værstasjonene i Frost (Meteorologisk institutt)
+  og varslene siden 17. desember, også varselet fra Yr. Lenke øverst på Norge-kartet, og Alpene og Norge byttes øverst på siden.
+- **«Meldt mot kom», rettferdig sammenligning:** Kilder med under halvparten så mange døgn som de andre står i grått og nederst.
+- **Norge, «Målt»:** Snødybden på 368 stasjoner vises nå på kartet. Stasjoner som måler én gang i døgnet, viste kl. 01, men måler kl. 07. Rettet.
 - **Nytt ikon:** En hake som går opp til en fjelltopp i snøfargene og løser seg opp i puddersnø, det samme merket som på Instagram.
   `favicon.svg` er en forenklet utgave for fanen, og `assets/ikon-180.png` brukes når siden legges på Hjem-skjermen.
 - **Ferskere modeller til fast tid:** Jobben `Fyll` startes nå kl. 11:02 og 23:02 av to planlagte oppgaver, fordi GitHub startet den flere

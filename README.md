@@ -43,7 +43,9 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
     som fortsatt skrives. Alt som står der, er også i databasen.
 - `meldt-mot-kom/index.html` (https://powcheck.no/meldt-mot-kom/) sammenligner varslene 1–14 døgn før med
   fasiten, for ett skisted over tid og for alle stedene samlet (totalt og per land), og lar deg laste ned
-  tallene som CSV. Den leser `data/fasit/`, og stedsnavnene kommer derfra.
+  tallene som CSV. Den leser `data/fasit/`, og stedsnavnene kommer derfra. Med `?omrade=norge` viser samme side Norge
+  fra `data/norge/fasit/` (se «Meldt mot kom for Norge»). Kilder med under halvparten så mange døgn som de andre står i grått,
+  for et snitt fra få og snørike døgn kan ikke sammenlignes med de andre.
 - `tools/snokart_fetch.py` er skriptet som henter alle dataene. De planlagte oppdateringene kjører det fra en
   klon av repoet og kontrollerer sha256 først, så endres skriptet, må kontrollsummen i oppdateringene endres også.
 - Modelldataene og ECMWF-ensemblet fra Open-Meteo hentes av GitHub Actions (`.github/workflows/openmeteo.yml` og
@@ -202,6 +204,22 @@ stående urørt: SLF gir bare de siste 7 døgnene.
 
 Døgn der snødybden ved stasjonen har endret seg mer enn 120 cm, regnes som målefeil og er ikke med i fasiten (`MAX_CM` i
 `tools/publish_snow.py`). Målingen står fortsatt i posten.
+
+## «Meldt mot kom» for Norge
+
+`tools/norge_fasit.py` går i jobben `MET` etter varselet og målingene, og lager det samme som for Alpene i `data/norge/`:
+`arkiv/kjoringer/` (databasen) og `fasit/` (filene siden leser). Reglene for fasit og statistikk er de samme, for skriptet bruker
+`build_fasit` i `tools/publish_snow.py`.
+
+- **Varslene** lagres én gang per fast kjøring (kl. 07 og 19): de 11 modellene, medianen, ECMWF-ensemblet per døgn (`ensdogn.json`) og
+  varselet fra MET (`met.json`, feltet `s`). Tall hentet mer enn 4 timer etter kjøringen, altså av `Fyll`, brukes ikke.
+- **Målingene** er snødybden fra Frost. MET retter feil de første dagene, så postene oppdateres i tre døgn og står deretter urørt.
+- **Stasjonene** står i `STASJONER` og er valgt av `velg_stasjoner()`: høyst 25 km unna og 400 høydemeter forskjell, og lavest sum av
+  km og høydeforskjell delt på 15. Målepunktene til fjellskredovervåkningen er utelatt, for de står på åpne rygger der vinden tar
+  snøen. 42 av 58 steder har en stasjon. 10 av dem måler bare kl. 07, så de mangler døgnet til kl. 19 og nysnøanslaget.
+- Kjøringene 17.–28. desember 2026 er fylt inn med `--historikk` fra git og Frost. Kontrollert mot rådataene: 34 427 modelltall, 4 554 medianer, 303 tall
+  fra MET og 843 målinger uten avvik. MET er med fra kvelden 25. desember. Ensemblet er bare med for 1 døgn før til og med 28. desember.
+- Døgnverdiene i Frost har kl. 00 UTC som tidspunkt, men gjelder kl. 06 UTC. Forskyvningen (`timeOffset`) må legges til.
 
 ## Datakilder
 

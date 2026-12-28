@@ -1,6 +1,7 @@
 name: MET
 # Henter varselet fra Meteorologisk institutt (tools/met_fetch.py) og målt snødybde fra værstasjonene (tools/frost_fetch.py)
-# til Norge-siden og legger dem i data/norge/met.json og data/norge/stasjoner.json på main. Går hver tredje time fra november
+# til Norge-siden og legger dem i data/norge/met.json og data/norge/stasjoner.json på main. Lagrer også varslene og målingene i
+# databasen bak «Meldt mot kom» for Norge (tools/norge_fasit.py). Går hver tredje time fra november
 # til mars, og rett etter Norge-jobben, så varselet regnes fra samme tidspunkt som de andre modellene. Snødybden krever
 # hemmeligheten FROST_CLIENT_ID (gratis fra https://frost.met.no). Uten den hoppes den over. Feiler hentingen, beholdes
 # forrige resultat, og kjøringen regnes ikke som feilet, så GitHub ikke sender feilvarsel på e-post.
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/met_fetch.py', 'tools/frost_fetch.py', '.github/workflows/met.yml']
+    paths: ['tools/met_fetch.py', 'tools/frost_fetch.py', 'tools/norge_fasit.py', '.github/workflows/met.yml']
 permissions:
   contents: write
 concurrency:
@@ -37,6 +38,7 @@ jobs:
           git config user.email "noreply@anolageo.com"
           python3 tools/met_fetch.py data/norge || true
           python3 tools/frost_fetch.py data/norge || true
+          python3 tools/norge_fasit.py data/norge || true
           git add data/norge
           git commit -q -m "MET-varsel $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3 4 5; do
