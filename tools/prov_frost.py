@@ -21,8 +21,13 @@ for i in range(0, len(ids), 40):
                 obs.setdefault(x['sourceId'], []).append([x['referenceTime'], o.get('value'), o.get('qualityCode'), o.get('timeResolution'), o.get('timeOffset'), o.get('timeSeriesId'), o.get('unit')])
     except Exception as e: err.append(f'{i}: {e}')
     time.sleep(1.1)
-# lisensen slik den står i svaret
-u = f'{f.HOST}/observations/v0.jsonld?' + urllib.parse.urlencode({'sources': ids[0], 'elements': f.ELEM, 'referencetime': 'latest'})
-r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=dict(f.HDR, Authorization='Basic ' + base64.b64encode(f'{cid}:'.encode()).decode())), timeout=60).read())
-json.dump({'fetched': f.iso(now), 'license': r.get('license'), 'series': series, 'meta': meta, 'obs': obs, 'err': err}, open(sys.argv[1], 'w'), ensure_ascii=False)
-print(json.dumps({'status': 'ok', 'stasjoner': len(obs), 'maalinger': sum(map(len, obs.values())), 'lisens': r.get('license'), 'feil': err[:5]}))
+lic = {}
+for k in ('SN18950', 'SN13760', 'SN51991', 'SN46430', 'SN49085'):  # Oslo, veistasjon, skianlegg: lisensen slik den står i svaret
+    try:
+        u = f'{f.HOST}/observations/v0.jsonld?' + urllib.parse.urlencode({'sources': k, 'elements': f.ELEM, 'referencetime': '2026-12-27/2026-12-29'})
+        r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=dict(f.HDR, Authorization='Basic ' + base64.b64encode(f'{cid}:'.encode()).decode())), timeout=60).read())
+        lic[k] = r.get('license')
+    except Exception as e: lic[k] = f'feil: {e}'
+    time.sleep(1.1)
+json.dump({'fetched': f.iso(now), 'license': lic, 'series': series, 'meta': meta, 'obs': obs, 'err': err}, open(sys.argv[1], 'w'), ensure_ascii=False)
+print(json.dumps({'status': 'ok', 'stasjoner': len(obs), 'maalinger': sum(map(len, obs.values())), 'lisens': lic, 'feil': err[:5]}))
