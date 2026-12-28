@@ -6,7 +6,7 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
-- **Alpene starter i 2D:** Nye besøkende får det flate kartet. Velger man 3D, husker nettleseren det til neste gang.
+- **Alpene starter i 2D:** Nye besøkende får det flate kartet. Velger man 3D, husker nettleseren det til neste gang. (8e0db85)
 - **«Meldt mot kom» for Norge:** Ny utgave av siden for 42 norske steder, med snødybden fra værstasjonene i Frost (Meteorologisk institutt)
   og varslene siden 17. desember, også varselet fra Yr. Lenke øverst på Norge-kartet, og Alpene og Norge byttes øverst på siden. (3be3b20)
 - **«Meldt mot kom», rettferdig sammenligning:** Kilder med under halvparten så mange døgn som de andre står i grått og nederst. (3be3b20)
