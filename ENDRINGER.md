@@ -6,6 +6,14 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Rettet etter full test av nettstedet:** (KODE)
+  - Norge-kartet vises også når `version.json` eller rutenettet mangler, og sier fra når snødataene ikke kan hentes. Det prøver igjen av seg selv.
+  - «Meldt mot kom» for Norge sa at målingene kom fra samme stasjon som kartet viser. Det stemte ikke for 14 av 42 steder, og teksten er rettet.
+  - Listen for Norge viser snømengden uten å dra sidelengs på mobil. Der er typen bare et symbol, og området er skjult.
+  - Engelsk: klokkeslettene på «Forecast vs. observed», et notat på Alpe-siden, «MET Norway», og de samme ordene for Kommer og Har kommet på begge kartene.
+  - Norske stasjonsnavn skrives som navn: «Bodø VI», «Botnen i Førde», «Hemsedal – Hølto».
+  - Overskriften i Alpene sier «neste døgn», «Mest snø» sier hvor mange andre steder som har like mye, og modelltabellen har de samme periodene som over kartet.
+  - Tydeligere grå tall på «Meldt mot kom», tabellene der kan rulles med tastaturet, og like marger og høydetall på begge kartene.
 - **Alpene starter i 2D:** Nye besøkende får det flate kartet. Velger man 3D, husker nettleseren det til neste gang. (8e0db85)
 - **«Meldt mot kom» for Norge:** Ny utgave av siden for 42 norske steder, med snødybden fra værstasjonene i Frost (Meteorologisk institutt)
   og varslene siden 17. desember, også varselet fra Yr. Lenke øverst på Norge-kartet, og Alpene og Norge byttes øverst på siden. (3be3b20)

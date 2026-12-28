@@ -68,7 +68,7 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
   - `vaer.json` – vind og temperatur i fjellhøyde for stedene (se «Vind og temperatur» under)
   - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
-  - `version.json` – siden henter de store filene bare når denne endres
+  - `version.json` – siden henter de store filene bare når denne endres. Mangler den, hentes dataene likevel når kartet er tomt
   - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
   - `met.json` – varselet fra Meteorologisk institutt og `stasjoner.json` – målt snødybde (se «MET Norge og målinger» under)
   Feiler Norge-steget, påvirker det ikke Alpe-dataene. Stedslisten står både i `tools/norge_fetch.py` og i

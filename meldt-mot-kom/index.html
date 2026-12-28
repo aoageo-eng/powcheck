@@ -104,7 +104,7 @@ table.mx th.c,table.mx td.c{padding:6px 6px}
 table.mx td.n{cursor:pointer}
 table.mx td.n:hover{background:var(--chip)}
 table.mx td.best,table.dt td.best{font-weight:700}
-table.mx td.few,table.dt tr.few td{color:var(--quiet);opacity:.75}
+table.mx td.few,table.dt tr.few td{color:var(--quiet)}
 table.mx td.cur{outline:2px solid var(--ink);outline-offset:-2px;border-radius:4px}
 table.mx tr.sel td:first-child,table.dt tr.sel td:first-child{font-weight:600}
 table.mx td.lab{cursor:pointer}
@@ -132,13 +132,13 @@ table.mx td.lab{cursor:pointer}
     <a class="back" id="back" href="../" data-en="← Snow map">← Snøkartet</a>
     <div class="seg lang" role="group" aria-label="Språk / Language"><button id="lang-no" lang="nb" aria-pressed="true">NO</button><button id="lang-en" lang="en" aria-pressed="false">EN</button></div>
   </header>
-  <p class="intro" data-en="Pick a resort and see what was forecast 1 to 14 days ahead against the snow that came, measured at the nearest weather station. Further down, all resorts together show which source does best. Every forecast is stored, so the comparison grows with each update.">Velg et skisted og se hva som var meldt 1–14 døgn før mot snøen som kom, målt ved nærmeste værstasjon. Lenger ned viser alle stedene samlet hvilken kilde som treffer best. Alle varsler lagres, så sammenligningen vokser for hver oppdatering.</p>
+  <p class="intro" data-en="Pick a resort and see what was forecast 1 to 14 days ahead against the snow that came, measured at a nearby weather station. Further down, all resorts together show which source does best. Every forecast is stored, so the comparison grows with each update.">Velg et skisted og se hva som var meldt 1–14 døgn før mot snøen som kom, målt ved en værstasjon i nærheten. Lenger ned viser alle stedene samlet hvilken kilde som treffer best. Alle varsler lagres, så sammenligningen vokser for hver oppdatering.</p>
 
   <div class="controls">
     <div class="row"><span class="lbl" data-en="Resort">Skisted</span><select id="sted" class="chip" aria-label="Skisted"></select></div>
     <div class="row" id="r-lead"><span class="lbl" data-en="Forecast made">Meldt</span></div>
     <div class="row"><span class="lbl" data-en="Source">Kilde</span><select id="kilde" class="chip" aria-label="Kilde"></select></div>
-    <div class="row" id="r-kl"><span class="lbl" data-en="Day ends at">Døgnet slutter</span><button class="chip" data-kl="7">kl. 07</button><button class="chip" data-kl="19">kl. 19</button></div>
+    <div class="row" id="r-kl"><span class="lbl" data-en="Day ends at">Døgnet slutter</span><button class="chip" data-kl="7" data-en="07:00">kl. 07</button><button class="chip" data-kl="19" data-en="19:00">kl. 19</button></div>
     <div class="row" id="r-fasit"><span class="lbl" data-en="Truth">Fasit</span><button class="chip" data-fasit="d24" data-en="Net rise in snow depth">Netto økning i snødybde</button><button class="chip" data-fasit="n24" data-en="New-snow estimate">Nysnøanslag</button></div>
   </div>
 
@@ -154,7 +154,7 @@ table.mx td.lab{cursor:pointer}
   <section class="card">
     <h3 id="m-title">Hvilken kilde treffer best?</h3>
     <p class="dnote" id="m-note"></p>
-    <div class="tbl"><table class="mx" id="matrix"></table></div>
+    <div class="tbl" tabindex="0" role="region" aria-labelledby="m-title"><table class="mx" id="matrix"></table></div>
   </section>
 
   <section class="card" id="ov">
@@ -164,22 +164,24 @@ table.mx td.lab{cursor:pointer}
       <select id="grp" class="chip" aria-label="Steder"></select>
       <div class="seg" id="r-per" role="group"><button data-per="alt" data-en="Whole period">Hele perioden</button><button data-per="30d" data-en="Last 30 days">Siste 30 døgn</button></div>
     </div>
-    <div class="tbl"><table class="mx" id="omx"></table></div>
+    <div class="tbl" tabindex="0" role="region" aria-labelledby="o-title"><table class="mx" id="omx"></table></div>
     <h4 id="o2-title"></h4>
-    <div class="tbl"><table class="dt" id="odet"></table></div>
+    <div class="tbl" tabindex="0" role="region" aria-labelledby="o2-title"><table class="dt" id="odet"></table></div>
     <div class="dl"><button class="chip" id="dl-ov" data-en="Download the table (CSV)">Last ned tabellen (CSV)</button><button class="chip" id="dl-all" data-en="Download all resorts, day by day (CSV)">Last ned alle steder, dag for dag (CSV)</button><span class="msg" id="dl-msg" aria-live="polite"></span></div>
   </section>
 
   <section class="card">
     <h3 id="d-title">Dag for dag</h3>
     <p class="dnote" id="d-note"></p>
-    <div class="tbl"><table id="days"></table></div>
+    <div class="tbl" tabindex="0" role="region" aria-labelledby="d-title"><table id="days"></table></div>
     <div class="dl"><button class="chip" id="dl-sted" data-en="Download this resort, all sources (CSV)">Last ned stedet, alle kilder (CSV)</button></div>
   </section>
 
   <section class="notes">
-    <p data-en="&lt;b&gt;How the comparison works.&lt;/b&gt; The truth is measured at the same weather station the snow map uses, over the 24 hours up to 07:00 or 19:00. “Forecast 2 days ahead” is the snowfall that the update two days earlier forecast for that same 24-hour period.">
+    <p class="b-alp" data-en="&lt;b&gt;How the comparison works.&lt;/b&gt; The truth is measured at the same weather station the snow map uses, over the 24 hours up to 07:00 or 19:00. “Forecast 2 days ahead” is the snowfall that the update two days earlier forecast for that same 24-hour period.">
       <b>Slik er sammenligningen laget.</b> Fasiten er målt ved samme værstasjon som snøkartet bruker, gjennom døgnet frem til kl. 07 eller 19. «Meldt 2 døgn før» er snøfallet som oppdateringen to døgn tidligere meldte for akkurat det samme døgnet.</p>
+    <p class="b-no" data-en="&lt;b&gt;How the comparison works.&lt;/b&gt; The truth is measured at a weather station near the place, over the 24 hours up to 07:00 or 19:00. The station is chosen to be as close as possible in both distance and elevation, so it can be a different one from “Measured nearby” on the snow map, which shows the nearest. “Forecast 2 days ahead” is the snowfall that the update two days earlier forecast for that same 24-hour period.">
+      <b>Slik er sammenligningen laget.</b> Fasiten er målt ved en værstasjon i nærheten av stedet, gjennom døgnet frem til kl. 07 eller 19. Stasjonen er valgt for å ligge nærmest mulig både i avstand og høyde, så den kan være en annen enn «Målt i nærheten» på snøkartet, som viser den nærmeste. «Meldt 2 døgn før» er snøfallet som oppdateringen to døgn tidligere meldte for akkurat det samme døgnet.</p>
     <ul>
       <li data-en="&lt;b&gt;Net rise in snow depth&lt;/b&gt; is the snow depth at the end of the day minus at the start. New snow settles, and wind can move it, so the rise is often smaller than the snow that fell; a forecast that looks 20–30 % too high may have been about right. When the snow depth fell, the day counts as 0 cm."><b>Netto økning i snødybde</b> er snødybden ved slutten av døgnet minus ved starten. Nysnøen setter seg, og vind kan flytte den, så økningen er ofte mindre enn snøen som falt; et varsel som ser 20–30 % for høyt ut, kan ha truffet godt. Når snødybden sank, regnes døgnet som 0 cm.</li>
       <li data-en="&lt;b&gt;New-snow estimate&lt;/b&gt; adds up the rises in snow depth hour by hour, so snow that fell and settled again the same day is included. The readings are smoothed first, and rises under 1 cm are treated as noise. If the snow depth suddenly drops by more than 5 cm in an hour (a measurement fault or snow blown away), what builds up again is not counted until the level before the drop is passed. The estimate is never lower than the net rise. It is an estimate, not a measured amount of new snow."><b>Nysnøanslaget</b> legger sammen økningene i snødybden time for time, så snø som falt og satte seg igjen samme døgn, kommer med. Målingene glattes først, og økninger under 1 cm regnes som støy. Faller snødybden brått med mer enn 5 cm på en time (målefeil eller snø som blåser bort), telles ikke det som bygger seg opp igjen, før nivået fra før fallet er passert. Anslaget er aldri lavere enn netto økning. Det er et anslag, ikke målt nysnø.</li>
@@ -198,7 +200,8 @@ table.mx td.lab{cursor:pointer}
     <span>PowCheck · <a href="https://powcheck.no/">powcheck.no</a></span>
     <a href="../om/" onclick="this.search='?lang='+(document.documentElement.lang==='en'?'en':'no')" data-en="About PowCheck">Om PowCheck</a>
     <a href="../personvern/" onclick="this.search='?lang='+(document.documentElement.lang==='en'?'en':'no')" data-en="Privacy">Personvern</a>
-    <span data-en="Updated at 07:30 and 19:05 (Oslo time) from November to March">Oppdateres kl. 07:30 og 19:05 fra november til mars</span>
+    <span class="b-alp" data-en="Updated at 07:30 and 19:05 (Oslo time) from November to March">Oppdateres kl. 07:30 og 19:05 fra november til mars</span>
+    <span class="b-no" data-en="Updated several times a day from November to March">Oppdateres flere ganger i døgnet fra november til mars</span>
   </footer>
 </div>
 <noscript><p style="padding:16px">Siden trenger JavaScript. / This page needs JavaScript.</p></noscript>

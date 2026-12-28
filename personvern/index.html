@@ -140,7 +140,7 @@ a{color:var(--accent)}
 <script>
 (()=>{ let l='no'; try{ const q=new URLSearchParams(location.search).get('lang'), s=localStorage.getItem('snokart-lang'); l=q==='en'||q==='no'? q : s==='en'? 'en' : 'no'; }catch(e){}
   const vis=()=>{ const en=l==='en'; document.documentElement.lang=en? 'en' : 'nb'; document.title=en? 'Privacy – PowCheck' : 'Personvern – PowCheck';
-    for(const k of ['no','en']) document.getElementById(k).setAttribute('aria-pressed',String(k===l)); const a=document.querySelectorAll('.sitetabs a'); a[0].textContent=en? 'The Alps' : 'Alpene'; a[1].textContent=en? 'Norway' : 'Norge'; };
+    for(const k of ['no','en']) document.getElementById(k).setAttribute('aria-pressed',String(k===l)); const a=document.querySelectorAll('.sitetabs a'); a[0].textContent=en? 'Alps' : 'Alpene'; a[1].textContent=en? 'Norway' : 'Norge'; };
   for(const k of ['no','en']) document.getElementById(k).onclick=()=>{ l=k; try{ localStorage.setItem('snokart-lang',k); }catch(e){} vis(); }; vis(); })();
 </script>
 </body>

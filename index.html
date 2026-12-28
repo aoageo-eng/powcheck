@@ -24,6 +24,7 @@ select.chip{text-overflow:ellipsis}
 select.chip:disabled{opacity:.5;cursor:not-allowed}
 .sprnote{margin:6px 16px 10px;padding:7px 11px;border-left:4px solid var(--accent);border-radius:6px;background:var(--chip);font-size:13px;line-height:1.4}
 @media (max-width:560px){.sprchk{padding:4px 7px;gap:5px;font-size:12px}.sprnote{margin:6px 12px 8px;font-size:12.5px}}
+@media (max-width:340px){.controls .chips button.chip{padding:4px 3.5px}.controls .row .lbl{min-width:44px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -174,7 +175,7 @@ header{padding-right:0}
 .embed .sitetabs{display:none}
 .highlights{display:flex;align-items:center;gap:0 .3em;margin:0;padding:8px 14px;white-space:nowrap;overflow:hidden}
 .highlights b{font-weight:600}
-.hl-lead,.hl-amt{flex:none}
+.hl-lead,.hl-til,.hl-amt{flex:none}
 .hl-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hl-s{display:none}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;min-width:0}
@@ -489,7 +490,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
     <ul>
       <li>Kommer: GeoSphere Austria sin 1 km-modell (rekker ca. 2,5 døgn frem, mm vann regnet om med 1 mm ≈ 1 cm snø) og snow-forecast.com (cm, opptil 6 døgn, midt i fjellet). Auto bruker GeoSphere til og med 2 døgn, snow-forecast.com til og med 6 døgn og medianen i ECMWF-ensemblet for 7, 10 og 14 døgn. Så langt frem rekker bare ECMWF IFS, AIFS, GFS og ensemblet (GDPS til 10 døgn), og varselet er svært usikkert: se det som en pekepinn på om et snøfall er i vente, ikke som et tall å stole på.</li>
       <li>Har kommet: målt nysnø er summen av økningene i snødybden på en målestasjon, 12 timer for 12 timer. Stasjonen er en fast stasjon for stedet (SLF, GeoSphere, Sydtirol og Valle d’Aosta) eller den nærmeste i samme land som ligger høyst 12 km unna og minst 1100 moh. (merket «nærmeste»). Mange franske, tyske og slovenske steder har ingen slik stasjon. Snøen setter seg, så over flere døgn øker snødybden mye mindre enn det har snødd; derfor brukes ikke bare forskjellen mellom første og siste dag. Økninger under 1 cm og tydelige målefeil telles ikke. Snø som faller og setter seg innen de samme 12 timene, kommer ikke med, så tallet er heller litt for lavt enn for høyt, og vind kan flytte snø både til og fra stasjonen. Beste estimat bruker rapportert tall (24 og 72 t) først, deretter måling, ellers modell.</li>
-      <li>Modellert snø som har kommet, er fra GeoSphere-modellen. Mangler den for en periode, brukes modellmedianen fra Open-Meteo i stedet, og det står i kilden..</li>
+      <li>Modellert snø som har kommet, er fra GeoSphere-modellen. Mangler den for en periode, brukes modellmedianen fra Open-Meteo i stedet, og det står i kilden.</li>
       <li>Kortet for et sted viser alltid perioden du har valgt over kartet. Søylene deler tallet i kortet opp i tid, fra samme kilde, og summen av dem er tallet i kortet. For modellmedianen og ECMWF-ensemblet viser søylene hvor mye medianen av samlet snø øker for hver 12. time.</li>
       <li>Avspillingen («Se snøen komme») viser hvordan snøen samles opp gjennom perioden du har valgt, tolv timer om gangen, fra samme kilde som kartet. I 3D viser fallende fnugg hvor det snør i hver tolvtimersperiode. Blå streker betyr at nedbøren kan komme som regn i lavere terreng.</li>
       <li>Regnfaren bygger på frysenivået midt i fjellet fra snow-forecast.com. Snøgrensen er satt 300 m under frysenivået. Ligger den minst 200 m over bunnen av anlegget i en periode med nedbør (minst 1 cm snø eller 0,5 mm regn), får stedet en blå dråpe: lys når det gjelder den nederste tredjedelen av høydeforskjellen, mørkere når det gjelder mer. Snow-forecast.com rekker 6 døgn frem.</li>
@@ -578,7 +579,8 @@ const CCN={FR:['Frankrike','France'],CH:['Sveits','Switzerland'],AT:['Østerrike
 const labRM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 const labNorm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim();
 const labCC=cc=>(CCN[cc]||[cc,cc])[LANG==='en'?1:0];
-const labM=v=>{ const n=Math.round(v/50)*50; return LANG==='en'? n.toLocaleString('en-GB') : String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f'); };
+const hoy=v=>LANG==='en'&&v!=null? (+v).toLocaleString('en-GB') : v;
+const labM=v=>{ const n=Math.round(v/50)*50; return LANG==='en'? n.toLocaleString('en-GB') : String(n); };
 
 function labInit(){
   labSearchUI();
@@ -663,7 +665,7 @@ function labWx(key,fut,h,r){ const t0=Date.parse(latest?.windowStart||latest?.up
   const om=latest.places?.[key]?.om||{}, med=(ids,i)=>median(ids.map(m=>om[m]?.[i]).filter(v=>v!=null).map(Number)), ms=state.sfut.startsWith('om:')? [state.sfut.slice(3)] : state.models;
   const bits=!r||r.src==='spr'? null : fut? futBits(key,r,h) : r.bits, sum=bits&&Soyler.hver12(bits,h/12); // samme snø som tallet i kortet
   const snow=sum? sum.slice(1,n+1).map((v,i)=>v-sum[i]) : fut? [...Array(n)].map((_,i)=>med(ms,i)??med(Object.keys(om),i)) : back(0,n);
-  return Vaer.note({data:wx,key,t0,h,fut,snow,total:r&&r.src!=='spr'? r.v : null,before:back(fut?0:n,4),rain:false,gap:'\u202f',lang:LANG}); }
+  return Vaer.note({data:wx,key,t0,h,fut,snow,total:r&&r.src!=='spr'? r.v : null,before:back(fut?0:n,4),rain:false,lang:LANG}); }
 // Knappen for varsel på e-post (assets/varsel.js)
 function varselKnapp(P,liten){ return typeof Varsel==='undefined'? '' : Varsel.knapp({key:P[0],navn:P[1],omrade:'alpene',lang:LANG,blokker:latest?.places?.[P[0]]?.om,liten}); }
 const hPer=h=>LANG==='en'? (h<=24? `${h} h` : `${h/24} days`) : (h<24? `${h} t` : `${h/24} døgn`); // «10 døgn»
@@ -713,7 +715,7 @@ function pastBars(key,r,h){ let q=r; const egen=!!r?.bits; // rapporterte tall g
   return Soyler.tegn({bits:q.bits,n,t0,en:LANG==='en',farge:barColor,cm:fmtCm,topp:Soyler.topp({per:perTxt(h,false),kilde:egen? '' : kilde,bits:q.bits,n,cm:egen? null : fmtCm(q.v),en:LANG==='en'})}); }
 // Snødybden ved målestasjonen nå, og hvor mye den har endret seg i perioden
 function depthText(key,h){ const o=stationOf(key); if(!o) return null; const d=netPast(key,h), hs=o.hs??o.hsGml; if(hs==null) return null; const naar=o.hs==null? ` (${fmtT(o.t)})` : '';
-  return L(`Snødybde ${fmtCm(hs)} cm${naar}${d!=null? `, ${fmtSigned(d)} cm ${perTxt(h,false)}` : ''} · ${stn(o.name)}${o.elev? `, ${o.elev} moh.` : ''}`,`Snow depth ${fmtCm(hs)} cm${naar}${d!=null? `, ${fmtSigned(d)} cm ${perTxt(h,false)}` : ''} · ${stn(o.name)}${o.elev? `, ${o.elev} m` : ''}`); }
+  return L(`Snødybde ${fmtCm(hs)} cm${naar}${d!=null? `, ${fmtSigned(d)} cm ${perTxt(h,false)}` : ''} · ${stn(o.name)}${o.elev? `, ${o.elev} moh.` : ''}`,`Snow depth ${fmtCm(hs)} cm${naar}${d!=null? `, ${fmtSigned(d)} cm ${perTxt(h,false)}` : ''} · ${stn(o.name)}${o.elev? `, ${hoy(o.elev)} m` : ''}`); }
 function labDetail(body,key,pl){ const T0=Date.parse(latest.windowStart||latest.updated), ps=labPeriods(pl).filter(q=>q.fl!=null&&q.e>T0&&q.s<T0+state.hf*3600e3-3600e3); if(!ps.length||pl.sf?.bot==null) return;
   const sf=pl.sf, bot=+sf.bot, mid=+sf.mid||+sf.elev||null;
   const h=document.createElement('h4'); h.className='dsub'; h.textContent=L('Snøgrense og regn','Snow line and rain'); body.append(h);
@@ -1169,7 +1171,7 @@ const EN_PREFIX=[
  ['Regnfaren bygger','The rain risk is based on the mid-mountain freezing level from snow-forecast.com. The snow line is set 300 m below the freezing level. If it is at least 200 m above the bottom of the resort in a period with precipitation (at least 1 cm of snow or 0.5 mm of rain), the place gets a blue drop: light when it concerns the lowest third of the vertical range, darker when it concerns more. Snow-forecast.com reaches 6 days ahead.'],
  ['Vind og temperatur: klikk','Wind and temperature: click a place to see what the wind and temperature mean for the snow. The wind is the strongest hourly wind in the period, computed in the free air halfway between the middle and the top of the resort, and the temperature is for mid-mountain. The numbers are the mean of the ECMWF and GFS ensembles (Open-Meteo). In sheltered places, in the forest and down in the valley there is less wind, and exposed summits can be windier. The note is generated automatically from the numbers, follows the period you have selected (at most 7 days) and says what they usually mean for the snow. It does not replace the avalanche forecast.'],
  ['3D-visningen legger','The 3D view drapes the snow colours over a coarse elevation model made from the map’s contour lines (ETOPO5, about 9 km resolution), with the height exaggerated 10 times. It shows the mountain ranges and the large valleys, not individual peaks. On a computer, drag to turn the map and scroll to zoom; on a phone, swipe sideways with one finger to turn it and use two fingers to zoom. The 2D/3D button at the top of the map switches view.'],
- ['Modellhistorikken bygges','Modelled snow that has fallen is from the GeoSphere model. Where it is missing for a period, the Open-Meteo model median is used instead, and the source says so..'],
+ ['Modellert snø som har kommet','Modelled snow that has fallen is from the GeoSphere model. Where it is missing for a period, the Open-Meteo model median is used instead, and the source says so.'],
  ['Modeller (Open-Meteo)','Models (Open-Meteo): ECMWF IFS and AIFS, GFS, ICON, ICON-EU, ICON-D2, GDPS, MeteoSwiss ICON-CH1 and CH2, ARPEGE and UK Met Office, fetched for the same elevation as snow-forecast.com. Model median and spread use only the models you have selected, and only those that cover the whole period. Tick “Show spread” to see the difference between the highest and the lowest model: a large spread means an uncertain forecast. ECMWF ENS is 51 runs of ECMWF with slightly different starting conditions; the map shows the median, the table shows 10–90 % and the chance of at least 10 and 20 cm. Click a place to see the models side by side and how the forecast has changed from run to run.'],
  ['Rapportert: snøtall','Reported: snow figures from the resorts’ own snow reports. Switzerland: MySwitzerland (new snow in the last 24 h in the ski area; “village” is down in the resort). France, Austria, Italy, Germany and Slovenia: OnTheSnow (last 24 hours and 3 days). Reports older than 40 hours, from closed resorts with only zeros, or without figures are not used on the map; the table shows why. Many resorts do not report before the season starts.'],
  ['Kamera: lenken','Camera: the link goes to the webcam page on snow-forecast.com, which also has a picture archive for the last four weeks. Not all resorts have a camera. Click a place to see all the sources side by side.'],
@@ -1183,10 +1185,12 @@ const TITLE_NO=document.title;
 let statusFn=null, statusHtml=false;
 function paintStatus(){ if(!statusFn) return; const s=$('status'); if(statusHtml) s.innerHTML=statusFn(); else s.textContent=statusFn(); }
 function setStatus(fn,html){ statusFn=fn; statusHtml=!!html; paintStatus(); }
+const ARIA=[['#marks','Snøkart','Snow map'],['.controls .seg','Visning','View'],['#v3d','Visning','View'],['section.notes','Metode','Method']];
 function applyLang(){
   const en=LANG==='en'; document.documentElement.lang=en?'en':'nb'; { const p=document.getElementById('pvl'); if(p) p.textContent=en?'Privacy':'Personvern'; const o=document.getElementById('oml'); if(o) o.textContent=en?'About PowCheck':'Om PowCheck'; }
   for(const [e,v] of I18N_ELS) e.innerHTML= en? v : e.dataset.no;
   document.title= en? (/^PowCheck/.test(TITLE_NO)? 'PowCheck – snow map of the Alps' : 'Alps Snow Map') : TITLE_NO;
+  for(const [q,no,e] of ARIA) document.querySelector(q)?.setAttribute('aria-label',L(no,e));
   paintAgrHead(); paintChips(); buildSelects(); buildModels();
   $('lang-no').setAttribute('aria-pressed',String(!en)); $('lang-en').setAttribute('aria-pressed',String(en));
   paintStatus();
@@ -1219,15 +1223,17 @@ function syncModels(){ const n=state.models.length, N=MODELS.length;
   document.querySelectorAll('#m-list input').forEach(i=>i.checked=state.models.includes(i.value)); }
 /* Én linje øverst: hvor det ventes mest snø neste døgn og hvor mye, regnet som kartet gjør det med Kommer · 1 døgn · Auto */
 let HEADKEY='';
-function topNext24(){ if(!latest?.places) return null; let best=null;
-  for(const P of PLACES){ const r=futVal(P[0],'auto',24); if(r&&isFinite(r.v)&&(!best||r.v>best.v)) best={name:P[1],v:+r.v}; }
-  return best; }
+function topNext24(){ if(!latest?.places) return null; const xs=[];
+  for(const P of PLACES){ const r=futVal(P[0],'auto',24); if(r&&isFinite(r.v)) xs.push({name:P[1],v:+r.v}); }
+  return topp(xs); }
+// Stedet med mest snø, og hvor mange andre som står med samme tall
+function topp(xs){ if(!xs.length) return null; const b=xs.reduce((a,x)=>x.v>a.v? x : a); return {...b,til:xs.filter(x=>fmtCm(x.v)===fmtCm(b.v)).length-1}; }
 function paintHeadline(){ const rn=$('runnotes');
   if(!latest){ rn.replaceChildren(); rn.removeAttribute('title'); HEADKEY=''; return; }
-  const t=topNext24(), has=!!t&&t.v>=1, key=[LANG,has,t?.name,t&&fmtCm(t.v)].join('|');
+  const t=topNext24(), has=!!t&&t.v>=1, key=[LANG,has,t?.name,t&&fmtCm(t.v),t?.til].join('|');
   if(key!==HEADKEY){ HEADKEY=key; const el=(tag,c,x)=>{ const e=document.createElement(tag); e.className=c; if(x!=null) e.textContent=x; return e; };
     if(has){ const lead=el('span','hl-lead'); lead.append(el('span','hl-l',L('Mest snø neste døgn:','Most snow next 24 h:')),el('span','hl-s',L('Mest snø 24 t:','Most snow 24 h:')));
-      rn.replaceChildren(lead,el('b','hl-name',t.name),el('b','hl-amt',`${fmtCm(t.v)} cm`)); }
+      rn.replaceChildren(lead,el('b','hl-name',t.name),...(t.til? [el('span','hl-til',L(`og ${t.til} ${t.til>1? 'andre' : 'annet'} ·`,`and ${t.til} ${t.til>1? 'others' : 'other'} ·`))] : []),el('b','hl-amt',`${fmtCm(t.v)} cm`)); }
     else rn.replaceChildren(el('span','hl-lead',L('Ingen snø av betydning ventes neste døgn','No significant snow expected in the next 24 h'))); }
   if(latest.notes) rn.title=L('Siste kjøring: ','Latest run: ')+notesT([].concat(latest.notes).join(' ')); else rn.removeAttribute('title'); }
 function save(){ try{ localStorage.setItem('snokart-ui',JSON.stringify({mode:state.mode,hf:state.hf,sfut:state.sfut,spr:state.spr,hp:state.hp,spast:state.spast,models:state.models,agr:state.agr})); }catch(e){} }
@@ -1369,7 +1375,7 @@ function renderDetail(){
   // Detaljene følger valget over kartet: det som kommer, eller det som har kommet, med den valgte perioden uthevet
   if(fut){ renderModelTable(body,key,pl,t0); labDetail(body,key,pl); renderTrend(body,key); } else renderPastTable(body,key,r,ok);
   const facts=[];
-  if(o&&o.hs!=null) facts.push(`${L('Snødybde målt','Measured snow depth')}: ${fmtCm(o.hs)} cm (${stn(o.station||L('stasjon','station'))}${o.elev?`, ${o.elev} m`:''}${o.src?`, ${o.src}`:''})`);
+  if(o&&o.hs!=null) facts.push(`${L('Snødybde målt','Measured snow depth')}: ${fmtCm(o.hs)} cm (${stn(o.station||L('stasjon','station'))}${o.elev?`, ${hoy(o.elev)} m`:''}${o.src?`, ${o.src}`:''})`);
   if(r&&(r.dTop!=null||r.dBot!=null||r.base)) facts.push(L('Snødybde rapportert: ','Reported snow depth: ')+[r.dTop!=null?`${L('topp','top')} ${fmtCm(r.dTop)} cm`:null, r.dBot!=null?`${L('nede','bottom')} ${fmtCm(r.dBot)} cm`:null, r.base?`base ${r.base} cm`:null].filter(Boolean).join(' · '));
   if(r&&Array.isArray(r.lifts)&&r.lifts.length===2) facts.push(L(`Åpent: ${r.lifts[0]} av ${r.lifts[1]} løfter`,`Open: ${r.lifts[0]} of ${r.lifts[1]} lifts`)+(Array.isArray(r.km)&&r.km.length===2?L(`, ${dec(r.km[0])} av ${dec(r.km[1])} km løyper`,`, ${dec(r.km[0])} of ${dec(r.km[1])} km of pistes`):''));
   if(r&&r.opens&&isFuture(r.opens)) facts.push(L('Åpner ','Opens ')+fmtDay(r.opens));
@@ -1407,7 +1413,10 @@ const AVA={FR:['Météo-France (BERA)','https://meteofrance.com/meteo-montagne/'
 const EUREGIO=new Set(['sta','isch','sol','obg','mayr','stub','kitz','galt','serf','naud','kaun','kuht','seef','htux','skiw','vg','abad','kron','cana','madc']);
 function avaFor(key){ if(EUREGIO.has(key)) return AVA.EU; return AVA[(PLACES.find(p=>p[0]===key)||[])[2]]||AVA.EAWS; }
 /* ---- modellene side om side og utvikling fra kjøring til kjøring ---- */
-const HS=[12,24,48,72,96,120,144,168,240,336];
+const HS=[12,24,48,72,120,168,240,336]; // de samme periodene som over kartet
+// Snow-forecast.com oppgir tiden som «12 pm 28 Dec»; på norsk: «28. des. kl. 12»
+function sfTid(s){ const m=LANG==='en'? null : /^(\d{1,2}) ?([ap])m (\d{1,2}) ([A-Z][a-z]{2})/.exec(s||''), k=m? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[4]) : -1;
+  return k<0? s||'' : `${m[3]}. ${['jan.','feb.','mars','april','mai','juni','juli','aug.','sep.','okt.','nov.','des.'][k]} kl. ${String(m[1]%12+(m[2]==='p'? 12 : 0)).padStart(2,'0')}`; }
 function hLab(h){ return h<24? `${h} ${L('t','h')}` : `${h/24} d`; }
 function shade(td,v){ if(v>=0.5) Farger.rute(td,v); }
 function mkTable(head){ const tbl=document.createElement('table'); tbl.className='dt'; const hd=document.createElement('thead'), hr=document.createElement('tr');
@@ -1425,7 +1434,7 @@ function renderModelTable(body,key,pl,t0){
     const r=document.createElement('td'); r.className='run'; r.textContent=opt.run||''; tr.append(r); tb.append(tr); };
   for(const [m,lab] of MODELS){ const mm=latest.omMeta?.[m]; row(mlab(mm?.label||lab), HS.map(h=>omSum(pl,m,h)), {model:m, cls: state.models.includes(m)?'':'off', run: initLabel(mm?.init)}); }
   row('GeoSphere 1 km', HS.map(h=>h>72? null : geoSum(pl,h)), {cls:'grp', run: initLabel(latest.geoRef)});
-  row('snow-forecast.com', HS.map(h=>sfSum(pl,h,t0)), {run: pl.sf?.issued||''});
+  row('snow-forecast.com', HS.map(h=>sfSum(pl,h,t0)), {run: sfTid(pl.sf?.issued)});
   const sets=HS.map(h=>omSet(pl,h).map(x=>x.v));
   row(L('Minst (valgte)','Lowest (selected)'), sets.map(v=>v.length? {v:Math.min(...v)} : null), {cls:'sum'});
   row(L('Median (valgte)','Median (selected)'), sets.map(v=>v.length? {v:median(v)} : null));
@@ -1438,7 +1447,7 @@ function renderModelTable(body,key,pl,t0){
     row(L('Sjanse ≥ 20 cm','Chance ≥ 20 cm'), HS.map(h=>{const v=epsAt(pl,h,'pr20'); return v==null?null:`${v} %`;})); }
   body.append(wrap(tbl));
   const n=document.createElement('p'); n.className='dnote';
-  n.textContent=L(`Open-Meteo-tallene gjelder ${pl.omElev?pl.omElev+' moh. (samme høyde som snow-forecast.com)':'modellens terrenghøyde'} og regner snø som 1 mm vann ≈ 0,7 cm. GeoSphere regnes som 1 mm ≈ 1 cm, så tallene er ikke helt like. Kjøring er når modellen startet (UTC). – betyr at modellen ikke rekker så langt eller ikke dekker stedet. Kryss av for å velge hvilke modeller som teller i median, spredning, enighet og kart.${e?'':' ECMWF-ensemblet mangler i denne kjøringen.'}`, `The Open-Meteo figures apply to ${pl.omElev?pl.omElev+' m above sea level (the same elevation as snow-forecast.com)':'the model terrain elevation'} and count snow as 1 mm of water ≈ 0.7 cm. GeoSphere is counted as 1 mm ≈ 1 cm, so the figures are not quite comparable. Run is when the model started (UTC). – means the model does not reach that far or does not cover the place. Tick to choose which models count in the median, spread, agreement and map.${e?'':' The ECMWF ensemble is missing in this run.'}`);
+  n.textContent=L(`Open-Meteo-tallene gjelder ${pl.omElev?pl.omElev+' moh. (samme høyde som snow-forecast.com)':'modellens terrenghøyde'} og regner snø som 1 mm vann ≈ 0,7 cm. GeoSphere regnes som 1 mm ≈ 1 cm, så tallene er ikke helt like. Kjøring er når modellen startet (UTC). – betyr at modellen ikke rekker så langt eller ikke dekker stedet. Kryss av for å velge hvilke modeller som teller i median, spredning, enighet og kart.${e?'':' ECMWF-ensemblet mangler i denne kjøringen.'}`, `The Open-Meteo figures apply to ${pl.omElev?hoy(pl.omElev)+' m above sea level (the same elevation as snow-forecast.com)':'the model terrain elevation'} and count snow as 1 mm of water ≈ 0.7 cm. GeoSphere is counted as 1 mm ≈ 1 cm, so the figures are not quite comparable. Run is when the model started (UTC). – means the model does not reach that far or does not cover the place. Tick to choose which models count in the median, spread, agreement and map.${e?'':' The ECMWF ensemble is missing in this run.'}`);
   body.append(n);
 }
 let mruns=null, mrunsSub=false;
@@ -1753,7 +1762,7 @@ function render(keepHeat){
   ['r-fut','s-fut'].forEach(id=>$(id).hidden=state.mode!=='fut'); ['r-past','s-past'].forEach(id=>$(id).hidden=state.mode!=='past');
   pressGroup('r-fut','h',state.hf); pressGroup('r-past','h',state.hp); syncSelects();
   const fut=state.mode==='fut'; const h=fut?state.hf:state.hp;
-  const hTxt = LANG==='en'? (h<=24? `${h} h` : `${h/24} days`) : (h<24? `${h} t` : h===168? '7 døgn' : (h%24===0? `${h/24} døgn`:`${h} t`));
+  const hTxt = LANG==='en'? (h<=24? `${h} h` : `${h/24} days`) : (h<24? `${h} timer` : h===24? 'døgn' : `${h/24} døgn`);
   $('maptitle').textContent = fut? (sprOn()? L(`Spredning i varselet, neste ${hTxt}`,`Forecast spread, next ${hTxt}`) : L(`Varslet snøfall neste ${hTxt}`,`Forecast snowfall, next ${hTxt}`)) : L(`Snø som har kommet siste ${hTxt}`,`Snow that has fallen, last ${hTxt}`);
   $('a-row').hidden=!fut; if(!AGR.includes(+state.agr)) state.agr=AGR.find(x=>x>=+state.agr)||5; pressGroup('a-row','a',state.agr);
   syncModels(); sprUi(sprOn()); if(!fut) $('m-dd').open=false;
@@ -1780,11 +1789,11 @@ function render(keepHeat){
     tr.onclick=()=>{state.sel=state.sel===key?null:key; render(true); if(state.sel) $('detail').scrollIntoView({block:'nearest',behavior:'smooth'});};
     const c=r? rampColor(r.v):null;
     let src=L('ingen data','no data');
-    if(r){ if(r.src==='obs'||r.src==='net'){ const o=r.st, d=netPast(key,h); src=`${L('Målt','Measured')}: ${stn(o.name)}${o.elev?`, ${o.elev} m`:''} (${o.src||''})${d!=null?` · ${L('snødybden','snow depth')} ${fmtSigned(d)} cm`:''}`; }
-      else if(r.src==='sf'){ src=`snow-forecast.com${pl.sf?.elev?`, ${pl.sf.elev} m`:''}${pl.sf?.issued?` · ${L('utstedt','issued')} ${pl.sf.issued}`:''}`; }
+    if(r){ if(r.src==='obs'||r.src==='net'){ const o=r.st, d=netPast(key,h); src=`${L('Målt','Measured')}: ${stn(o.name)}${o.elev?`, ${hoy(o.elev)} m`:''} (${o.src||''})${d!=null?` · ${L('snødybden','snow depth')} ${fmtSigned(d)} cm`:''}`; }
+      else if(r.src==='sf'){ src=`snow-forecast.com${pl.sf?.elev?`, ${hoy(pl.sf.elev)} m`:''}${pl.sf?.issued?` · ${L('utstedt','issued')} ${sfTid(pl.sf.issued)}`:''}`; }
       else if(r.src==='geo'){ src=`GeoSphere 1 km · ${L('kjøring','run')} ${fmtT(latest.geoRef)}`; }
-      else if(r.src==='om'){ const mm=latest.omMeta?.[r.m]; src=`${mlab(mm?.label||r.m)}${mm?.init?` · ${L('kjøring','run')} ${initLabel(mm.init)}`:''}${pl.omElev?` · ${pl.omElev} m`:''}`; }
-      else if(r.src==='med'){ src=`${L('Median av','Median of')} ${r.n} ${L('modeller','models')}, ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm${pl.omElev?` · ${pl.omElev} m`:''}`; }
+      else if(r.src==='om'){ const mm=latest.omMeta?.[r.m]; src=`${mlab(mm?.label||r.m)}${mm?.init?` · ${L('kjøring','run')} ${initLabel(mm.init)}`:''}${pl.omElev?` · ${hoy(pl.omElev)} m`:''}`; }
+      else if(r.src==='med'){ src=`${L('Median av','Median of')} ${r.n} ${L('modeller','models')}, ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm${pl.omElev?` · ${hoy(pl.omElev)} m`:''}`; }
       else if(r.src==='spr'){ src=`${r.n} ${L('modeller gir','models give')} ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`; }
       else if(r.src==='eps'){ src=`ECMWF ENS: 10–90 % ${fmtCm(r.p10)}–${fmtCm(r.p90)} cm`; }
       else if(r.src==='mod'||r.src==='modx'){ const nm=r.src==='mod'? 'GeoSphere' : 'GeoSphere + Open-Meteo'; src=L(`Modell (${nm}), ${Math.round(r.cov)} av ${h} t dekket`,`Model (${nm}), ${Math.round(r.cov)} of ${h} h covered`); }
