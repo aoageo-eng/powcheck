@@ -6,6 +6,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 28. desember 2026
 
+- **Nytt ikon:** En hake som går opp til en fjelltopp i snøfargene og løser seg opp i puddersnø, det samme merket som på Instagram.
+  `favicon.svg` er en forenklet utgave for fanen, og `assets/ikon-180.png` brukes når siden legges på Hjem-skjermen.
 - **Ferskere modeller til fast tid:** Jobben `Fyll` startes nå kl. 11:02 og 23:02 av to planlagte oppgaver, fordi GitHub startet den flere
   timer for sent eller ikke i det hele tatt.
 - **«Meldt mot kom» får data igjen:** Databasen hadde stått stille siden 17. desember. De 22 kjøringene som manglet, er fylt inn, og nye
