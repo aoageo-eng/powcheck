@@ -4,6 +4,12 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 29. desember 2026
+
+- **Klart for privat repo:** Jobbene på GitHub og skriptene for Alpene henter repoet og modelldataene i `om-cache` med egen tilgang, så de skal
+  virke også når repoet blir privat. Kontrollsummen for `tools/snokart_fetch.py` er byttet i begge de planlagte oppdateringene. Ingenting er
+  endret på sidene.
+
 ## 28. desember 2026
 
 - **Søk på Norge-kartet:** Feltet «Søk sted» står nå under kartet, som i Alpene. Det finner stedene på navn og område, også uten æ, ø og å,
