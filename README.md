@@ -104,7 +104,11 @@ kjøring som mangler, fylles inn neste gang. Siden henter filen på nytt når de
 
 `hosting/hent.php` kjøres av cron på webhotellet. Det ser etter ny commit på main, laster den ned og legger ut det som er endret.
 Verktøy, jobber, arkiv og dokumentasjon legges aldri ut. Nye filer som nettsiden trenger, må tillates i `skalUt()`. Innstillingene
-ligger i `config.php` på webhotellet, aldri i repoet.
+ligger i `hoved.php` (hovedsiden) og `test.php` (testsiden) på webhotellet, aldri i repoet.
+
+- Hovedsiden ligger i `public_html`, og varseltjenesten i undermappen `public_html/varsel`. Undermappen arver `.htaccess` fra hovedsiden,
+  så skriptet lager en egen til den. Endres hodene i `varsel/server/varsel/index.php`, må `varselHtaccess()` endres også.
+- Skriptet på webhotellet oppdateres ikke av seg selv når `hosting/hent.php` endres.
 
 ## Om-siden
 

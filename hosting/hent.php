@@ -6,6 +6,7 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 const REPO = 'aoageo-eng/powcheck';
+const MERKE = '# Lages av hosting/hent.php';
 $c = require ($argv[1] ?? __DIR__ . '/config.php');
 $mal = rtrim($c['mal'], '/'); $test = !empty($c['test']); $nokkel = $c['nokkel'] ?? '';
 if (!is_dir($mal) || !is_writable($mal)) feil("webmappen finnes ikke: $mal");
@@ -64,8 +65,11 @@ foreach (['data/latest.json', 'data/version.json'] as $k) if (!is_array(json_dec
 // 3. Legg ut bare det som er endret. Sidene og version.json til slutt, så de aldri peker på filer som ikke er på plass
 $rang = fn(string $f): int => str_ends_with($f, 'version.json') ? 2 : (str_ends_with($f, '.html') ? 1 : 0);
 usort($nye, fn($a, $b) => $rang($a) <=> $rang($b) ?: strcmp($a, $b));
+foreach ($test ? ['.htaccess'] : ['.htaccess', 'varsel/.htaccess'] as $k) if (is_file("$mal/$k") && !str_starts_with((string) file_get_contents("$mal/$k"), MERKE)) feil("$k er laget av noen andre. Se på den og flytt den først");
 $endret = 0; $liste = [];
 $ut = function (string $f, string $s) use ($mal, &$endret, &$liste): void { $liste[] = $f; if (is_file("$mal/$f") && hash_file('sha256', "$mal/$f") === hash('sha256', $s)) return; legg("$mal/$f", $s); $endret++; };
+// Varseltjenesten ligger i undermappen varsel/ og arver .htaccess herfra. Den får sin egen først, ellers gir lenkene i e-postene 403
+if (!$test) $ut('varsel/.htaccess', varselHtaccess());
 $ut('.htaccess', htaccess($test)); $ut('robots.txt', $test ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n");
 foreach ($nye as $f) {
     $s = (string) file_get_contents("$rot/$f");
@@ -78,9 +82,14 @@ legg($status, json_encode(['merke' => $merke, 'sha' => $sha, 'tid' => gmdate('c'
 echo gmdate('c'), ' lagt ut ', substr($sha, 0, 7), ': ', count($liste), " filer, $endret endret, $borte slettet\n";
 
 function htaccess(bool $test): string {
-    return "# Lages av hosting/hent.php\nDirectoryIndex index.html\nOptions -Indexes\nAddType font/woff2 .woff2\nAddDefaultCharset utf-8\n"
-        . "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteCond %{REQUEST_URI} !^/\\.well-known/\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]\n</IfModule>\n"
+    return MERKE . "\nDirectoryIndex index.html\nOptions -Indexes\nAddType font/woff2 .woff2\nAddDefaultCharset utf-8\n"
+        . "<IfModule mod_rewrite.c>\nRewriteEngine On\n"
+        . ($test ? '' : "RewriteCond %{HTTP_HOST} ^www\\.powcheck\\.no$ [NC]\nRewriteCond %{REQUEST_URI} !^/\\.well-known/\nRewriteRule ^ https://powcheck.no%{REQUEST_URI} [R=301,L]\n")
+        . "RewriteCond %{HTTPS} !=on\nRewriteCond %{REQUEST_URI} !^/\\.well-known/\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]\n</IfModule>\n"
         . "<IfModule mod_deflate.c>\nAddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml\n</IfModule>\n"
         . "<IfModule mod_headers.c>\nHeader set X-Content-Type-Options nosniff\nHeader set Referrer-Policy strict-origin-when-cross-origin\n" . ($test ? "Header set X-Robots-Tag \"noindex, nofollow\"\n" : '')
         . "Header set Cache-Control \"max-age=600\"\n<FilesMatch \"\\.woff2$\">\nHeader set Cache-Control \"max-age=2592000\"\n</FilesMatch>\n<FilesMatch \"^version\\.json$\">\nHeader set Cache-Control \"no-cache\"\n</FilesMatch>\n</IfModule>\n";
+}
+function varselHtaccess(): string { // samme hoder som varsel/index.php setter selv; uten dem gjelder hovedsidens, som lar sidene mellomlagres
+    return MERKE . "\nDirectoryIndex index.php\n<IfModule mod_headers.c>\nHeader set Cache-Control \"no-store\"\nHeader set Referrer-Policy \"no-referrer\"\nHeader set X-Robots-Tag \"noindex\"\n</IfModule>\n";
 }

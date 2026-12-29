@@ -6,6 +6,9 @@ her når de gjøres (se `CLAUDE.md`).
 
 ## 29. desember 2026
 
+- **Flytting til Gigahost, klargjøring:** `hosting/hent.php` sender www.powcheck.no videre til powcheck.no, slik GitHub gjør i dag, og gir
+  varseltjenesten sin egen `.htaccess`. Uten den ville lenkene i varsel-e-postene sluttet å virke når hovedsiden ble lagt i mappen over.
+  Finnes det en `.htaccess` som skriptet ikke har laget selv, stopper det uten å endre noe. Ingenting er endret på sidene.
 - **Klart for privat repo:** Jobbene på GitHub og skriptene for Alpene henter repoet og modelldataene i `om-cache` med egen tilgang, så de skal
   virke også når repoet blir privat. Kontrollsummen for `tools/snokart_fetch.py` er byttet i begge de planlagte oppdateringene. Ingenting er
   endret på sidene.
