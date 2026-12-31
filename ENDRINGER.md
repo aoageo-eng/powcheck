@@ -8,8 +8,8 @@ her når de gjøres (se `CLAUDE.md`).
 
 - **Favoritter:** Stjernen i stedskortet legger stedet på en egen linje øverst, med snømengden for perioden og kilden som er valgt.
   Favorittene får alltid navn på kartet så lenge det er plass, og en stjerne i listen. De lagres bare i nettleseren, uten konto, og
-  personvernsiden sier det. (KODE)
-- **Delingsbilde:** Lenker til PowCheck viser nå et bilde med logoen og kartet, ett for Alpene og ett for Norge. (KODE)
+  personvernsiden sier det. (e943d7c)
+- **Delingsbilde:** Lenker til PowCheck viser nå et bilde med logoen og kartet, ett for Alpene og ett for Norge. (e943d7c)
 
 ## 29. desember 2026
 
