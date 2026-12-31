@@ -8,11 +8,18 @@
 <meta property="og:title" content="PowCheck – snøkart for Alpene">
 <meta property="og:description" content="Varslet snøfall, målt økning i snødybde og snø rapportert av skistedene i Alpene. Oppdateres kl. 07:30 og 19:05.">
 <meta property="og:url" content="https://powcheck.no/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PowCheck">
+<meta property="og:image" content="https://powcheck.no/assets/dele-alpene.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PowCheck: 3D-kart over Alpene med snømengde i farger">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1f5fa8">
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/ikon-180.png">
 <link rel="stylesheet" href="assets/fonts.css?v=2">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=2">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Navn og tall på kartet har sin egen skrift, med tall i full høyde */
 #mapbox svg text,.t3lab,.t3lab b,.t3lab.city{font-family:var(--f-map);font-variant-numeric:lining-nums}
 #base text{font-weight:700}
@@ -25,6 +32,7 @@ select.chip:disabled{opacity:.5;cursor:not-allowed}
 .sprnote{margin:6px 16px 10px;padding:7px 11px;border-left:4px solid var(--accent);border-radius:6px;background:var(--chip);font-size:13px;line-height:1.4}
 @media (max-width:560px){.sprchk{padding:4px 7px;gap:5px;font-size:12px}.sprnote{margin:6px 12px 8px;font-size:12.5px}}
 @media (max-width:340px){.controls .chips button.chip{padding:4px 3.5px}.controls .row .lbl{min-width:44px;font-size:10px}}
+@media (max-width:560px){.favk{padding:4px 10px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -334,8 +342,9 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
   .astamp{left:7px;top:6px;padding:4px 8px 5px}
   .astamp b{font-size:17px}
   .pick{margin:8px 12px 0}
-  .pick .ph{flex-wrap:wrap;gap:2px 8px}
-  .pick .pn{min-width:0;max-width:calc(100% - 160px)}
+  .pick .ph{flex-wrap:wrap;gap:2px 8px;position:relative;padding-right:30px}
+  .pick .px{position:absolute;top:0;right:0}
+  .pick .pn{min-width:0;max-width:100%}
   .pick .pm{order:3;flex-basis:100%}
 }
 </style>
@@ -352,6 +361,7 @@ body.v3 #key-mod,body.v3 #key-obs,body.v3 #key-cont{display:none}
     <a class="full" href="./" target="_blank" rel="noopener">Åpne i fullskjerm ↗</a>
   </header>
   <p id="runnotes" class="highlights" aria-live="polite"></p>
+  <div class="favs" id="favs" hidden></div>
 
   <div class="controls">
     <div class="row">
@@ -571,6 +581,7 @@ const PowData = (() => {
 <script src="assets/vaer.js?v=4"></script>
 <script src="assets/soyler.js?v=1"></script>
 <script src="assets/varsel.js?v=3"></script>
+<script src="assets/favoritter.js?v=1"></script>
 <script>
 /* ---- Kart-lab (desember 2026): stedssøk under kartet, avspilling av snøen som kommer, regnrisiko i lavere
    terreng og en kaldere fargeskala. Bare funksjoner her; hovedskriptet kaller labInit() før første tegning. ---- */
@@ -682,7 +693,7 @@ function labPick(vals,fut,h){ const box=$('pick'), key=state.sel, P=key&&PLACES.
   const pl=latest.places?.[key]||{}, sf=pl.sf||{}, r=vals[key], per=perTxt(h,fut), Per=per[0].toUpperCase()+per.slice(1);
   const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
   const head=mk('div','ph'), nm=mk('b','pn',P[1]), meta=mk('span','pm',[labCC(P[2]),sf.bot&&sf.top?`${labM(sf.bot)}–${labM(sf.top)} m`:null].filter(Boolean).join(' · '));
-  const x=mk('button','px','✕'); x.dataset.act='close'; x.setAttribute('aria-label',L('Lukk','Close')); head.append(nm,varselKnapp(P),meta,x);
+  const x=mk('button','px','✕'); x.dataset.act='close'; x.setAttribute('aria-label',L('Lukk','Close')); head.append(nm,Fav.knapp('alpene',key,P[1],LANG==='en'),varselKnapp(P),meta,x);
   const val=mk('div','pv'), spr=r?.src==='spr'; val.append(spr? L(`Spredning ${per}: `,`Spread ${per}: `) : fut? L(`Varslet ${per}: `,`Forecast ${per}: `) : `${Per}: `, mk('b',null,r? `${fmtCm(r.v)} cm`:'–'));
   if(spr) val.append(mk('span','ps',L(` · modellene gir ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`,` · the models give ${fmtCm(r.lo)}–${fmtCm(r.hi)} cm`)));
   else if(r&&r.src) val.append(mk('span','ps',` · ${r.src==='om'? mlab(MSRC[r.m]||r.m) : SRCT()[r.src]}`));
@@ -1068,6 +1079,7 @@ function t3Fx(dt){ const s=dt/1000, P=T3.snow.geometry.attributes.position, a=P.
 // Merker: de største snømengdene pluss valgt sted, som HTML over 3D-bildet
 function t3Labels(){ const box=$('t3labs'), vals=LASTV||{}, keep=new Set();
   const top=PLACES.filter(P=>vals[P[0]]?.v>=0.5).sort((a,b)=>vals[b[0]].v-vals[a[0]].v).slice(0,innerWidth<600?8:12).map(P=>P[0]);
+  for(const k of Fav.liste('alpene')) if(!top.includes(k)&&PLACES.some(p=>p[0]===k)) top.push(k);
   if(state.sel&&!top.includes(state.sel)) top.push(state.sel);
   top.forEach((k,rank)=>{ keep.add(k); let e=T3.labs.get(k); const P=PLACES.find(p=>p[0]===k);
     if(!e){ e=document.createElement('button'); e.type='button'; e.className='t3lab'; e.addEventListener('click',()=>{ state.sel=state.sel===k?null:k; render(true); }); box.append(e); T3.labs.set(k,e); }
@@ -1243,6 +1255,9 @@ function paintHeadline(){ const rn=$('runnotes');
       rn.replaceChildren(lead,el('b','hl-name',t.name),...(t.til? [el('span','hl-til',L(`og ${t.til} ${t.til>1? 'andre' : 'annet'} ·`,`and ${t.til} ${t.til>1? 'others' : 'other'} ·`))] : []),el('b','hl-amt',`${fmtCm(t.v)} cm`)); }
     else rn.replaceChildren(el('span','hl-lead',L('Ingen snø av betydning ventes neste døgn','No significant snow expected in the next 24 h'))); }
   if(latest.notes) rn.title=L('Siste kjøring: ','Latest run: ')+notesT([].concat(latest.notes).join(' ')); else rn.removeAttribute('title'); }
+/* Favorittene (assets/favoritter.js): linjen under «Mest snø» viser tallene for det som er valgt over kartet */
+function paintFavs(vals){ Fav.stripe($('favs'),{rader:Fav.liste('alpene').map(k=>PLACES.find(p=>p[0]===k)).filter(Boolean).map(P=>({key:P[0],navn:P[1],v:vals[P[0]]?.v,txt:vals[P[0]]? `${fmtCm(vals[P[0]].v)} cm` : '–'})),valgt:state.sel,velg:labFocusPlace,en:LANG==='en'}); }
+Fav.endret(()=>render(true));
 function save(){ try{ localStorage.setItem('snokart-ui',JSON.stringify({mode:state.mode,hf:state.hf,sfut:state.sfut,spr:state.spr,hp:state.hp,spast:state.spast,models:state.models,agr:state.agr})); }catch(e){} }
 function pressGroup(rowId, attr, val){ document.querySelectorAll(`#${rowId} button`).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset[attr]==String(val)))); }
 
@@ -1626,7 +1641,7 @@ function drawMarks(vals,spts=[]){
   // Hvilke steder som får prikk: valgt sted, de fem høyeste verdiene, de største skistedene og så resten etter verdi –
   // men bare der det er plass. Avstanden krymper når man zoomer inn, så flere steder kommer frem.
   const top=PLACES.filter(p=>vals[p[0]]?.v>0).sort((a,b)=>vals[b[0]].v-vals[a[0]].v).slice(0,5).map(p=>p[0]);
-  const rank=k=>{ if(k===state.sel) return -100; const t=top.indexOf(k); if(t>=0) return t-50; const i=MAJOR.indexOf(k); return i>=0? i : 999-(vals[k]?.v??-1)/1e3; };
+  const rank=k=>{ if(k===state.sel) return -100; const t=top.indexOf(k); if(t>=0) return t-50; if(Fav.har('alpene',k)) return -10; const i=MAJOR.indexOf(k); return i>=0? i : 999-(vals[k]?.v??-1)/1e3; };
   const gap=(sm?34:MARK_GAP)*u, taken=[], vis=new Set();
   for(const P of [...PLACES].sort((a,b)=>rank(a[0])-rank(b[0]))){ const x=px(P[4]), y=py(P[3]);
     if(P[0]===state.sel || !taken.some(([a,b])=>(a-x)**2+(b-y)**2<gap*gap)){ taken.push([x,y]); vis.add(P[0]); } }
@@ -1646,7 +1661,7 @@ function drawMarks(vals,spts=[]){
            else g.appendChild(el('circle',{cx:x,cy:y,r:(sel?6:4.5)*u,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':2*u})); }
     else g.appendChild(el('circle',{cx:x,cy:y,r:3*u,fill:'none',stroke:'var(--border)','stroke-width':1.2*u}));
     const label = r&&!(r.quiet&&r.v<0.5)? `${fmtCm(r.v)}`:'';
-    const showName = sel || (r && r.v>=0.5) || ZK>=2.5;
+    const showName = sel || (r && r.v>=0.5) || ZK>=2.5 || Fav.har('alpene',key);
     const txt = showName? (label? `${name}\u2002${label}`:name) : label;
     if(txt){ const pref=x+7*u+(txt.length*cwN+8)*u>xr-2*u? -1 : 1;
       // Plasser: til høyre eller venstre for prikken, ellers over eller under den. Navnet skal ikke dekke andre navn, prikker eller kartknappene,
@@ -1808,10 +1823,10 @@ function render(keepHeat){
       if(r.partial && !r.src.startsWith('mod')) src+=L(' · dekker ikke hele perioden',' · does not cover the whole period'); }
     else if(!fut && stationOf(key)){ src=`${L('Ingen måling for perioden','No measurement for the period')} (${stn(stationOf(key).name)})`; }
     tr.innerHTML=`<td></td><td class="cc"></td><td class="num"></td><td class="agr"></td><td class="src"></td><td></td><td></td>`;
-    tr.children[0].innerHTML = `<span class="sw" style="background:${c?css([c[0],c[1],c[2],Math.max(.15,c[3])]):'transparent'}"></span>`; tr.children[0].append(name); tr.children[0].append(varselKnapp(P,true)); labRowIcon(tr.children[0],key,fut);
+    tr.children[0].innerHTML = `<span class="sw" style="background:${c?css([c[0],c[1],c[2],Math.max(.15,c[3])]):'transparent'}"></span>`; if(Fav.har('alpene',key)) tr.children[0].append(Fav.ikon()); tr.children[0].append(name); tr.children[0].append(varselKnapp(P,true)); labRowIcon(tr.children[0],key,fut);
     tr.children[1].textContent=cc; tr.children[2].textContent= r? fmtCm(r.v):'–'; tr.children[4].textContent=src; fillAgree(tr.children[3],key,fut); tr.children[3].hidden=!fut; fillRepCam(tr,key); tb.appendChild(tr); }
   $('thval').textContent = sprOn()? L('cm spredning','cm spread') : fut? L('cm varslet','cm forecast'):'cm';
-  paintHeadline();
+  paintHeadline(); paintFavs(vals);
   renderDetail();
   labAfterRender(vals,fut,h);
 }

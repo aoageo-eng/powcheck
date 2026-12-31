@@ -21,6 +21,11 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   bakover. Søylene kommer fra samme kilde som tallet i kortet, og summen av dem er tallet på kartet. For modellmedianen og
   ECMWF-ensemblet er hver søyle økningen i medianen av samlet snø (summen av medianene per 12 timer er et annet tall).
   Oppgir kilden bare en sum for et lengre tidsrom, er søylen like bred som tidsrommet. Avspillingen bruker de samme tallene.
+- `assets/favoritter.js` er favorittstedene på begge kartene: stjernen i stedskortet og linjen under «Mest snø». Linjen viser tallet for
+  det som er valgt over kartet, og er skjult når det ikke er noen favoritter og når Norge viser «Målt». Listen ligger bare i nettleseren
+  (`powcheck-fav` i localStorage).
+- `assets/dele-alpene.jpg` og `assets/dele-norge.jpg` (1200 × 630) er bildene som vises når noen deler en lenke (`og:image`). Fargene i
+  dem er et eksempel fra 28. og 29. desember 2026, ikke dagens varsel, så de har ingen tall.
 - `data/` fylles av de planlagte oppdateringene kl. 07:30 og 19:05 (november–mars). Rett etter at
   skriptet har kjørt, kjører oppdateringen `tools/publish_snow.py` og dytter resultatet hit.
   (Appen «Snøkart Alpene» på claude.ai var forløperen til PowCheck og oppdateres ikke lenger.)
