@@ -8,12 +8,12 @@ her når de gjøres (se `CLAUDE.md`).
 
 - **Velg intervall:** Et kryss ved linjen under kartet gir en slider der begge ender kan dras, i Alpene og Norge. Man kan også flytte hele
   intervallet eller trykke på en dag. Kart, stedskort, søyler, liste, tabeller og avspilling følger intervallet. Periodeknappene over kartet
-  er som før. (KODE)
+  er som før. (652db7c)
 - **«Auto» i Alpene:** Auto setter nå sammen GeoSphere det første døgnet, snow-forecast.com så langt det rekker og økningen i medianen fra
   ECMWF-ensemblet. Før byttet den kilde etter hvor lang perioden var, så summen kunne falle når perioden ble lengre (Tignes 31. desember: 103 cm
-  for 5 døgn, 71 cm for 7). Tallene for 2 døgn og for 7 døgn og lengre blir derfor andre enn før. (KODE)
+  for 5 døgn, 71 cm for 7). Tallene for 2 døgn og for 7 døgn og lengre blir derfor andre enn før. (652db7c)
 - **Norge:** Rutenettet har nå alle halvdøgnene, i et mer kompakt format. Med Auto viser kartflaten MET Nordic så langt den rekker og deretter
-  modellmedianen, også når perioden er lengre enn MET Nordic. (KODE)
+  modellmedianen, også når perioden er lengre enn MET Nordic. (652db7c)
 
 ## 31. desember 2026
 
