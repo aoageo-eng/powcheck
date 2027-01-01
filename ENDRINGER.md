@@ -4,6 +4,17 @@ Alt som er endret på PowCheck, nyeste øverst. Dataoppdateringene morgen og kve
 commiten: `https://github.com/aoageo-eng/powcheck/commit/<kode>` viser nøyaktig hva som ble endret. Nye endringer føres inn
 her når de gjøres (se `CLAUDE.md`).
 
+## 1. januar 2027
+
+- **Velg intervall:** Et kryss ved linjen under kartet gir en slider der begge ender kan dras, i Alpene og Norge. Man kan også flytte hele
+  intervallet eller trykke på en dag. Kart, stedskort, søyler, liste, tabeller og avspilling følger intervallet. Periodeknappene over kartet
+  er som før. (KODE)
+- **«Auto» i Alpene:** Auto setter nå sammen GeoSphere det første døgnet, snow-forecast.com så langt det rekker og økningen i medianen fra
+  ECMWF-ensemblet. Før byttet den kilde etter hvor lang perioden var, så summen kunne falle når perioden ble lengre (Tignes 31. desember: 103 cm
+  for 5 døgn, 71 cm for 7). Tallene for 2 døgn og for 7 døgn og lengre blir derfor andre enn før. (KODE)
+- **Norge:** Rutenettet har nå alle halvdøgnene, i et mer kompakt format. Med Auto viser kartflaten MET Nordic så langt den rekker og deretter
+  modellmedianen, også når perioden er lengre enn MET Nordic. (KODE)
+
 ## 31. desember 2026
 
 - **Favoritter:** Stjernen i stedskortet legger stedet på en egen linje øverst, med snømengden for perioden og kilden som er valgt.

@@ -14,7 +14,7 @@ ECMWF-ensemblet (51 medlemmer) og percentiler regnes ut som for Alpene.
 
 Filer i DATAMAPPE:
   latest.json   stedene: blokker per modell fremover (b) og bakover (pb), ensemblet (eps), modellenes kjøretid
-  grid.json     rutenettet: summer per modell for 12 t … 14 døgn fremover (f) og 12 t … 7 døgn bakover (p)
+  grid.json     rutenettet: snøen per 12 timer fremover (fd, i mm) og summer for 12 t … 7 døgn bakover (p, i cm), per modell
   version.json  tidspunktet siden bruker for å se at det finnes nye data
   ensdogn.json  ensemblets 10-, 50- og 90-persentil for hvert døgn 1–14, bare fra de faste kjøringene (til tools/norge_fasit.py)
   arkiv/ÅÅÅÅ-MM.json  for hver kjøring: døgnsummer dag 1–5 per sted og modell, og modellert snø siste døgn
@@ -354,15 +354,19 @@ def main(argv):
               'fh': FH, 'ph': PH, 'models': [[k, lab] for k, _, lab, _ in MODELS], 'init': init,
               'places': places, 'errors': res['errors'],
               'counts': {'steder': f'{len(P)}/{len(STEDER)}', 'rutenett': f'{len(G)}/{len(GRID)}', 'ensemble': f'{len(E)}/{len(STEDER)}'}}
-    f, p = {}, {}
+    # Fremover har rutenettet alle halvdøgnene, så slideren på siden kan velge hvilken som helst periode. For at filen skal være liten, står
+    # økningen fra forrige halvdøgn i hele mm (tideler av en cm). Lagt sammen gir de nøyaktig summene avrundet til 0,1 cm.
+    gh = list(range(12, AHEAD_H + 1, 12))
+    fd, p = {}, {}
     for k, *_ in MODELS:
-        fv = [sums(G[g[0]][k][0], FH) if k in G.get(g[0], {}) else [None] * len(FH) for g in grid_pts]
+        fv = [sums(G[g[0]][k][0], gh) if k in G.get(g[0], {}) else [None] * len(gh) for g in grid_pts]
         pv = [sums(G[g[0]][k][1], PH) if k in G.get(g[0], {}) else [None] * len(PH) for g in grid_pts]
         if any(v is not None for row in fv + pv for v in row):
-            f[k] = [[row[i] for row in fv] for i in range(len(FH))]
+            mm = [[None if v is None else round(v * 10) for v in row] for row in fv]
+            fd[k] = [[None if row[i] is None else row[i] - (row[i - 1] if i else 0) for row in mm] for i in range(len(gh))]
             p[k] = [[row[i] for row in pv] for i in range(len(PH))]
-    grid = {'run': run, 't0': iso(t0), 'fh': FH, 'ph': PH, 'step_km': 25,
-            'pts': [g[:3] for g in GRID], 'f': f, 'p': p}
+    grid = {'run': run, 't0': iso(t0), 'fh': gh, 'ph': PH, 'step_km': 25,
+            'pts': [g[:3] for g in GRID], 'fd': fd, 'p': p}
 
     # Arkiv: døgnsummer dag 1–5 fra T0 per sted og modell, ensemblemedianen og modellert snø siste døgn før T0
     month = t0.astimezone(OSLO).strftime('%Y-%m')

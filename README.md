@@ -21,6 +21,13 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   bakover. Søylene kommer fra samme kilde som tallet i kortet, og summen av dem er tallet på kartet. For modellmedianen og
   ECMWF-ensemblet er hver søyle økningen i medianen av samlet snø (summen av medianene per 12 timer er et annet tall).
   Oppgir kilden bare en sum for et lengre tidsrom, er søylen like bred som tidsrommet. Avspillingen bruker de samme tallene.
+- `assets/tid.js` er linjen under kartet og navnene på periodene («neste 2 døgn», «helgen 2.–3. jan»). Uten kryss for «Velg intervall» gjelder
+  periodeknappene over kartet, og linjen er bare avspillingen i Alpene. Med kryss kan begge ender dras i halve døgn, og tallet er snøen mellom
+  dem: summen av 12-timersblokkene for én modell, medianen av modellenes summer, eller hvor mye medianen i ECMWF-ensemblet øker. En dag er
+  døgnet som slutter kl. 19. Intervallet lagres ikke. Endres filen, må `?v=` økes på begge sidene.
+- «Auto» i Alpene setter sammen én kilde per halvdøgn: GeoSphere det første døgnet, snow-forecast.com så langt det rekker for minst 90 % av
+  stedene (vanligvis rundt fem døgn), og deretter økningen i medianen fra ECMWF-ensemblet (`ens.json`). Skiftet kommer på samme tidspunkt over hele
+  kartet. Hvert halvdøgn har samme tall uansett periode, så summen faller aldri når perioden blir lengre. Uten `ens.json` brukes modellmedianen.
 - `assets/favoritter.js` er favorittstedene på begge kartene: stjernen i stedskortet og linjen under «Mest snø». Linjen viser tallet for
   det som er valgt over kartet, og er skjult når det ikke er noen favoritter og når Norge viser «Målt». Listen ligger bare i nettleseren
   (`powcheck-fav` i localStorage).
@@ -72,7 +79,8 @@ Endringene på siden står i `ENDRINGER.md`, og reglene for den som skal endre n
   Jobben legger resultatet rett i `data/norge/` på main:
   - `latest.json` – stedene: 12-timersblokker per modell fremover (`b`) og bakover (`pb`, modellert), ECMWF-ensemblet
   - `vaer.json` – vind og temperatur i fjellhøyde for stedene (se «Vind og temperatur» under)
-  - `grid.json` – rutenettet: summer per modell for 12 t–14 døgn fremover (`f`) og 12 t–7 døgn bakover (`p`)
+  - `grid.json` – rutenettet per modell: snøen i hvert halvdøgn 14 døgn fremover (`fd`, i mm, lagt sammen gir det summene avrundet til 0,1 cm) og
+    summer for 12 t–7 døgn bakover (`p`, i cm). Siden leser også eldre filer med summer fremover (`f`); da stopper slideren bare ved tidspunktene i `fh`
   - `version.json` – siden henter de store filene bare når denne endres. Mangler den, hentes dataene likevel når kartet er tomt
   - `arkiv/ÅÅÅÅ-MM.json` – døgnsummer dag 1–5 per sted og modell for hver kjøring, til senere etterprøving
   - `met.json` – varselet fra Meteorologisk institutt og `stasjoner.json` – målt snødybde (se «MET Norge og målinger» under)
@@ -152,8 +160,8 @@ Jobben `.github/workflows/met.yml` går hver tredje time fra november til mars o
   Andelen snø går jevnt fra alt ved 0 °C til ingenting ved 2 °C, og 1 mm gir 0,7 cm, som hos Open-Meteo. Varselet begynner ved
   inneværende time, så timene fra `t0` til nå tas fra forrige henting (`h`). Stemmer ikke `t0`, bruker siden modellene som før.
 - «Auto» for stedene er MET Norge så langt varselet rekker (9–10 døgn). Er perioden lengre, legges modellmedianen til
-  for resten. Kartflaten har ikke varselet fra MET og
-  bruker MET Nordic eller medianen fra Open-Meteo. MET Norge er ikke med i medianen, «Enige om» eller spredningen, for MET Nordic er
+  for resten, halvdøgn for halvdøgn. Kartflaten har ikke varselet fra MET og
+  bruker MET Nordic så langt den rekker, og deretter medianen fra Open-Meteo. MET Norge er ikke med i medianen, «Enige om» eller spredningen, for MET Nordic er
   allerede der.
 - `tools/frost_fetch.py` henter målt snødybde fra værstasjonene i Frost og skriver `data/norge/stasjoner.json`. Det krever
   hemmeligheten `FROST_CLIENT_ID` (Settings → Secrets and variables → Actions). Uten filen er «Målt» skjult på siden.

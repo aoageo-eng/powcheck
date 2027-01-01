@@ -134,7 +134,8 @@ const Vaer = (() => {
 
   const MAXH = 168, FRESH = 3, LOOSE = 5; // notisen følger perioden som er valgt, høyst 7 døgn (så langt vinden er hentet); cm som regnes som nysnø, og som løs snø fra før
   /* o: {data, key, t0 (ms), h (timer), fut, snow (cm per 12-timersblokk i perioden, eldste først), total (cm, som vist på siden),
-         before (cm per 12-timersblokk de to døgnene før perioden, eldste først), rain (false: siden viser regnfaren selv), tour (toppturområde uten heiser), gap (tusenskille), lang} */
+         before (cm per 12-timersblokk de to døgnene før perioden, eldste først), rain (false: siden viser regnfaren selv), tour (toppturområde uten heiser), gap (tusenskille), lang,
+         per (teksten for perioden når siden viser én dag, ellers regnes den ut)} */
   function note(o) {
     const h = Math.min(o.h, MAXH), lang = o.lang === 'en' ? 'en' : 'no', T = TXT[lang], tense = o.fut ? 'fut' : 'past';
     const a = o.fut ? o.t0 : o.t0 - h * 3600e3, bs = blocks(o.data, o.key, a, a + h * 3600e3); if (!bs.length) return null;
@@ -178,7 +179,7 @@ const Vaer = (() => {
 
     const lo = Math.round(Math.min(...bs.map(b => b.lo))), hi = Math.round(Math.max(...bs.map(b => b.hi))), rest = bs.filter(b => b !== all);
     const peak = rest.length && cAll > 0 && all.w >= sum(rest.map(b => b.w)) / rest.length + 2; // nevn når det blåser mest bare når det skiller seg ut
-    return {title: `${T.title} · ${h < o.h ? first(h, o.h, o.fut, lang) : period(h, o.fut, lang)}`, head: T.wind(cAll, from(all.d, lang), Math.round(all.w)),
+    return {title: `${T.title} · ${o.per || (h < o.h ? first(h, o.h, o.fut, lang) : period(h, o.fut, lang))}`, head: T.wind(cAll, from(all.d, lang), Math.round(all.w)),
       sub: `${T.at} ${metres(P.zw, lang, o.gap)}${peak ? `, ${T.most} ${when(all.s, lang)}` : ''}`,
       temp: `${lo === hi ? deg(lo) : `${deg(lo)} ${T.to} ${deg(hi)}`} °C ${T.on} ${metres(P.zt, lang, o.gap)}`, text: out.join(' '), d: all.d, c: cAll, v: all.w};
   }
